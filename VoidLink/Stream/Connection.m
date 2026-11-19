@@ -83,7 +83,6 @@ static uint64_t playbackReportedDroppedBuffers;
 
 static bool muteInBackground;
 static bool fullColorRange;
-static bool request10BitCodec;
 static bool useDualSenseAuthoredPCM = false;
 
 static VideoDecoderRenderer* renderer;
@@ -92,7 +91,7 @@ static BandwidthTracker *bwTracker;
 
 int DrDecoderSetup(int videoFormat, int width, int height, int redrawRate, void* context, int drFlags)
 {
-    [renderer setupWithVideoFormat:videoFormat width:width height:height frameRate:redrawRate fullRange:fullColorRange request10BitCodec:request10BitCodec];
+    [renderer setupWithVideoFormat:videoFormat width:width height:height frameRate:redrawRate fullRange:fullColorRange];
     lastFrameNumber = 0;
     activeVideoFormat = videoFormat;
     Log(LOG_I, @"Active video format: 0x%x", activeVideoFormat);
@@ -136,51 +135,31 @@ void DrCleanup(void)
 
 -(NSString*) getActiveCodecName
 {
-    switch (activeVideoFormat)
-    {
-        case VIDEO_FORMAT_H264:
-            return @"H.264";
-        case VIDEO_FORMAT_H264_HIGH8_444:
-            return @"H.264 YUV444";
-        case VIDEO_FORMAT_H265:
-            return @"HEVC";
-        case VIDEO_FORMAT_H265_REXT8_444:
-            return @"HEVC YUV444";
-        case VIDEO_FORMAT_H265_MAIN10:
-            if (LiGetCurrentHostDisplayHdrMode()) {
-                return @"HEVC Main 10 HDR";
-            }
-            else {
-                return @"HEVC Main 10 SDR";
-            }
-        case VIDEO_FORMAT_H265_REXT10_444:
-            if (LiGetCurrentHostDisplayHdrMode()) {
-                return @"HEVC Main 10 YUV444 HDR";
-            }
-            else {
-                return @"HEVC Main 10 YUV444 SDR";
-            }
-        case VIDEO_FORMAT_AV1_MAIN8:
-            return @"AV1";
-        case VIDEO_FORMAT_AV1_HIGH8_444:
-            return @"AV1 YUV444";
-        case VIDEO_FORMAT_AV1_MAIN10:
-            if (LiGetCurrentHostDisplayHdrMode()) {
-                return @"AV1 10-bit HDR";
-            }
-            else {
-                return @"AV1 10-bit SDR";
-            }
-        case VIDEO_FORMAT_AV1_HIGH10_444:
-            if (LiGetCurrentHostDisplayHdrMode()) {
-                return @"AV1 10-bit YUV444 HDR";
-            }
-            else {
-                return @"AV1 10-bit YUV444 SDR";
-            }
-        default:
-            return @"UNKNOWN";
+    VideoDecoderOutputFormat output = renderer.decoderOutputFormat;
+    // Before renderer setup (or during cleanup), preserve the negotiated fallback.
+    if (output.bitDepth == 0) {
+        output.bitDepth = (activeVideoFormat & VIDEO_FORMAT_MASK_10BIT) ? 10 : 8;
+        output.yuv444 = (activeVideoFormat & VIDEO_FORMAT_MASK_YUV444) != 0;
     }
+
+    NSString *codec;
+    if (activeVideoFormat & VIDEO_FORMAT_MASK_H264) {
+        codec = output.bitDepth == 10 ? @"H.264 10-bit" : @"H.264";
+    } else if (activeVideoFormat & VIDEO_FORMAT_MASK_H265) {
+        codec = output.bitDepth == 10 ? @"HEVC Main 10" : @"HEVC";
+    } else if (activeVideoFormat & VIDEO_FORMAT_MASK_AV1) {
+        codec = output.bitDepth == 10 ? @"AV1 10-bit" : @"AV1";
+    } else {
+        return @"UNKNOWN";
+    }
+
+    if (output.yuv444) {
+        codec = [codec stringByAppendingString:@" YUV444"];
+    }
+    if (output.bitDepth == 10) {
+        codec = [codec stringByAppendingString:LiGetCurrentHostDisplayHdrMode() ? @" HDR" : @" SDR"];
+    }
+    return codec;
 }
 
 int DrSubmitDecodeUnit(PDECODE_UNIT decodeUnit)
@@ -989,10 +968,9 @@ void ClDs5HapticsIrV2(const LI_DS5_HAPTICS_IR_FRAME_V2* frame)
     _callbacks = callbacks;
 
     LiInitializeStreamConfiguration(&_streamConfig);
+    _streamConfig.colorSpace = COLORSPACE_REC_709;
     _streamConfig.colorRange = config.fullColorRange ? 1 : 0;
     fullColorRange = config.fullColorRange;
-    // request10BitCodec = config.enableHdr || config.sdrPerformanceWorkaround;
-    request10BitCodec = config.enableHdr;
     _streamConfig.width = config.width;
     _streamConfig.height = config.height;
     _streamConfig.fps = config.frameRate;

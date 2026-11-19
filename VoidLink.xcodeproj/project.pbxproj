@@ -112,6 +112,8 @@
 		A1C0DE032FBC000100000001 /* RadialMenuOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE022FBC000100000001 /* RadialMenuOverlayView.swift */; };
 		A1D500022FFC000100000001 /* authored_haptics_engine.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1D500012FFC000100000001 /* authored_haptics_engine.cpp */; settings = {COMPILER_FLAGS = "-std=c++17"; }; };
 		A1F100012FFB000100000001 /* FrameInterpolator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F100002FFB000100000001 /* FrameInterpolator.swift */; };
+		B82F00010000000000000001 /* VideoBitstreamFormatProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = B82F00000000000000000001 /* VideoBitstreamFormatProbe.swift */; };
+		B82F00020000000000000001 /* VideoBitstreamFormatProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = B82F00000000000000000001 /* VideoBitstreamFormatProbe.swift */; };
 		A5E771022FFF100100000002 /* SettingsSwiftUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5E771012FFF100100000001 /* SettingsSwiftUI.swift */; };
 		A5E771042FFF100100000004 /* SettingsControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5E771032FFF100100000003 /* SettingsControls.swift */; };
 		A70100000000000000000001 /* SettingsSwiftUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5E771012FFF100100000001 /* SettingsSwiftUI.swift */; };
@@ -511,6 +513,7 @@
 		A1D4E0A22FBBBBCC00112233 /* OSCProfilesManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OSCProfilesManager.swift; sourceTree = "<group>"; };
 		A1D500012FFC000100000001 /* authored_haptics_engine.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = authored_haptics_engine.cpp; path = "third_party/moonlight-audio-haptics/src/core/authored_haptics_engine.cpp"; sourceTree = SOURCE_ROOT; };
 		A1F100002FFB000100000001 /* FrameInterpolator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrameInterpolator.swift; sourceTree = "<group>"; };
+		B82F00000000000000000001 /* VideoBitstreamFormatProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoBitstreamFormatProbe.swift; sourceTree = "<group>"; };
 		A5E771012FFF100100000001 /* SettingsSwiftUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSwiftUI.swift; sourceTree = "<group>"; };
 		A5E771032FFF100100000003 /* SettingsControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsControls.swift; sourceTree = "<group>"; };
 		A7000000000000000002 /* VoidLink TV.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "VoidLink TV.app"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -1060,6 +1063,7 @@
 				FB89461C19F646E200339C8A /* VideoDecoderRenderer.h */,
 				FB89461D19F646E200339C8A /* VideoDecoderRenderer.m */,
 				A1F100002FFB000100000001 /* FrameInterpolator.swift */,
+				B82F00000000000000000001 /* VideoBitstreamFormatProbe.swift */,
 				9803CCAB254F9EAF00EE185E /* ConnectionCallbacks.h */,
 			);
 			path = Stream;
@@ -1453,6 +1457,7 @@
 				A7010000000000000000000C /* ImGuiPlots.mm in Sources */,
 				A7010000000000000000000D /* VideoDecoderRenderer.m in Sources */,
 				A7010000000000000000000E /* FrameInterpolator.swift in Sources */,
+				B82F00020000000000000001 /* VideoBitstreamFormatProbe.swift in Sources */,
 				A7010000000000000000000F /* PublicUtils.swift in Sources */,
 				A70100000000000000000010 /* AppDelegate.m in Sources */,
 				A70100000000000000000011 /* AppListResponse.m in Sources */,
@@ -1580,6 +1585,7 @@
 				97E20DEE2E2165A5000D5DCA /* ImGuiPlots.mm in Sources */,
 				FB89463219F646E200339C8A /* VideoDecoderRenderer.m in Sources */,
 				A1F100012FFB000100000001 /* FrameInterpolator.swift in Sources */,
+				B82F00010000000000000001 /* VideoBitstreamFormatProbe.swift in Sources */,
 				2A263D4F2FF3BA2800154DEA /* PublicUtils.swift in Sources */,
 				FB290D0419B2C406004C83CF /* AppDelegate.m in Sources */,
 				FB9AFD401A7E127D00872C98 /* AppListResponse.m in Sources */,

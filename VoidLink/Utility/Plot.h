@@ -48,5 +48,6 @@ typedef struct {
     PlotMetrics decodeMetrics;
     PlotMetrics frameQueueMetrics;
     PlotMetrics frameDropMetrics;
+    BOOL fullColorRange;
     NSString *renderingBackendString;
 } video_stats_t;
