@@ -56,6 +56,7 @@
 - (void)quitLaunchedApp;
 // Completion is delivered on the main queue after exit is confirmed or fails.
 - (void)quitApp:(TemporaryApp *)app completion:(void (^)(BOOL success))completion NS_SWIFT_NAME(quitApp(_:completion:));
+- (void)quitApp:(TemporaryApp *)app showLoadingFrame:(BOOL)showLoadingFrame completion:(void (^)(BOOL success))completion NS_SWIFT_NAME(quitApp(_:showLoadingFrame:completion:));
 - (void)launchApp:(TemporaryApp *)app;
 - (void)quitRunningAppAndStart:(TemporaryApp *)app;
 - (NSInteger)requestForBitrate:(NSInteger)bitrateKbps;

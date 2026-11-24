@@ -902,6 +902,15 @@ static NSMutableSet* hostList;
     }
     
     UIAlertController* longClickAlert = [UIAlertController alertControllerWithTitle:host.name message:message preferredStyle:UIAlertControllerStyleActionSheet];
+    UIViewController *presenter = [self activeViewController];
+
+    if (@available(iOS 14.0, tvOS 14.0, *)) {
+        __weak UIAlertController *hostMenu = longClickAlert;
+        __weak UIViewController *hostMenuPresenter = presenter;
+        [longClickAlert addAction:[UIAlertAction actionWithTitle:[LocalizationHelper localizedStringForKey:@"Host Settings"] style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+            [HostSettingsSwiftUI presentForHost:host address:hostAddress from:hostMenuPresenter afterMenu:hostMenu];
+        }]];
+    }
 
     if (host.state != StateOnline) {
         [longClickAlert addAction:[UIAlertAction actionWithTitle:[LocalizationHelper localizedStringForKey:@"Wake PC"] style:UIAlertActionStyleDefault handler:^(UIAlertAction* action){
@@ -993,7 +1002,7 @@ static NSMutableSet* hostList;
     longClickAlert.popoverPresentationController.sourceView = view;
     
     longClickAlert.popoverPresentationController.sourceRect = CGRectMake(view.bounds.size.width / 2.0, view.bounds.size.height / 2.0, 1.0, 1.0); // center of the view
-    [[self activeViewController] presentViewController:longClickAlert animated:YES completion:nil];
+    [presenter presentViewController:longClickAlert animated:YES completion:nil];
 }
 
 - (void) addHostTapped {
@@ -1083,6 +1092,7 @@ static NSMutableSet* hostList;
     _streamConfig = [[StreamConfiguration alloc] init];
     _streamConfig.host = app.host.activeAddress;
     _streamConfig.hostUUID = app.host.uuid;
+    [[[DataManager alloc] init] applyHostDisplaySettingsToStream:_streamConfig host:app.host];
     _streamConfig.usbTunnelSessionID = app.host.usbTunnelSessionID;
     _streamConfig.usesUSBStreamTunnel = app.host.usesUSBStreamTunnel;
     _streamConfig.httpsPort = app.host.httpsPort;
@@ -1249,12 +1259,7 @@ static NSMutableSet* hostList;
     if (host.usesUSBStreamTunnel) {
         bitrateKbps = MIN(bitrateKbps, (NSInteger)USBStreamMaxBitrateKbps);
     }
-    HttpManager* hMan = [[HttpManager alloc] initWithHost:host];
-    HttpResponse* bitrateResponse = [[HttpResponse alloc] init];
-    HttpRequest* bitrateRequest = [HttpRequest requestForResponse: bitrateResponse withUrlRequest:[hMan newBirateRequest:bitrateKbps forClient:@"unknown"]];
-    [hMan executeRequestSynchronously:bitrateRequest];
-    NSLog(@"bitrate request status code: %ld", (long)bitrateResponse.statusCode);
-    return bitrateResponse.statusCode;
+    return [FoundationSunUtils requestBitrateForHost:host bitrate:bitrateKbps clientName:@"unknown"];
 }
 
 - (HttpResponse* )requestToQuitApp:(TemporaryApp* )app{
@@ -1312,12 +1317,21 @@ static NSMutableSet* hostList;
 }
 
 - (void)quitApp:(TemporaryApp *)app completion:(void (^)(BOOL))completion {
+    [self quitApp:app showLoadingFrame:YES completion:completion];
+}
+
+- (void)quitApp:(TemporaryApp *)app showLoadingFrame:(BOOL)showLoadingFrame completion:(void (^)(BOOL))completion {
     if (!app) { completion(NO); return; }
-    [self showLoadingFrame:^{
+    void (^quit)(void) = ^{
         dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
             HttpResponse *response = [self requestToQuitApp:app];
             dispatch_async(dispatch_get_main_queue(), ^{
                 BOOL success = response.statusCode == 200;
+                // Host settings owns its inline progress and failure presentation.
+                if (!showLoadingFrame) {
+                    completion(success);
+                    return;
+                }
                 [self hideLoadingFrame:^{
                     if (!success) {
                         [self updateAppsForHost:app.host];
@@ -1331,7 +1345,9 @@ static NSMutableSet* hostList;
                 }];
             });
         });
-    }];
+    };
+    if (showLoadingFrame) [self showLoadingFrame:quit];
+    else quit();
 }
 
 - (void)quitLaunchedApp {
@@ -2816,6 +2832,7 @@ static NSMutableSet* hostList;
         
         // Initialize the non-persistent host state
         for (TemporaryHost* host in hostList) {
+            Log(LOG_I, @"[HostIdentity][saved] hostName=%@ uuid=%@", host.name, host.uuid);
             if (host.activeAddress == nil) {
                 host.activeAddress = host.localAddress;
             }
@@ -2923,6 +2940,7 @@ static NSMutableSet* hostList;
     dispatch_async(dispatch_get_main_queue(), ^{
         Log(LOG_D, @"New host list:");
         for (TemporaryHost* host in hostsCopy) {
+            Log(LOG_I, @"[HostIdentity][list] hostName=%@ uuid=%@", host.name, host.uuid);
             Log(LOG_D, @"Host: \n{\n\t name:%@ \n\t address:%@ \n\t localAddress:%@ \n\t externalAddress:%@ \n\t ipv6Address:%@ \n\t uuid:%@ \n\t mac:%@ \n\t pairState:%d \n\t online:%d \n\t activeAddress:%@ \n}", host.name, host.address, host.localAddress, host.externalAddress, host.ipv6Address, host.uuid, host.mac, host.pairState, host.state, host.activeAddress);
         }
         @synchronized(hostList) {

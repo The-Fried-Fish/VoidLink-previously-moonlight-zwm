@@ -67,8 +67,12 @@ final class SettingsControlAnimationWake {
 @available(iOS 14.0, tvOS 14.0, *)
 extension View {
     @ViewBuilder
-    func settingsTint(_ color: Color) -> some View {
-        if #available(iOS 15.0, *) { tint(color) } else { accentColor(color) }
+    func settingsTint(_ color: Color?) -> some View {
+        if let color {
+            if #available(iOS 15.0, *) { tint(color) } else { accentColor(color) }
+        } else {
+            self
+        }
     }
 }
 
@@ -140,8 +144,7 @@ enum SettingsPickerWidthDistribution: Equatable {
     case proportionalToContent
 }
 
-/// Settings-facing picker abstraction. iOS renders a UISegmentedControl;
-/// the tvOS picker implementation intentionally remains deferred.
+/// Shared settings picker. iOS uses UISegmentedControl and tvOS uses SwiftUI Picker.
 @available(iOS 14.0, *)
 struct SettingsPicker<Value: Hashable>: View {
     @Binding var selection: Value
@@ -159,6 +162,11 @@ struct SettingsPicker<Value: Hashable>: View {
     /// selected-index + `sendActions(for: .valueChanged)` behavior.
     var onControlResolved: ((UISegmentedControl?) -> Void)?
     var containerWidth: CGFloat?
+    /// Scales the tvOS SwiftUI picker and its text to this height while preserving containerWidth.
+    /// Nil keeps the default 56-point height and 0.6 scale.
+    var containerHeight: CGFloat?
+    /// Apply the settings menu's custom selected-segment fill.
+    var fillsSelectedSegment = true
 
     init(
         selection: Binding<Value>,
@@ -170,7 +178,9 @@ struct SettingsPicker<Value: Hashable>: View {
         onDisabledOptionTapped: ((Value) -> Void)? = nil,
         onSelectionChanging: ((Int, Value) -> Void)? = nil,
         onControlResolved: ((UISegmentedControl?) -> Void)? = nil,
-        containerWidth: CGFloat? = nil
+        containerWidth: CGFloat? = nil,
+        containerHeight: CGFloat? = nil,
+        fillsSelectedSegment: Bool = true
     ) {
         _selection = selection
         self.previousSelectedIndex = previousSelectedIndex
@@ -182,6 +192,8 @@ struct SettingsPicker<Value: Hashable>: View {
         self.onSelectionChanging = onSelectionChanging
         self.onControlResolved = onControlResolved
         self.containerWidth = containerWidth
+        self.containerHeight = containerHeight
+        self.fillsSelectedSegment = fillsSelectedSegment
     }
 
     var body: some View {
@@ -194,7 +206,9 @@ struct SettingsPicker<Value: Hashable>: View {
                 isUserInteractionEnabled: isUserInteractionEnabled,
                 onDisabledOptionTapped: onDisabledOptionTapped,
                 onSelectionChanging: onSelectionChanging,
-                containerWidth: containerWidth
+                containerWidth: containerWidth,
+                containerHeight: containerHeight,
+                fillsSelectedSegment: fillsSelectedSegment
             )
             .onAppear {
                 onControlResolved?(nil)
@@ -210,8 +224,8 @@ struct SettingsPicker<Value: Hashable>: View {
                 onDisabledOptionTapped: onDisabledOptionTapped,
                 onSelectionChanging: onSelectionChanging,
                 onControlResolved: onControlResolved,
-                selectedTintColor: ThemeManager.appSecondaryColor,
-                interfaceStyle: ThemeManager.userInterfaceStyle()
+                selectedTintColor: fillsSelectedSegment ? ThemeManager.appSecondaryColor : nil,
+                interfaceStyle: fillsSelectedSegment ? ThemeManager.userInterfaceStyle() : .unspecified
             )
         }
     }
@@ -429,10 +443,14 @@ private struct SettingsSwiftUISegmentedPicker<Value: Hashable>: View {
     let onDisabledOptionTapped: ((Value) -> Void)?
     let onSelectionChanging: ((Int, Value) -> Void)?
     let containerWidth: CGFloat?
+    let containerHeight: CGFloat?
+    let fillsSelectedSegment: Bool
 
     var body: some View {
         let visualWidth = containerWidth ?? 700
-        let sourceWidth = visualWidth / settingsTVOSPickerScale
+        let visualHeight = containerHeight ?? settingsTVOSPickerVisualHeight
+        let scale = settingsTVOSPickerScale * visualHeight / settingsTVOSPickerVisualHeight
+        let sourceWidth = visualWidth / scale
         let sourceHeight = settingsTVOSPickerVisualHeight / settingsTVOSPickerScale
         let pickerSelection = pickerSelectionModel
 
@@ -464,13 +482,13 @@ private struct SettingsSwiftUISegmentedPicker<Value: Hashable>: View {
             }
         }
         .pickerStyle(SegmentedPickerStyle())
-        .settingsTint(Color(ThemeManager.appSecondaryColor))
+        .settingsTint(fillsSelectedSegment ? Color(ThemeManager.appSecondaryColor) : nil)
         .labelsHidden()
         .disabled(!isEnabled)
         .allowsHitTesting(isUserInteractionEnabled)
         .frame(width: sourceWidth, height: sourceHeight)
-        .scaleEffect(settingsTVOSPickerScale)
-        .frame(width: visualWidth, height: settingsTVOSPickerVisualHeight)
+        .scaleEffect(scale)
+        .frame(width: visualWidth, height: visualHeight)
     }
 
     private var pickerSelectionModel: SettingsPickerSelectionModel<Value> {
@@ -665,7 +683,7 @@ private struct SettingsIOSSegmentedPicker<Value: Hashable>: UIViewRepresentable 
     let onDisabledOptionTapped: ((Value) -> Void)?
     let onSelectionChanging: ((Int, Value) -> Void)?
     let onControlResolved: ((UISegmentedControl?) -> Void)?
-    let selectedTintColor: UIColor
+    let selectedTintColor: UIColor?
     let interfaceStyle: UIUserInterfaceStyle
 
     func makeCoordinator() -> Coordinator {
@@ -831,5 +849,194 @@ private struct SettingsIOSSegmentedPicker<Value: Hashable>: UIViewRepresentable 
             previousSelectedIndexBinding: previousSelectedIndex,
             options: options
         )
+    }
+}
+
+#if os(tvOS)
+@available(tvOS 14.0, *)
+private struct SettingsTVOSListButtonStyle: ButtonStyle {
+    @Environment(\.isFocused) private var isFocused
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        let accent = Color(ThemeManager.appPrimaryColor)
+        configuration.label
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(isFocused ? accent.opacity(0.22) : .clear)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(isFocused ? accent : .clear, lineWidth: 2)
+            )
+            .scaleEffect(configuration.isPressed ? 0.98 : (isFocused ? 1.02 : 1))
+            .opacity(isEnabled ? 1 : 0.4)
+            .animation(.easeOut(duration: 0.15), value: isFocused)
+            .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
+    }
+}
+#endif
+
+/// Values and optional single selection for an editable settings list.
+struct SettingsEditableListModel {
+    var items: [String]
+    var isSelectable: Bool
+    var allowsDeselection: Bool
+    private var selectedValue: String?
+
+    var selectedItem: String? {
+        guard isSelectable, let selectedValue, items.contains(selectedValue) else { return nil }
+        return selectedValue
+    }
+
+    init(items: [String], isSelectable: Bool = false, selectedItem: String? = nil, allowsDeselection: Bool = true) {
+        self.items = items
+        self.isSelectable = isSelectable
+        self.allowsDeselection = allowsDeselection
+        selectedValue = selectedItem
+    }
+
+    mutating func toggleSelection(of item: String) {
+        guard isSelectable, items.contains(item) else { return }
+        selectedValue = selectedItem == item && allowsDeselection ? nil : item
+    }
+
+    mutating func remove(_ item: String) {
+        items.removeAll { $0 == item }
+        if selectedValue == item {
+            selectedValue = nil
+        }
+    }
+}
+
+/// Editable string rows with a shared add affordance and caller-provided inline editor.
+@available(iOS 14.0, tvOS 14.0, *)
+struct SettingsEditableList<EditorContent: View>: View {
+    @Binding var model: SettingsEditableListModel
+    let addTitle: String
+    let isEditing: Bool
+    let onAdd: () -> Void
+    var allowsEditing = true
+    var itemTitle: (String) -> String = { $0 }
+    var usesMonospacedFont = true
+    var onItemTapped: ((String) -> Void)? = nil
+    @ViewBuilder var editor: () -> EditorContent
+
+    private var rowHeight: CGFloat { PublicUtils.isTVOS ? 88 : 44 }
+    private let checkmarkIconWeight: Font.Weight = .semibold
+    private let removeIconWeight: Font.Weight = .medium
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(model.items, id: \.self) { item in
+                let isSelected = model.selectedItem == item
+                HStack {
+                    if model.isSelectable {
+                        Button {
+                            model.toggleSelection(of: item)
+                            onItemTapped?(item)
+                        } label: {
+                            Text(itemTitle(item))
+                                .font(.system(.body, design: usesMonospacedFont ? .monospaced : .default))
+                                .foregroundColor(.primary)
+                                .frame(maxWidth: .infinity, minHeight: rowHeight, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+#if os(tvOS)
+                        .buttonStyle(SettingsTVOSListButtonStyle())
+#else
+                        .buttonStyle(PlainButtonStyle())
+#endif
+                        .accessibilityAddTraits(isSelected ? .isSelected : [])
+                    } else {
+                        Text(itemTitle(item))
+                            .font(.system(.body, design: usesMonospacedFont ? .monospaced : .default))
+                        Spacer()
+                    }
+                    if allowsEditing {
+                        Button {
+                            if isSelected {
+                                model.toggleSelection(of: item)
+                            } else {
+                                model.remove(item)
+                            }
+                        } label: {
+                            entryIndicator(isSelected: isSelected)
+                        }
+#if os(tvOS)
+                        .buttonStyle(SettingsTVOSListButtonStyle())
+#else
+                        .buttonStyle(PlainButtonStyle())
+#endif
+                        .accessibilityLabel(isSelected ? Text("Deselect \(itemTitle(item))") : Text("Remove \(itemTitle(item))"))
+                    } else {
+                        entryIndicator(isSelected: true)
+                            .opacity(isSelected ? 1 : 0)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .padding(.leading, 16)
+                .padding(.trailing, PublicUtils.isTVOS ? 16 : 5)
+#if os(tvOS)
+                .frame(minHeight: rowHeight)
+#endif
+                Rectangle()
+                    .fill(Color(UIColor.separator).opacity(0.45))
+                    .frame(height: 1 / UIScreen.main.scale)
+                    .padding(.horizontal, 16)
+                    .accessibilityHidden(true)
+            }
+            if isEditing && allowsEditing {
+                editor()
+            } else if allowsEditing {
+                Button(action: onAdd) {
+                    Label(addTitle.localized, systemImage: "plus.circle")
+                        .font(.body.weight(.medium))
+                        .foregroundColor(Color(ThemeManager.appPrimaryColor))
+                        .frame(maxWidth: .infinity, minHeight: PublicUtils.isTVOS ? rowHeight - 8 : rowHeight, alignment: .leading)
+                        .contentShape(Rectangle())
+                        .padding(.horizontal, PublicUtils.isTVOS ? 8 : 16)
+                }
+#if os(tvOS)
+                .buttonStyle(SettingsTVOSListButtonStyle())
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+#else
+                .buttonStyle(PlainButtonStyle())
+#endif
+            }
+        }
+#if os(tvOS)
+        .padding(.vertical, 8)
+#endif
+    }
+    private func entryIndicator(isSelected: Bool) -> some View {
+        Image(systemName: isSelected ? "checkmark.circle" : "minus.circle")
+            .font(.body.weight(isSelected ? checkmarkIconWeight : removeIconWeight))
+            .foregroundColor(isSelected ? Color(ThemeManager.appGreenColor) : .secondary)
+            .frame(width: PublicUtils.isTVOS ? 52 : rowHeight, height: PublicUtils.isTVOS ? 52 : rowHeight)
+    }
+
+}
+
+/// Shared editor layout. Validation and committing values belong to the caller.
+@available(iOS 14.0, tvOS 14.0, *)
+struct SettingsListEditor<Fields: View>: View {
+    let canAdd: Bool
+    let onCancel: () -> Void
+    let onAdd: () -> Void
+    @ViewBuilder var fields: () -> Fields
+
+    var body: some View {
+        HStack(spacing: 8) {
+            fields()
+#if os(iOS)
+                .textFieldStyle(RoundedBorderTextFieldStyle())
+#endif
+            Button("Cancel", action: onCancel)
+            Button("Add", action: onAdd)
+                .disabled(!canAdd)
+        }
+        .padding(12)
     }
 }

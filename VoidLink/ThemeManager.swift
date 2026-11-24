@@ -371,6 +371,10 @@ class ThemeManager: NSObject {
         ) // #0A84FF
     }
     
+    @objc static var appGreenColor: UIColor {
+        UIColor(red: 52 / 255, green: 199 / 255, blue: 89 / 255, alpha: 1)
+    }
+
     @objc static var appSecondaryColor: UIColor {
         
         let originalColor = appPrimaryColor

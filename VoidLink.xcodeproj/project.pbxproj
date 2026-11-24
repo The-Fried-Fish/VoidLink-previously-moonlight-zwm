@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		E82000000000000000000004 /* FoundationSunUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = E82000000000000000000003 /* FoundationSunUtils.swift */; };
+		E82000000000000000000005 /* FoundationSunUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = E82000000000000000000003 /* FoundationSunUtils.swift */; };
+		D7319C4B31AF000100000003 /* HostSettingsSwiftUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7319C4B31AF000100000001 /* HostSettingsSwiftUI.swift */; };
 		C893FD550000000000000011 /* USBStreamTunnel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C893FD550000000000000012 /* USBStreamTunnel.swift */; };
 		180E6E372E93BFDB0067C73A /* AlertControllerUtil.swift in Sources */ = {isa = PBXBuildFile; fileRef = 180E6E362E93BFDB0067C73A /* AlertControllerUtil.swift */; };
 		1817B61E2E6FD04D000D938D /* SafeTimer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1817B61D2E6FD04D000D938D /* SafeTimer.swift */; };
@@ -114,6 +117,7 @@
 		A1F100012FFB000100000001 /* FrameInterpolator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F100002FFB000100000001 /* FrameInterpolator.swift */; };
 		B82F00010000000000000001 /* VideoBitstreamFormatProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = B82F00000000000000000001 /* VideoBitstreamFormatProbe.swift */; };
 		B82F00020000000000000001 /* VideoBitstreamFormatProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = B82F00000000000000000001 /* VideoBitstreamFormatProbe.swift */; };
+		D7319C4B31AF000100000002 /* HostSettingsSwiftUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7319C4B31AF000100000001 /* HostSettingsSwiftUI.swift */; };
 		A5E771022FFF100100000002 /* SettingsSwiftUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5E771012FFF100100000001 /* SettingsSwiftUI.swift */; };
 		A5E771042FFF100100000004 /* SettingsControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5E771032FFF100100000003 /* SettingsControls.swift */; };
 		A70100000000000000000001 /* SettingsSwiftUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5E771012FFF100100000001 /* SettingsSwiftUI.swift */; };
@@ -363,6 +367,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		E82000000000000000000003 /* FoundationSunUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoundationSunUtils.swift; sourceTree = "<group>"; };
 		C893FD550000000000000012 /* USBStreamTunnel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = USBStreamTunnel.swift; sourceTree = "<group>"; };
 		D33F11000000000000000013 /* Deeplink.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Deeplink.xcconfig; sourceTree = "<group>"; };
 		180345E02E819877004AF36F /* libopus-sim.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; path = "libopus-sim.a"; sourceTree = "<group>"; };
@@ -514,6 +519,7 @@
 		A1D500012FFC000100000001 /* authored_haptics_engine.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = authored_haptics_engine.cpp; path = "third_party/moonlight-audio-haptics/src/core/authored_haptics_engine.cpp"; sourceTree = SOURCE_ROOT; };
 		A1F100002FFB000100000001 /* FrameInterpolator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrameInterpolator.swift; sourceTree = "<group>"; };
 		B82F00000000000000000001 /* VideoBitstreamFormatProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoBitstreamFormatProbe.swift; sourceTree = "<group>"; };
+		D7319C4B31AF000100000001 /* HostSettingsSwiftUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostSettingsSwiftUI.swift; sourceTree = "<group>"; };
 		A5E771012FFF100100000001 /* SettingsSwiftUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSwiftUI.swift; sourceTree = "<group>"; };
 		A5E771032FFF100100000003 /* SettingsControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsControls.swift; sourceTree = "<group>"; };
 		A7000000000000000002 /* VoidLink TV.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "VoidLink TV.app"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -1110,6 +1116,7 @@
 				189AD2992DE7446000E24B88 /* HostCollectionViewController.swift */,
 				FB89462619F646E200339C8A /* StreamFrameViewController.h */,
 				FB89462719F646E200339C8A /* StreamFrameViewController.m */,
+				D7319C4B31AF000100000001 /* HostSettingsSwiftUI.swift */,
 				A5E771012FFF100100000001 /* SettingsSwiftUI.swift */,
 				A5E771032FFF100100000003 /* SettingsControls.swift */,
 				FBD3494F19FF2174002D2A60 /* SettingsViewController.swift */,
@@ -1170,6 +1177,7 @@
 		FB9AFD2F1A7C979700872C98 /* Http */ = {
 			isa = PBXGroup;
 			children = (
+				E82000000000000000000003 /* FoundationSunUtils.swift */,
 				FB89460F19F646E200339C8A /* HttpManager.h */,
 				FB89461019F646E200339C8A /* HttpManager.m */,
 				C893FD550000000000000012 /* USBStreamTunnel.swift */,
@@ -1442,6 +1450,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E82000000000000000000005 /* FoundationSunUtils.swift in Sources */,
+				D7319C4B31AF000100000003 /* HostSettingsSwiftUI.swift in Sources */,
 				A70100000000000000000001 /* SettingsSwiftUI.swift in Sources */,
 				A70100000000000000000002 /* SettingsControls.swift in Sources */,
 				A70100000000000000000003 /* authored_haptics_engine.cpp in Sources */,
@@ -1563,6 +1573,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E82000000000000000000004 /* FoundationSunUtils.swift in Sources */,
+				D7319C4B31AF000100000002 /* HostSettingsSwiftUI.swift in Sources */,
 				A5E771022FFF100100000002 /* SettingsSwiftUI.swift in Sources */,
 				A5E771042FFF100100000004 /* SettingsControls.swift in Sources */,
 				A1D500022FFC000100000001 /* authored_haptics_engine.cpp in Sources */,

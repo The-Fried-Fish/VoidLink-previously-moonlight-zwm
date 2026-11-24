@@ -11,7 +11,7 @@ static NSString* TAG_STATUS_MESSAGE = @"status_message";
 
 @protocol Response <NSObject>
 
-- (void) populateWithData:(NSData*)data;
+- (void) populateWithData:(NSData*)data NS_SWIFT_NAME(populate(with:));
 
 @property (nonatomic) NSInteger statusCode;
 @property (nonatomic) NSString* statusMessage;
@@ -21,7 +21,7 @@ static NSString* TAG_STATUS_MESSAGE = @"status_message";
 
 @interface HttpResponse : NSObject <Response>
 
-- (void) populateWithData:(NSData*)data;
+- (void) populateWithData:(NSData*)data NS_SWIFT_NAME(populate(with:));
 - (void) parseData;
 - (NSString*) getStringTag:(NSString*)tag;
 - (BOOL) getIntTag:(NSString *)tag value:(NSInteger*)value;
