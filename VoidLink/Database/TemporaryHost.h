@@ -9,6 +9,8 @@
 #import "Utils.h"
 #import "Host+CoreDataClass.h"
 
+@class HostCustomResolution;
+
 @interface TemporaryHost : NSObject
 
 @property (atomic) State state;
@@ -30,6 +32,9 @@
 @property (atomic)                   int serverCodecModeSupport;
 
 NS_ASSUME_NONNULL_BEGIN
+
+@property (atomic, copy) NSArray<HostCustomResolution *> *customResolutions;
+@property (atomic) NSInteger selectedResolutionIndex;
 
 @property (atomic, retain) NSString *name;
 @property (atomic, retain) NSString *uuid;

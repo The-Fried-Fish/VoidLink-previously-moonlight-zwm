@@ -432,6 +432,7 @@ enum SettingsItemID: String, Hashable, Identifiable {
 
     // MARK: Experimental
 
+    case restoreCustomResolution = "restoreCustomResolutionStack"
     case touchModeExperimental = "touchModeStack2"
     case relativeTouchSlideThreshold = "relativeTouchSlideThresholdStack"
     case singleTapSensitivity = "singleTapSensitivityStack"
@@ -539,6 +540,7 @@ enum SettingsItemID: String, Hashable, Identifiable {
         case .softKeyboardToolbar: return "Soft Keyboard Toolbar"
         case .softKeyboardHeight: return "Designate Soft Keyboard Height"
         case .rememberFoldState: return "Remember Menu Fold/Expand"
+        case .restoreCustomResolution: return "Restore Custom Resolution Option"
         case .touchModeExperimental: return "Touch Mode"
         case .relativeTouchSlideThreshold: return "Slide Distance Threshold"
         case .singleTapSensitivity: return "Single Tap Sensitivity"
@@ -1340,6 +1342,7 @@ final class SettingsItemRegistry: ObservableObject {
 
     // MARK: Experimental
 
+    let restoreCustomResolution = SettingsItemModel<Bool>(id: .restoreCustomResolution, value: false)
     let relativeTouchSlideThreshold = SettingsItemModel<Double>(id: .relativeTouchSlideThreshold, value: 0)
     let singleTapSensitivity = SettingsItemModel<Double>(id: .singleTapSensitivity, value: 0)
     let leftClickDelay = SettingsItemModel<Double>(id: .leftClickDelay, value: 0)
@@ -1467,6 +1470,7 @@ final class SettingsItemRegistry: ObservableObject {
             rememberFoldState.objectWillChange,
 
             // Experimental
+            restoreCustomResolution.objectWillChange,
             relativeTouchSlideThreshold.objectWillChange,
             singleTapSensitivity.objectWillChange,
             leftClickDelay.objectWillChange,
@@ -1792,6 +1796,8 @@ private struct SettingsVideoResolution {
 @available(iOS 13.0, tvOS 13.0, *)
 final class SettingsSession: NSObject, ObservableObject {
     private static let customResolutionBasisKey = "SettingsCustomResolutionBasis.v1"
+    private static let customResolutionOptionHiddenKey = "SettingsCustomResolutionOptionHidden.v1"
+    @Published private(set) var customResolutionOptionHidden = UserDefaults.standard.bool(forKey: SettingsSession.customResolutionOptionHiddenKey)
     @Published var isStreaming = false
     @Published private(set) var isGameProfileModified = false
     @Published private(set) var isTouchMouseZoomViewportEnabled = false
@@ -2499,7 +2505,7 @@ final class SettingsSession: NSObject, ObservableObject {
                     session.setCustomResolution(newValue)
                 },
                 isAvailable: !PublicUtils.isTVOS,
-                isVisible: { !$0.isStreaming }
+                isVisible: { !$0.isStreaming && !$0.customResolutionOptionHidden }
             ),
             pickerItem(
                 \.frameRate,
@@ -3803,6 +3809,16 @@ final class SettingsSession: NSObject, ObservableObject {
                 },
             ),
             toggleItem(
+                \.restoreCustomResolution,
+                setValue: { session, model, newValue in
+                    guard newValue else { return }
+                    model.value = false
+                    session.setCustomResolutionOptionHidden(false)
+                },
+                isAvailable: !PublicUtils.isTVOS,
+                isVisible: { !$0.isStreaming && $0.customResolutionOptionHidden }
+            ),
+            toggleItem(
                 \.fullColorRange,
                  isVisible: { _ in
                      !self.isStreaming
@@ -4142,29 +4158,6 @@ final class SettingsSession: NSObject, ObservableObject {
         return resolutionWindow?.screen ?? PublicUtils.currentScreen
     }
 
-    private func nativeResolution(for pointSize: CGSize, on screen: UIScreen) -> CGSize {
-        if pointSize == screen.bounds.size {
-            let nativeSize = screen.nativeBounds.size
-            if (pointSize.width > pointSize.height) != (nativeSize.width > nativeSize.height) {
-                return CGSize(width: nativeSize.height, height: nativeSize.width)
-            }
-            return nativeSize
-        }
-        return CGSize(
-            width: pointSize.width * screen.nativeScale,
-            height: pointSize.height * screen.nativeScale
-        )
-    }
-
-    private func nativeSafeAreaResolution(for window: UIWindow) -> CGSize {
-        let size = nativeResolution(for: window.bounds.size, on: window.screen)
-        let insets = window.safeAreaInsets
-        return CGSize(
-            width: size.width - (insets.left + insets.right) * window.screen.nativeScale,
-            height: size.height
-        )
-    }
-
     /// Mirrors UIKit's resolution-table inputs while Settings is attached to
     /// a window. Persistence happens after dismissal, when that window may no
     /// longer exist, so retain the last measured pixel sizes per display mode.
@@ -4180,9 +4173,9 @@ final class SettingsSession: NSObject, ObservableObject {
             ? (externalScreen ?? PublicUtils.currentScreen)
             : window.screen
         let displayBounds = usesExternalDisplay ? displayScreen.bounds : window.bounds
-        cachedDisplaySizes[displayMode] = nativeResolution(for: displayBounds.size, on: displayScreen)
+        cachedDisplaySizes[displayMode] = PublicUtils.nativeResolution(for: displayBounds.size, on: displayScreen)
 
-        cachedSafeAreaSizes[displayMode] = nativeSafeAreaResolution(for: window)
+        cachedSafeAreaSizes[displayMode] = PublicUtils.nativeSafeAreaResolution(for: window)
     }
 
     private var availableDisplaySize: CGSize {
@@ -4195,7 +4188,7 @@ final class SettingsSession: NSObject, ObservableObject {
         let bounds = displayMode == ExternalDisplayMode.extended.rawValue
             ? screen.bounds
             : (resolutionWindow?.bounds ?? screen.bounds)
-        return nativeResolution(for: bounds.size, on: screen)
+        return PublicUtils.nativeResolution(for: bounds.size, on: screen)
     }
 
     private var availableSafeAreaSize: CGSize {
@@ -4207,11 +4200,11 @@ final class SettingsSession: NSObject, ObservableObject {
         guard let window = resolutionWindow else {
             return availableDisplaySize
         }
-        return nativeSafeAreaResolution(for: window)
+        return PublicUtils.nativeSafeAreaResolution(for: window)
     }
 
     private var chosenDimensions: CMVideoDimensions {
-        CMVideoDimensions(width: Int32(chosenWidth), height: Int32(chosenHeight))
+        PublicUtils.videoDimensions(width: chosenWidth, height: chosenHeight)
     }
 
     /// The single source for display, bitrate estimation and persisted launch dimensions.
@@ -4243,6 +4236,15 @@ final class SettingsSession: NSObject, ObservableObject {
         )
     }
 
+    private func setCustomResolutionOptionHidden(_ hidden: Bool) {
+        updateConditionalVisibility {
+            customResolutionOptionHidden = hidden
+        }
+        UserDefaults.standard.set(hidden, forKey: Self.customResolutionOptionHiddenKey)
+        normalizeHighlight()
+        updateControllerNavigationHUDIfOwned()
+    }
+
     func setCustomResolution(_ enabled: Bool) {
         guard enabled else {
             itemRegistry.usesCustomResolution.value = false
@@ -4254,7 +4256,7 @@ final class SettingsSession: NSObject, ObservableObject {
         let suggestedDimensions = resolveVideoResolution().presetDimensions
         let alert = UIAlertController(
             title: "Enter Custom Resolution".localized,
-            message: nil,
+            message: "Tap the host icon to preset multiple custom resolutions in Host Settings. You can hide this option and restore it in the Experimental section.".localized,
             preferredStyle: .alert
         )
         alert.addTextField {
@@ -4269,6 +4271,10 @@ final class SettingsSession: NSObject, ObservableObject {
         }
         alert.addAction(UIAlertAction(title: "Cancel".localized, style: .cancel) { _ in
             self.itemRegistry.usesCustomResolution.value = false
+        })
+        alert.addAction(UIAlertAction(title: "Hide Custom Resolution Option".localized, style: .default) { _ in
+            self.itemRegistry.usesCustomResolution.value = false
+            self.setCustomResolutionOptionHidden(true)
         })
         alert.addAction(UIAlertAction(title: "OK".localized, style: .default) { _ in
             guard let width = Int(alert.textFields?[0].text ?? ""),
@@ -4748,7 +4754,7 @@ final class SettingsSession: NSObject, ObservableObject {
             ? PublicUtils.externalScreen : nil
         let screen = externalScreen ?? window.screen
         let bounds = externalScreen?.bounds ?? window.bounds
-        let size = nativeResolution(for: bounds.size, on: screen)
+        let size = PublicUtils.nativeResolution(for: bounds.size, on: screen)
         let width = size.width.rounded()
         let height = size.height.rounded()
         guard width > 0, height > 0,

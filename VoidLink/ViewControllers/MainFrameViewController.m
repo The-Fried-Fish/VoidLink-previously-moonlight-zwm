@@ -1100,10 +1100,10 @@ static NSMutableSet* hostList;
     _streamConfig.appName = app.name;
     _streamConfig.serverCert = app.host.serverCert;
     _streamConfig.serverCodecModeSupport = app.host.serverCodecModeSupport;
-    [self reloadStreamConfig];
+    [self reloadStreamConfig:app];
 }
 
-- (void) reloadStreamConfig {
+- (void) reloadStreamConfig:(TemporaryApp *)app {
     DataManager* dataMan = [[DataManager alloc] init];
     TemporarySettings* streamSettings = [dataMan getSettings];
     [VideoDecoderRenderer setFrameInterpolationEnabled: streamSettings.framePacingMode.intValue == FramePacingModeInterpolation];
@@ -1121,10 +1121,23 @@ static NSMutableSet* hostList;
         }
     }
     
-    _streamConfig.height = streamSettings.height.intValue;
-    _streamConfig.width = streamSettings.width.intValue;
+    if(app){
+        _streamConfig.height = streamSettings.height.intValue;
+        _streamConfig.width = streamSettings.width.intValue;
+        
+        NSArray<HostCustomResolution *> *hostResolutions = app.host.customResolutions;
+        NSInteger selectedResolutionIndex = app.host.selectedResolutionIndex;
+        if (selectedResolutionIndex >= 0 && selectedResolutionIndex < hostResolutions.count) {
+            CMVideoDimensions resolution = hostResolutions[selectedResolutionIndex].dimensions;
+            if (resolution.width > 0 && resolution.height > 0) {
+                _streamConfig.width = resolution.width;
+                _streamConfig.height = resolution.height;
+            }
+        }
+        
+        NSLog(@"target resolution %d, %d", _streamConfig.width, _streamConfig.height);
+    }
     
-    NSLog(@"saveSettings.width %d, %d", _streamConfig.width, _streamConfig.height);
 #if TARGET_OS_TV
     // Don't allow streaming 4K on the Apple TV HD
     struct utsname systemInfo;

@@ -878,30 +878,30 @@ private struct SettingsTVOSListButtonStyle: ButtonStyle {
 #endif
 
 /// Values and optional single selection for an editable settings list.
-struct SettingsEditableListModel {
-    var items: [String]
+struct SettingsEditableListModel<Item: Hashable> {
+    var items: [Item]
     var isSelectable: Bool
     var allowsDeselection: Bool
-    private var selectedValue: String?
+    private var selectedValue: Item?
 
-    var selectedItem: String? {
+    var selectedItem: Item? {
         guard isSelectable, let selectedValue, items.contains(selectedValue) else { return nil }
         return selectedValue
     }
 
-    init(items: [String], isSelectable: Bool = false, selectedItem: String? = nil, allowsDeselection: Bool = true) {
+    init(items: [Item], isSelectable: Bool = false, selectedItem: Item? = nil, allowsDeselection: Bool = true) {
         self.items = items
         self.isSelectable = isSelectable
         self.allowsDeselection = allowsDeselection
         selectedValue = selectedItem
     }
 
-    mutating func toggleSelection(of item: String) {
+    mutating func toggleSelection(of item: Item) {
         guard isSelectable, items.contains(item) else { return }
         selectedValue = selectedItem == item && allowsDeselection ? nil : item
     }
 
-    mutating func remove(_ item: String) {
+    mutating func remove(_ item: Item) {
         items.removeAll { $0 == item }
         if selectedValue == item {
             selectedValue = nil
@@ -909,17 +909,17 @@ struct SettingsEditableListModel {
     }
 }
 
-/// Editable string rows with a shared add affordance and caller-provided inline editor.
+/// Editable rows with a shared add affordance and caller-provided inline editor.
 @available(iOS 14.0, tvOS 14.0, *)
-struct SettingsEditableList<EditorContent: View>: View {
-    @Binding var model: SettingsEditableListModel
+struct SettingsEditableList<Item: Hashable, EditorContent: View>: View {
+    @Binding var model: SettingsEditableListModel<Item>
     let addTitle: String
     let isEditing: Bool
     let onAdd: () -> Void
     var allowsEditing = true
-    var itemTitle: (String) -> String = { $0 }
+    var itemTitle: (Item) -> String = { String(describing: $0) }
     var usesMonospacedFont = true
-    var onItemTapped: ((String) -> Void)? = nil
+    var onItemTapped: ((Item) -> Void)? = nil
     @ViewBuilder var editor: () -> EditorContent
 
     private var rowHeight: CGFloat { PublicUtils.isTVOS ? 88 : 44 }

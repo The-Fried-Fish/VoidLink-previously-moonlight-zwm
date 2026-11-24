@@ -47,7 +47,7 @@
 
 - (void)expandSettingsView;
 - (void)closeSettingViewAnimated:(BOOL)anaimated;
-- (void)reloadStreamConfig;
+- (void)reloadStreamConfig:(TemporaryApp *)app;
 - (bool)isIPhonePortrait;
 - (bool)isInAppView;
 - (bool)isStreaming;

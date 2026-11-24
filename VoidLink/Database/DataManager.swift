@@ -55,6 +55,8 @@ enum HostDisplayStrategy: Int, CaseIterable {
 struct HostDisplayPreferences {
     var target = HostTargetDisplay.automatic
     var strategy = HostDisplayStrategy.only
+    var customResolutions: [HostCustomResolution] = []
+    var selectedResolutionIndex = -1
     var physicalDisplayID = ""
     var physicalDisplayName = ""
 }
@@ -236,7 +238,12 @@ final class DataManager: NSObject {
             preferences.strategy = HostDisplayStrategy(rawValue: record.displayStrategy?.intValue ?? 3) ?? .only
             preferences.physicalDisplayID = record.physicalDisplayID ?? ""
             preferences.physicalDisplayName = record.physicalDisplayName ?? ""
+            preferences.customResolutions = PublicUtils.customResolutions(from: record.customResolutions)
+            let index = record.selectedResolutionIndex?.intValue ?? -1
+            preferences.selectedResolutionIndex = preferences.customResolutions.indices.contains(index) ? index : -1
         }
+        host.customResolutions = preferences.customResolutions
+        host.selectedResolutionIndex = preferences.selectedResolutionIndex
         return preferences
     }
 
@@ -256,6 +263,11 @@ final class DataManager: NSObject {
             record.displayStrategy = NSNumber(value: preferences.strategy.rawValue)
             record.physicalDisplayID = preferences.physicalDisplayID
             record.physicalDisplayName = preferences.physicalDisplayName
+            record.customResolutions = try? JSONEncoder().encode(preferences.customResolutions)
+            let index = preferences.selectedResolutionIndex
+            record.selectedResolutionIndex = NSNumber(value: preferences.customResolutions.indices.contains(index) ? index : -1)
+            host.customResolutions = preferences.customResolutions
+            host.selectedResolutionIndex = preferences.customResolutions.indices.contains(index) ? index : -1
             saveDataSynchronously()
         }
     }
@@ -387,10 +399,12 @@ final class DataManager: NSObject {
             ofType: type, at: url, options: nil
         )
         guard !model.isConfiguration(withName: nil, compatibleWithStoreMetadata: metadata) else { return }
-        // Recognize both prior 1.0 schemas, including the version with target display settings.
+        // Recognize historical 1.0 schemas without introducing a new model version.
+        let resolutionAttributes: Set<String> = ["customResolutions", "selectedResolutionIndex"]
         let historicalAttributes: [Set<String>] = [
-            ["displayStrategy"],
-            ["displayStrategy", "targetDisplay", "physicalDisplayID", "physicalDisplayName"]
+            resolutionAttributes,
+            resolutionAttributes.union(["displayStrategy"]),
+            resolutionAttributes.union(["displayStrategy", "targetDisplay", "physicalDisplayID", "physicalDisplayName"])
         ]
         let source = historicalAttributes.lazy.compactMap { removed -> NSManagedObjectModel? in
             let candidate = model.copy() as! NSManagedObjectModel

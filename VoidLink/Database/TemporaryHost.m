@@ -11,6 +11,7 @@
 
 #import "TemporaryHost.h"
 #import "TemporaryApp.h"
+#import "VoidLink-Swift.h"
 
 @implementation TemporaryHost {
     NSMutableSet<NSString *> *_activeAddressPool;
@@ -22,6 +23,8 @@
     _activeAddressPool = [NSMutableSet set];
     self.currentGame = @"0";
     self.state = StateUnknown;
+    self.customResolutions = @[];
+    self.selectedResolutionIndex = -1;
     
     return self;
 }
@@ -51,6 +54,9 @@
     self.controllerNavigationHighlightedAppID = host.controllerNavigationHighlightedAppID;
     self.serverCodecModeSupport = host.serverCodecModeSupport;
     self.serverCert = host.serverCert;
+    self.customResolutions = [PublicUtils customResolutionsFromData:host.customResolutions];
+    NSInteger selectedIndex = host.selectedResolutionIndex ? host.selectedResolutionIndex.integerValue : -1;
+    self.selectedResolutionIndex = selectedIndex >= 0 && selectedIndex < self.customResolutions.count ? selectedIndex : -1;
     
     // Older clients stored a non-URL-escaped IPv6 string. Try to detect that and fix it up.
     if (![self.ipv6Address containsString:@"["]) {

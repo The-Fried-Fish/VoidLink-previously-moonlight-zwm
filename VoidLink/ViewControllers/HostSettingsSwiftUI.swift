@@ -49,7 +49,6 @@ private let hostSettingsSwiftUIBackground = UIColor { traits in
 @available(iOS 14.0, tvOS 14.0, *)
 private struct HostSettingsSwiftUIView: View {
     private enum Editor {
-        case resolution
         case address
     }
 
@@ -60,14 +59,11 @@ private struct HostSettingsSwiftUIView: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.presentationMode) private var presentationMode
-    @SwiftUI.State private var resolutions = SettingsEditableListModel(
-        items: ["2560 × 1440", "1920 × 1200"],
-        isSelectable: true
-    )
-    @SwiftUI.State var addresses: SettingsEditableListModel
+    @SwiftUI.State var addresses: SettingsEditableListModel<String>
     @SwiftUI.State private var editor: Editor?
-    @SwiftUI.State private var width = ""
-    @SwiftUI.State private var height = ""
+    @SwiftUI.State private var showsResolutionEditor = false
+    @SwiftUI.State private var windowDimensions = CMVideoDimensions(width: 0, height: 0)
+    @SwiftUI.State private var resolutionBasis = CMVideoDimensions(width: 0, height: 0)
     @SwiftUI.State private var address = ""
     @SwiftUI.State private var hasSinglePhysicalDisplay = false
     @SwiftUI.State private var isPhysicalTarget = false
@@ -156,30 +152,17 @@ private struct HostSettingsSwiftUIView: View {
                         .padding(.top, PublicUtils.isTVOS ? 24 : 14)
                         .padding(.bottom, PublicUtils.isTVOS ? 12 : 0)
                     SettingsEditableList(
-                        model: $resolutions,
+                        model: $store.resolutions,
                         addTitle: "Add Resolution",
-                        isEditing: editor == .resolution,
-                        onAdd: { beginEditing(.resolution) }
-                    ) {
-                        SettingsListEditor(
-                            canAdd: !resolution.isEmpty && !resolutions.items.contains(resolution),
-                            onCancel: resetEditor,
-                            onAdd: {
-                                resolutions.items.append(resolution)
-                                resetEditor()
-                            }
-                        ) {
-                            TextField("Width", text: $width)
-#if os(iOS)
-                                .keyboardType(.numberPad)
-#endif
-                            Text("×").foregroundColor(.secondary)
-                            TextField("Height", text: $height)
-#if os(iOS)
-                                .keyboardType(.numberPad)
-#endif
-                        }
-                    }
+                        isEditing: false,
+                        onAdd: {
+                            resetEditor()
+                            resolutionBasis = windowDimensions.width > 0 && windowDimensions.height > 0
+                                ? windowDimensions : PublicUtils.windowResolution(for: nil)
+                            showsResolutionEditor = true
+                        },
+                        itemTitle: { $0.title }
+                    ) { EmptyView() }
                 }
                 group("Host IPs") {
                     SettingsEditableList(
@@ -211,6 +194,7 @@ private struct HostSettingsSwiftUIView: View {
             .padding(.vertical, PublicUtils.isTVOS ? 32 : 20)
             .frame(maxWidth: .infinity)
         }
+        .background(HostSettingsWindowReader { windowDimensions = $0 })
         .background(background.ignoresSafeArea())
         .accentColor(accent)
         .onAppear {
@@ -260,20 +244,45 @@ private struct HostSettingsSwiftUIView: View {
             }
         }
 #endif
-
+        .disabled(showsResolutionEditor)
+        .overlay(Group {
+            if showsResolutionEditor {
+                GeometryReader { geometry in
+                    ZStack {
+                        Color.black.opacity(0.3)
+                            .ignoresSafeArea()
+                            .onTapGesture { showsResolutionEditor = false }
+                        HostResolutionEditor(
+                            basis: resolutionBasis,
+                            existing: store.resolutions.items,
+                            availableSize: geometry.size,
+                            onCancel: { showsResolutionEditor = false }
+                        ) { resolution in
+                            store.resolutions.items.append(resolution)
+                            store.resolutions.toggleSelection(of: resolution)
+                            showsResolutionEditor = false
+                        }
+                    }
+                    .frame(width: geometry.size.width, height: geometry.size.height)
+                }
+            }
+        })
 #if os(tvOS)
-        .onExitCommand { presentationMode.wrappedValue.dismiss() }
+        .onExitCommand {
+            if showsResolutionEditor { showsResolutionEditor = false }
+            else { presentationMode.wrappedValue.dismiss() }
+        }
 #endif
     }
 
     private func isStrategyEnabled(_ strategy: HostDisplayStrategy) -> Bool {
-        (!hasSinglePhysicalDisplay || (strategy != .primary && strategy != .secondary))
+        (!hasSinglePhysicalDisplay || (strategy != .only && strategy != .secondary))
             && (!isPhysicalTarget || strategy != .secondary)
     }
 
     private func validateSelectedStrategy() {
         if !isStrategyEnabled(store.preferences.strategy) {
-            store.setStrategy(.only)
+            store.setStrategy(.primary)
         }
     }
 
@@ -361,17 +370,8 @@ private struct HostSettingsSwiftUIView: View {
         address.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private var resolution: String {
-        guard let width = Int(width), width > 0, let height = Int(height), height > 0 else {
-            return ""
-        }
-        return "\(width) × \(height)"
-    }
-
     private func resetEditor() {
         editor = nil
-        width = ""
-        height = ""
         address = ""
     }
 }
@@ -407,6 +407,7 @@ private struct FoundationHostDisplay: Identifiable {
 @available(iOS 14.0, tvOS 14.0, *)
 @MainActor private final class HostTargetDisplayStore: ObservableObject {
     @Published private(set) var preferences: HostDisplayPreferences
+    @Published var resolutions: SettingsEditableListModel<HostCustomResolution>
     @Published private(set) var displays: [FoundationHostDisplay] = []
     @Published private(set) var isLoading = false
     @Published private(set) var displayQueryFailed = false
@@ -421,7 +422,13 @@ private struct FoundationHostDisplay: Identifiable {
 
     init(host: TemporaryHost) {
         self.host = host
-        preferences = DataManager().hostDisplayPreferences(for: host)
+        let saved = DataManager().hostDisplayPreferences(for: host)
+        preferences = saved
+        let selected = saved.customResolutions.indices.contains(saved.selectedResolutionIndex)
+            ? saved.customResolutions[saved.selectedResolutionIndex] : nil
+        resolutions = SettingsEditableListModel(
+            items: saved.customResolutions, isSelectable: true, selectedItem: selected
+        )
     }
 
     var detail: String {
@@ -441,6 +448,11 @@ private struct FoundationHostDisplay: Identifiable {
                 }
                 return LocalizationHelper.localizedString(
                     forKey: "Unable to retrieve physical displays. Streaming will try the specified display %@; if it no longer exists, streaming will fail. Try choosing a display again using the option below.", name
+                )
+            }
+            if displays.count == 1 {
+                return LocalizationHelper.localizedString(
+                    forKey: "Stream from the host’s only physical display: %@", name
                 )
             }
             return LocalizationHelper.localizedString(
@@ -495,6 +507,8 @@ private struct FoundationHostDisplay: Identifiable {
         guard !closed else { return }
         closed = true
         cancelQuery()
+        preferences.customResolutions = resolutions.items
+        preferences.selectedResolutionIndex = resolutions.selectedItem.flatMap { resolutions.items.firstIndex(of: $0) } ?? -1
         DataManager().saveHostDisplayPreferences(preferences, for: host)
     }
 
@@ -601,7 +615,7 @@ private struct HostPhysicalDisplaySelection: View {
     let onDismiss: (() -> Void)?
     @SwiftUI.State private var measuredHeight: CGFloat = 0
     @Environment(\.presentationMode) private var presentationMode
-    @SwiftUI.State private var model: SettingsEditableListModel
+    @SwiftUI.State private var model: SettingsEditableListModel<String>
 
     init(
         displays: [FoundationHostDisplay], selectedID: String,
@@ -673,5 +687,190 @@ private struct DisplaySelectionHeightKey: PreferenceKey {
 
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
         value = max(value, nextValue())
+    }
+}
+
+@available(iOS 14.0, tvOS 14.0, *)
+private struct HostResolutionEditor: View {
+    let existing: [HostCustomResolution]
+    let availableSize: CGSize
+    let onCancel: () -> Void
+    let onAdd: (HostCustomResolution) -> Void
+    @SwiftUI.State private var width: Double
+    @SwiftUI.State private var height: Double
+    @SwiftUI.State private var measuredHeight: CGFloat = 0
+    @SwiftUI.State private var widthScaleBasis: CMVideoDimensions
+    @SwiftUI.State private var isEditingWidth = false
+
+    init(
+        basis: CMVideoDimensions, existing: [HostCustomResolution], availableSize: CGSize,
+        onCancel: @escaping () -> Void, onAdd: @escaping (HostCustomResolution) -> Void
+    ) {
+        self.existing = existing
+        self.availableSize = availableSize
+        self.onCancel = onCancel
+        self.onAdd = onAdd
+        let initial = PublicUtils.scaledCustomVideoDimensions(from: basis, width: Double(basis.width))
+        _width = SwiftUI.State(initialValue: Double(initial.width))
+        _height = SwiftUI.State(initialValue: Double(initial.height))
+        _widthScaleBasis = SwiftUI.State(initialValue: initial)
+    }
+
+    private var dimensions: CMVideoDimensions {
+        PublicUtils.customVideoDimensions(width: width, height: height)
+    }
+
+    private var resolution: HostCustomResolution {
+        HostCustomResolution(width: dimensions.width, height: dimensions.height)
+    }
+
+    private var canAdd: Bool {
+        dimensions.width > 0 && dimensions.height > 0 && !existing.contains(resolution)
+    }
+
+    private func setWidth(_ value: Double) {
+        if !isEditingWidth { widthScaleBasis = dimensions }
+        let scaled = PublicUtils.scaledCustomVideoDimensions(from: widthScaleBasis, width: value)
+        width = Double(scaled.width)
+        height = Double(scaled.height)
+    }
+
+    private func setHeight(_ value: Double) {
+        height = Double(PublicUtils.customVideoDimensions(width: width, height: value).height)
+    }
+
+    private var dialogWidth: CGFloat {
+        min(PublicUtils.isTVOS ? 760 : 440, max(1, availableSize.width - 32))
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: PublicUtils.isTVOS ? 20 : 12) {
+                dimensionSlider("Width", value: Binding(get: { width }, set: setWidth)) { editing in
+                    if editing { widthScaleBasis = dimensions }
+                    isEditingWidth = editing
+                }
+                dimensionSlider("Height", value: Binding(get: { height }, set: setHeight))
+                if existing.contains(resolution) {
+                    Text("This resolution already exists.")
+                        .font(.footnote)
+                        .foregroundColor(.secondary)
+                }
+                HStack(spacing: 16) {
+                    Spacer()
+                    Button("Swap Dimensions") {
+                        let previousWidth = width
+                        width = height
+                        height = previousWidth
+                    }
+                    Button("Cancel", action: onCancel)
+                    Button("Add") {
+                        guard canAdd else { return }
+                        onAdd(resolution)
+                    }
+                    .disabled(!canAdd)
+                }
+                .font(.body.weight(.semibold))
+            }
+            .padding(.horizontal, 24)
+            .padding(.vertical, PublicUtils.isTVOS ? 20 : 16)
+            .frame(maxWidth: .infinity)
+            .background(GeometryReader { geometry in
+                Color.clear.preference(key: DisplaySelectionHeightKey.self, value: geometry.size.height)
+            })
+        }
+        .frame(width: dialogWidth)
+        .frame(height: min(measuredHeight > 0 ? measuredHeight : 240, max(1, availableSize.height - 32)))
+        .background(Color(hostSettingsSwiftUIBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .onPreferenceChange(DisplaySelectionHeightKey.self) { measuredHeight = $0 }
+#if os(tvOS)
+        .onExitCommand(perform: onCancel)
+#endif
+    }
+
+    @ViewBuilder
+    private func dimensionSlider(
+        _ title: String, value: Binding<Double>, onEditingChanged: @escaping (Bool) -> Void = { _ in }
+    ) -> some View {
+#if os(tvOS)
+        Button {} label: {
+            sliderContent(title, value: value, onEditingChanged: onEditingChanged)
+                .padding(12)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PlainButtonStyle())
+        .onMoveCommand { direction in
+            switch direction {
+            case .left: value.wrappedValue -= 16
+            case .right: value.wrappedValue += 16
+            default: break
+            }
+        }
+#else
+        sliderContent(title, value: value, onEditingChanged: onEditingChanged)
+#endif
+    }
+
+    private func sliderContent(
+        _ title: String, value: Binding<Double>, onEditingChanged: @escaping (Bool) -> Void
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(title.localized)
+                    .font(.subheadline.weight(.semibold))
+                Spacer()
+                Text("\(Int(value.wrappedValue))")
+                    .font(.system(.subheadline, design: .monospaced).weight(.semibold))
+                    .foregroundColor(.secondary)
+            }
+            SettingsSlider(
+                value: value, in: 256...3840, onEditingChanged: onEditingChanged,
+                containerWidth: dialogWidth - (PublicUtils.isTVOS ? 72 : 48)
+            )
+        }
+    }
+}
+
+@available(iOS 14.0, tvOS 14.0, *)
+private struct HostSettingsWindowReader: UIViewRepresentable {
+    let onDimensionsChanged: (CMVideoDimensions) -> Void
+
+    func makeUIView(context: Context) -> WindowView {
+        let view = WindowView()
+        view.isUserInteractionEnabled = false
+        view.onDimensionsChanged = onDimensionsChanged
+        return view
+    }
+
+    func updateUIView(_ uiView: WindowView, context: Context) {
+        uiView.onDimensionsChanged = onDimensionsChanged
+    }
+
+    final class WindowView: UIView {
+        var onDimensionsChanged: ((CMVideoDimensions) -> Void)?
+        private var lastWidth: Int32 = 0
+        private var lastHeight: Int32 = 0
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            reportDimensions()
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            reportDimensions()
+        }
+
+        private func reportDimensions() {
+            guard let window else { return }
+            let dimensions = PublicUtils.windowResolution(for: window)
+            guard dimensions.width != lastWidth || dimensions.height != lastHeight else { return }
+            lastWidth = dimensions.width
+            lastHeight = dimensions.height
+            DispatchQueue.main.async { [weak self] in
+                self?.onDimensionsChanged?(dimensions)
+            }
+        }
     }
 }
