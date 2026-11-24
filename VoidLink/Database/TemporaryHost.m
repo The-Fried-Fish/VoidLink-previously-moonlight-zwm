@@ -92,6 +92,47 @@
     }
 }
 
+- (void)updateAddressPoolAdding:(NSSet<NSString *> *)added removing:(NSSet<NSString *> *)removed {
+    @synchronized (_activeAddressPool) {
+        for (NSString *address in removed) {
+            if (![self isActiveAddress:address]) [_activeAddressPool removeObject:address];
+        }
+        [_activeAddressPool unionSet:added];
+        if (self.activeAddress.length > 0) [_activeAddressPool addObject:self.activeAddress];
+    }
+}
+
+- (NSSet<NSString *> *)addressPoolDisplaySnapshot {
+    NSSet<NSString *> *pool = [self addressPoolSnapshot];
+    NSMutableSet<NSString *> *withoutPort = [NSMutableSet set];
+    NSUInteger matchingCount = 0;
+    BOOL hasPort = NO;
+    for (NSString *address in pool) {
+        if (![self isActiveAddress:address]) continue;
+        matchingCount++;
+        NSRange hostRange, portRange;
+        if ([Utils parseAddressPortString:address address:&hostRange port:&portRange] &&
+            portRange.location != NSNotFound && portRange.length > 0) {
+            hasPort = YES;
+        } else {
+            [withoutPort addObject:address];
+        }
+    }
+    if (matchingCount <= 1 || !hasPort) return pool;
+    NSMutableSet<NSString *> *visible = [pool mutableCopy];
+    [visible minusSet:withoutPort];
+    return [visible copy];
+}
+
+- (BOOL)isActiveAddress:(NSString *)address {
+    NSString *active = self.activeAddress;
+    if (active.length == 0 || address.length == 0) return NO;
+    NSString *activeHost = [Utils addressPortStringToAddress:active];
+    NSString *candidateHost = [Utils addressPortStringToAddress:address];
+    return activeHost.length > 0 && candidateHost.length > 0 &&
+        [activeHost caseInsensitiveCompare:candidateHost] == NSOrderedSame;
+}
+
 - (void) propagateChangesToParent:(Host*)parentHost { // update persisted host data
     if (self.usesUSBStreamTunnel) {
         parentHost.name = self.name;
@@ -117,7 +158,6 @@
         parentHost.ipv6Address = self.ipv6Address;
     }
     
-    [self rememberAddress:self.activeAddress];
     NSSet<NSString *> *addresses = [self addressPoolSnapshot];
     if (addresses.count > 0) {
         NSError *error;

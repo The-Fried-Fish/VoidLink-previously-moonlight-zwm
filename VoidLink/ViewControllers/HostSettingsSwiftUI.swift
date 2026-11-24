@@ -21,8 +21,7 @@ import UIKit
             store: store,
             hostName: host.name,
             online: online,
-            paired: paired,
-            addresses: SettingsEditableListModel(items: [address ?? "192.168.1.20"])
+            paired: paired
         )
         let controller = HostSettingsHostingController(rootView: content, store: store)
         controller.view.backgroundColor = hostSettingsSwiftUIBackground
@@ -59,7 +58,6 @@ private struct HostSettingsSwiftUIView: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.presentationMode) private var presentationMode
-    @SwiftUI.State var addresses: SettingsEditableListModel<String>
     @SwiftUI.State private var editor: Editor?
     @SwiftUI.State private var showsResolutionEditor = false
     @SwiftUI.State private var windowDimensions = CMVideoDimensions(width: 0, height: 0)
@@ -166,16 +164,17 @@ private struct HostSettingsSwiftUIView: View {
                 }
                 group("Host IPs") {
                     SettingsEditableList(
-                        model: $addresses,
-                        addTitle: "Add IP Address",
+                        model: $store.addresses,
+                        addTitle: "Add IP Address (No Port Required)",
                         isEditing: editor == .address,
-                        onAdd: { beginEditing(.address) }
+                        onAdd: { beginEditing(.address) },
+                        canRemove: store.canRemoveAddress
                     ) {
                         SettingsListEditor(
-                            canAdd: !trimmedAddress.isEmpty && !addresses.items.contains(trimmedAddress),
+                            canAdd: !trimmedAddress.isEmpty && !store.addresses.items.contains(trimmedAddress),
                             onCancel: resetEditor,
                             onAdd: {
-                                addresses.items.append(trimmedAddress)
+                                store.addresses.items.append(trimmedAddress)
                                 resetEditor()
                             }
                         ) {
@@ -408,6 +407,7 @@ private struct FoundationHostDisplay: Identifiable {
 @MainActor private final class HostTargetDisplayStore: ObservableObject {
     @Published private(set) var preferences: HostDisplayPreferences
     @Published var resolutions: SettingsEditableListModel<HostCustomResolution>
+    @Published var addresses: SettingsEditableListModel<String>
     @Published private(set) var displays: [FoundationHostDisplay] = []
     @Published private(set) var isLoading = false
     @Published private(set) var displayQueryFailed = false
@@ -415,6 +415,7 @@ private struct FoundationHostDisplay: Identifiable {
     @Published var showsDisplaySelection = false
 
     private let host: TemporaryHost
+    private let originalAddresses: Set<String>
     private var manager: HttpManager?
     private var requestID = UUID()
     private var started = false
@@ -422,6 +423,9 @@ private struct FoundationHostDisplay: Identifiable {
 
     init(host: TemporaryHost) {
         self.host = host
+        let pool = host.addressPoolDisplaySnapshot()
+        originalAddresses = pool
+        addresses = SettingsEditableListModel(items: pool.sorted())
         let saved = DataManager().hostDisplayPreferences(for: host)
         preferences = saved
         let selected = saved.customResolutions.indices.contains(saved.selectedResolutionIndex)
@@ -476,6 +480,10 @@ private struct FoundationHostDisplay: Identifiable {
         PublicUtils.openUrl(url.absoluteString)
     }
 
+    func canRemoveAddress(_ address: String) -> Bool {
+        !host.isActiveAddress(address)
+    }
+
     func start() {
         guard !started else { return }
         started = true
@@ -509,7 +517,13 @@ private struct FoundationHostDisplay: Identifiable {
         cancelQuery()
         preferences.customResolutions = resolutions.items
         preferences.selectedResolutionIndex = resolutions.selectedItem.flatMap { resolutions.items.firstIndex(of: $0) } ?? -1
-        DataManager().saveHostDisplayPreferences(preferences, for: host)
+        let manager = DataManager()
+        manager.saveHostDisplayPreferences(preferences, for: host)
+        let editedAddresses = Set(addresses.items)
+        manager.saveHostAddressPool(
+            for: host, adding: editedAddresses.subtracting(originalAddresses),
+            removing: originalAddresses.subtracting(editedAddresses)
+        )
     }
 
     private func cancelQuery() {

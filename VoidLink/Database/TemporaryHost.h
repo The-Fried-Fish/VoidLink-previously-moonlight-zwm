@@ -41,6 +41,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property (atomic, retain) NSSet *appList;
 - (void)rememberAddress:(nullable NSString *)address;
 - (NSSet<NSString *> *)addressPoolSnapshot;
+- (NSSet<NSString *> *)addressPoolDisplaySnapshot;
+- (BOOL)isActiveAddress:(NSString *)address NS_SWIFT_NAME(isActiveAddress(_:));
+- (void)updateAddressPoolAdding:(NSSet<NSString *> *)added removing:(NSSet<NSString *> *)removed NS_SWIFT_NAME(updateAddressPool(adding:removing:));
 
 - (id) initFromHost:(Host*)host;
 

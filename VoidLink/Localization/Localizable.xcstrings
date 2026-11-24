@@ -5137,31 +5137,31 @@
         }
       }
     },
-    "Add IP Address" : {
+    "Add IP Address (No Port Required)" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add IP Address"
+            "value" : "Add IP Address (No Port Required)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "添加 IP 地址"
+            "value" : "添加 IP 地址 (无需输入端口号)"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新增 IP 位址"
+            "value" : "新增 IP 位址 (無需輸入連接埠號)"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新增 IP 位址"
+            "value" : "新增 IP 位址 (無需輸入連接埠號)"
           }
         }
       }
@@ -12817,6 +12817,35 @@
         }
       }
     },
+    "Hide Custom Resolution Option" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide Custom Resolution Option"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏自定义分辨率选项"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏自訂解析度選項"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏自訂解像度選項"
+          }
+        }
+      }
+    },
     "highBitrateTip" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20036,6 +20065,35 @@
         }
       }
     },
+    "Restore Custom Resolution Option" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Custom Resolution Option"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复自定义分辨率选项"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢復自訂解析度選項"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢復自訂解像度選項"
+          }
+        }
+      }
+    },
     "Restore Purchase" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23144,6 +23202,35 @@
         }
       }
     },
+    "Swap Dimensions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swap Dimensions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交换宽高"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交換寬高"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交換寬高"
+          }
+        }
+      }
+    },
     "Swap Yaw & Roll" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23399,6 +23486,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自訂螢幕控制器點選手指排除區域大小：%d%%"
+          }
+        }
+      }
+    },
+    "Tap the host icon to preset multiple custom resolutions in Host Settings. You can hide this option and restore it in the Experimental section." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the host icon to preset multiple custom resolutions in Host Settings. You can hide this option and restore it in the Experimental section."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您可以点击主机图标，在主机设置中预设多组自定义分辨率，并隐藏该选项(可在实验性分区中恢复)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您可以點擊主機圖示，在主機設定中預設多組自訂解析度，並隱藏此選項(可在實驗性分區中恢復)"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您可以點擊主機圖示，在主機設定中預設多組自訂解像度，並隱藏此選項(可在實驗性分區中恢復)"
           }
         }
       }
@@ -23907,35 +24023,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這是一項實驗性功能，可能導致畫面卡頓。"
-          }
-        }
-      }
-    },
-    "Swap Dimensions" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Swap Dimensions"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "交换宽高"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "交換寬高"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "交換寬高"
           }
         }
       }
@@ -25042,93 +25129,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用內建麥克風"
-          }
-        }
-      }
-    },
-    "Tap the host icon to preset multiple custom resolutions in Host Settings. You can hide this option and restore it in the Experimental section." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap the host icon to preset multiple custom resolutions in Host Settings. You can hide this option and restore it in the Experimental section."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "您可以点击主机图标，在主机设置中预设多组自定义分辨率，并隐藏该选项(可在实验性分区中恢复)"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "您可以點擊主機圖示，在主機設定中預設多組自訂解析度，並隱藏此選項(可在實驗性分區中恢復)"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "您可以點擊主機圖示，在主機設定中預設多組自訂解像度，並隱藏此選項(可在實驗性分區中恢復)"
-          }
-        }
-      }
-    },
-    "Hide Custom Resolution Option" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hide Custom Resolution Option"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "隐藏自定义分辨率选项"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "隱藏自訂解析度選項"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "隱藏自訂解像度選項"
-          }
-        }
-      }
-    },
-    "Restore Custom Resolution Option" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restore Custom Resolution Option"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "恢复自定义分辨率选项"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "恢復自訂解析度選項"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "恢復自訂解像度選項"
           }
         }
       }

@@ -917,6 +917,7 @@ struct SettingsEditableList<Item: Hashable, EditorContent: View>: View {
     let isEditing: Bool
     let onAdd: () -> Void
     var allowsEditing = true
+    var canRemove: (Item) -> Bool = { _ in true }
     var itemTitle: (Item) -> String = { String(describing: $0) }
     var usesMonospacedFont = true
     var onItemTapped: ((Item) -> Void)? = nil
@@ -953,23 +954,25 @@ struct SettingsEditableList<Item: Hashable, EditorContent: View>: View {
                             .font(.system(.body, design: usesMonospacedFont ? .monospaced : .default))
                         Spacer()
                     }
-                    if allowsEditing {
+                    if allowsEditing && (isSelected || canRemove(item)) {
                         Button {
                             if isSelected {
                                 model.toggleSelection(of: item)
                             } else {
+                                guard canRemove(item) else { return }
                                 model.remove(item)
                             }
                         } label: {
                             entryIndicator(isSelected: isSelected)
                         }
+                        .disabled(!isSelected && !canRemove(item))
 #if os(tvOS)
                         .buttonStyle(SettingsTVOSListButtonStyle())
 #else
                         .buttonStyle(PlainButtonStyle())
 #endif
                         .accessibilityLabel(isSelected ? Text("Deselect \(itemTitle(item))") : Text("Remove \(itemTitle(item))"))
-                    } else {
+                    } else if !allowsEditing {
                         entryIndicator(isSelected: true)
                             .opacity(isSelected ? 1 : 0)
                             .accessibilityHidden(true)
@@ -977,9 +980,7 @@ struct SettingsEditableList<Item: Hashable, EditorContent: View>: View {
                 }
                 .padding(.leading, 16)
                 .padding(.trailing, PublicUtils.isTVOS ? 16 : 5)
-#if os(tvOS)
                 .frame(minHeight: rowHeight)
-#endif
                 Rectangle()
                     .fill(Color(UIColor.separator).opacity(0.45))
                     .frame(height: 1 / UIScreen.main.scale)

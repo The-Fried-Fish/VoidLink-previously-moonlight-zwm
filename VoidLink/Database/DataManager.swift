@@ -230,6 +230,19 @@ final class DataManager: NSObject {
         }
     }
 
+    func saveHostAddressPool(for host: TemporaryHost, adding added: Set<String>, removing removed: Set<String>) {
+        managedObjectContext.performAndWait {
+            guard let record = findHost(host) else { return }
+            host.updateAddressPool(adding: added, removing: removed)
+            let addresses = host.addressPoolSnapshot()
+            guard let data = try? NSKeyedArchiver.archivedData(
+                withRootObject: NSMutableSet(set: addresses), requiringSecureCoding: true
+            ) else { return }
+            record.activeAddressPool = data
+            saveDataSynchronously()
+        }
+    }
+
     func hostDisplayPreferences(for host: TemporaryHost) -> HostDisplayPreferences {
         var preferences = HostDisplayPreferences()
         managedObjectContext.performAndWait {
