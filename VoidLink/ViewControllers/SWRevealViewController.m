@@ -1647,6 +1647,17 @@ const int FrontViewPositionNone = 0xff;
 
 #pragma mark - Gesture Delegate
 
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldReceiveTouch:(UITouch *)touch
+{
+    // Icon touches belong to host settings; don't let a small horizontal drift open the global menu.
+    if (gestureRecognizer == _panGestureRecognizer &&
+        _frontViewPosition == FrontViewPositionLeft && self.mainFrameIsInHostView &&
+        [HostCardView isHostSettingsTouchView:touch.view]) {
+        return NO;
+    }
+    return YES;
+}
+
 - (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)recognizer
 {
     // only allow gesture if no previous request is in process

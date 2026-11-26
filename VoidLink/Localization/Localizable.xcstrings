@@ -24551,25 +24551,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "- Touchpad: Laptop-style controls. Double-tap and hold to drag, two-finger tap to right-click, two-finger swipe to scroll. Cannot be used for 3D games. Use the MousePad widget instead.\n\n- Touchpad Native Mode: Passes through native Windows touchpad gestures. Requires Sunshine-Foundation.\n\n- Native Touch: Use your PC as a Windows tablet. Not supported on macOS host.\n\n- Single Point: Provides a touchscreen-like experience on macOS."
+            "value" : "- Touchpad: Windows laptop-style touchpad controls. Double-tap and slide to drag, tap with two fingers to right-click, and swipe with two fingers to scroll.\nNot suitable for 3D games; use the MousePad on-screen widget for gaming.\n\n- Touchpad - Native Mode: Passes through native touchpad gestures. Only supports Sunshine Foundation (Windows) or CanvasHost (macOS).\n\n- Multi-Touch: Use the host like a tablet. On macOS, CanvasHost requires system version 27.0 or later.\n\n- Single-Point Mouse: The original touchscreen input mode inherited from moonlight-iOS."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "- 触控板: Windows笔记本风格触控板，快速双击并滑动 - 拖动，双指轻按 - 右键，双指滑动 - 滚轮。\n不可用于3D游戏，游戏时请用 MousePad 屏显控件。\n\n- 触控板 - 原生模式： 透传 Windows 原生触控板手势。仅支持 Sunshine 基地版。\n\n- 多点触控: 以Windows 平板的方式使用PC主机。不支持 macOS 主机。\n\n- 单点鼠标: 可为macOS提供类触屏体验。"
+            "value" : "- 触控板: Windows笔记本风格触控板，快速双击并滑动 - 拖动，双指轻按 - 右键，双指滑动 - 滚轮。\n不可用于3D游戏，游戏时请用 MousePad 屏显控件。\n\n- 触控板 - 原生模式: 透传 原生触控板手势。仅支持 Sunshine 基地版(Windows)，或 CanvasHost (macOS)。\n\n- 多点触控: 以平板触控的方式使用主机。macOS 需在系统版本27.0或以上安装 CanvasHost\n\n- 单点鼠标: 继承自 moonlight-iOS 的原始触屏方式。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "- 觸控板: Windows 筆電風格觸控板，快速雙擊並滑動 - 拖曳，雙指輕按 - 右鍵，雙指滑動 - 滾輪。\n不可用於3D遊戲，遊戲時請用 MousePad 螢幕控制元件。\n\n- 觸控板 - 原生模式： 透傳 Windows 原生觸控板手勢。僅支援 Sunshine 基地版。\n\n- 多點觸控: 以Windows 平板的方式使用PC主機。不支援 macOS 主機。\n\n- 單點滑鼠: 可為macOS提供類觸控螢幕體驗。"
+            "value" : "- 觸控板: Windows 筆電風格觸控板，快速雙擊並滑動 - 拖曳，雙指輕按 - 右鍵，雙指滑動 - 滾輪。\n不可用於3D遊戲，遊戲時請用 MousePad 螢幕控制元件。\n\n- 觸控板 - 原生模式: 透傳原生觸控板手勢。僅支援 Sunshine 基地版(Windows)，或 CanvasHost (macOS)。\n\n- 多點觸控: 以平板觸控的方式使用主機。macOS 需在系統版本27.0或以上安裝 CanvasHost\n\n- 單點滑鼠: 繼承自 moonlight-iOS 的原始觸控螢幕操作方式。"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "- 觸控板: Windows 筆電風格觸控板，快速雙擊並滑動 - 拖曳，雙指輕按 - 右鍵，雙指滑動 - 滾輪。\n不可用於3D遊戲，遊戲時請用 MousePad 螢幕控制元件。\n\n- 觸控板 - 原生模式： 透傳 Windows 原生觸控板手勢。僅支援 Sunshine 基地版。\n\n- 多點觸控: 以Windows 平板的方式使用PC主機。不支援 macOS 主機。\n\n- 單點滑鼠: 可為macOS提供類觸控螢幕體驗。"
+            "value" : "- 觸控板: Windows 筆電風格觸控板，快速雙擊並滑動 - 拖曳，雙指輕按 - 右鍵，雙指滑動 - 滾輪。\n不可用於3D遊戲，遊戲時請用 MousePad 螢幕控制元件。\n\n- 觸控板 - 原生模式: 透傳原生觸控板手勢。僅支援 Sunshine 基地版(Windows)，或 CanvasHost (macOS)。\n\n- 多點觸控: 以平板觸控的方式使用主機。macOS 需在系統版本27.0或以上安裝 CanvasHost\n\n- 單點滑鼠: 繼承自 moonlight-iOS 的原始觸控螢幕操作方式。"
           }
         }
       }

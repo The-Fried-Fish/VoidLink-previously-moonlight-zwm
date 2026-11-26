@@ -924,6 +924,7 @@ struct SettingsEditableList<Item: Hashable, EditorContent: View>: View {
     @ViewBuilder var editor: () -> EditorContent
 
     private var rowHeight: CGFloat { PublicUtils.isTVOS ? 88 : 44 }
+    private var rowTextStyle: Font.TextStyle { PublicUtils.isNonFoldableIPhone ? .subheadline : .body }
     private let checkmarkIconWeight: Font.Weight = .semibold
     private let removeIconWeight: Font.Weight = .medium
 
@@ -938,7 +939,7 @@ struct SettingsEditableList<Item: Hashable, EditorContent: View>: View {
                             onItemTapped?(item)
                         } label: {
                             Text(itemTitle(item))
-                                .font(.system(.body, design: usesMonospacedFont ? .monospaced : .default))
+                                .font(.system(rowTextStyle, design: usesMonospacedFont ? .monospaced : .default))
                                 .foregroundColor(.primary)
                                 .frame(maxWidth: .infinity, minHeight: rowHeight, alignment: .leading)
                                 .contentShape(Rectangle())
@@ -951,7 +952,7 @@ struct SettingsEditableList<Item: Hashable, EditorContent: View>: View {
                         .accessibilityAddTraits(isSelected ? .isSelected : [])
                     } else {
                         Text(itemTitle(item))
-                            .font(.system(.body, design: usesMonospacedFont ? .monospaced : .default))
+                            .font(.system(rowTextStyle, design: usesMonospacedFont ? .monospaced : .default))
                         Spacer()
                     }
                     if allowsEditing && (isSelected || canRemove(item)) {
@@ -982,8 +983,8 @@ struct SettingsEditableList<Item: Hashable, EditorContent: View>: View {
                 .padding(.trailing, PublicUtils.isTVOS ? 16 : 5)
                 .frame(minHeight: rowHeight)
                 Rectangle()
-                    .fill(Color(UIColor.separator).opacity(0.45))
-                    .frame(height: 1 / UIScreen.main.scale)
+                    .fill(Color(ThemeManager.hostCardSeparatorColor))
+                    .frame(height: 1 / PublicUtils.currentScreen.scale)
                     .padding(.horizontal, 16)
                     .accessibilityHidden(true)
             }
@@ -992,7 +993,7 @@ struct SettingsEditableList<Item: Hashable, EditorContent: View>: View {
             } else if allowsEditing {
                 Button(action: onAdd) {
                     Label(addTitle.localized, systemImage: "plus.circle")
-                        .font(.body.weight(.medium))
+                        .font(.system(rowTextStyle).weight(.medium))
                         .foregroundColor(Color(ThemeManager.appPrimaryColor))
                         .frame(maxWidth: .infinity, minHeight: PublicUtils.isTVOS ? rowHeight - 8 : rowHeight, alignment: .leading)
                         .contentShape(Rectangle())
@@ -1013,7 +1014,7 @@ struct SettingsEditableList<Item: Hashable, EditorContent: View>: View {
     }
     private func entryIndicator(isSelected: Bool) -> some View {
         Image(systemName: isSelected ? "checkmark.circle" : "minus.circle")
-            .font(.body.weight(isSelected ? checkmarkIconWeight : removeIconWeight))
+            .font(.system(rowTextStyle).weight(isSelected ? checkmarkIconWeight : removeIconWeight))
             .foregroundColor(isSelected ? Color(ThemeManager.appGreenColor) : .secondary)
             .frame(width: PublicUtils.isTVOS ? 52 : rowHeight, height: PublicUtils.isTVOS ? 52 : rowHeight)
     }

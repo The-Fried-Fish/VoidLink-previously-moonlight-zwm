@@ -246,7 +246,8 @@ private let settingsLegacyHelpByStackIdentifier: [String: SettingsLegacyHelpCont
     "pipStack": .init(messageKey: "pipStackTip", learnMoreURLKey: nil),
 
     // Touch Control
-    "touchModeStack": .init(messageKey: "touchModeStackTip", learnMoreURLKey: nil),
+    "touchModeStack": .init(messageKey: "touchModeStackTip", learnMoreURLKey: "nativeTrackpadHostLink"),
+    "touchModeStack2": .init(messageKey: "touchModeStackTip", learnMoreURLKey: "nativeTrackpadHostLink"),
     "pointerVelocityDividerStack": .init(messageKey: "pointerVelocityDividerStackTip", learnMoreURLKey: "pointerVelocityDividerStackDoc"),
     "pointerVelocityFactorStack": .init(messageKey: "pointerVelocityFactorStackTip", learnMoreURLKey: "pointerVelocityFactorStackDoc"),
     "delayLeftClickStack": .init(messageKey: "delayLeftClickStackTip", learnMoreURLKey: nil),
@@ -4860,6 +4861,7 @@ final class SettingsSession: NSObject, ObservableObject {
         restoreInitialSettingsMenuOffsetIfNeeded()
     }
 #else
+    @MainActor
     func updateContentInsets(
         safeAreaInsets: UIEdgeInsets,
         interfaceOrientation: UIInterfaceOrientation,
@@ -4869,7 +4871,13 @@ final class SettingsSession: NSObject, ObservableObject {
         let leading: CGFloat
         let trailing: CGFloat
         let width: CGFloat
-        if UIDevice.current.userInterfaceIdiom == .phone, interfaceOrientation == .landscapeRight {
+        if PublicUtils.isFoldableRAMCached && PublicUtils.hingeStatus == .fullyOpen {
+            // Unfolded devices need the same baseline padding in either landscape direction,
+            // including when the physical left edge has no safe-area inset.
+            leading = max(0, safeAreaInsets.left) + 10
+            trailing = max(0, safeAreaInsets.right) + 10
+            width = max(0, viewBounds.width - leading - trailing)
+        } else if PublicUtils.isIPhone, interfaceOrientation == .landscapeRight {
             // Match SettingsViewController.updateParentStackHorizontalConstraints:
             // parentStack.leading = view.safeAreaLayoutGuide.leading
             // parentStack.width = view.safeAreaLayoutGuide.width - 10

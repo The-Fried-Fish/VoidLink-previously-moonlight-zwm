@@ -70,6 +70,19 @@ class HostCardView: UIView {
     private var wakeupButton: UIButton!
     private var transparentButton: UIButton!
     private var hostSettingButton: UIButton!
+
+    @objc(isHostSettingsTouchView:)
+    static func isHostSettingsTouchView(_ view: UIView?) -> Bool {
+        guard let view else { return false }
+        var ancestor: UIView? = view
+        while let candidate = ancestor {
+            if let card = candidate as? HostCardView, let button = card.hostSettingButton {
+                return view.isDescendant(of: button)
+            }
+            ancestor = candidate.superview
+        }
+        return false
+    }
     private var widthConstraint: NSLayoutConstraint!
     private var heightConstraint: NSLayoutConstraint!
     private var separatorLine: UIView!

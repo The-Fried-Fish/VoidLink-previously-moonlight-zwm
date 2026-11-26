@@ -72,6 +72,10 @@ import VideoToolbox
     @MainActor @objc public private(set) static var isFoldableIPhone: Bool = {
         return cachedFoldableIPhone ?? false
     }()
+
+    @MainActor @objc public static var isNonFoldableIPhone: Bool {
+        isIPhone && !isFoldableIPhone
+    }
     
     private static let foldableRAMCacheLock = NSLock()
     private static var foldableRAMCacheValue: Bool?

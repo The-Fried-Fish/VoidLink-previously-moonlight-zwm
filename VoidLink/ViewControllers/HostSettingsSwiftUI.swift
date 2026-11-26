@@ -28,7 +28,8 @@ import UIKit
 #if os(tvOS)
         controller.modalPresentationStyle = .fullScreen
 #else
-        controller.modalPresentationStyle = UIDevice.current.userInterfaceIdiom == .pad ? .formSheet : .pageSheet
+        let usesFormSheet = PublicUtils.isIPad || PublicUtils.isFoldableIPhone
+        controller.modalPresentationStyle = usesFormSheet ? .formSheet : .pageSheet
         controller.preferredContentSize = CGSize(width: 500, height: 650)
         if #available(iOS 15.0, *), controller.modalPresentationStyle == .pageSheet {
             controller.sheetPresentationController?.detents = [.large()]
@@ -43,6 +44,20 @@ import UIKit
 private let hostSettingsSwiftUIBackground = UIColor { traits in
     if traits.userInterfaceStyle == .dark { return .black }
     return UIColor(red: 242 / 255, green: 242 / 255, blue: 247 / 255, alpha: 1)
+}
+
+@available(iOS 14.0, tvOS 14.0, *)
+private struct HostSettingsDialogOutline: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+    var isEnabled = true
+
+    func body(content: Content) -> some View {
+        content.overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(Color.white.opacity(isEnabled && colorScheme == .dark ? 0.135 : 0), lineWidth: 0.7)
+                .allowsHitTesting(false)
+        )
+    }
 }
 
 @available(iOS 14.0, tvOS 14.0, *)
@@ -82,17 +97,17 @@ private struct HostSettingsSwiftUIView: View {
         return Color(red: 28 / 255, green: 28 / 255, blue: 30 / 255)
     }
     private var background: Color { Color(hostSettingsSwiftUIBackground) }
-    private var separator: Color { Color(UIColor.separator).opacity(0.45) }
+    private var separator: Color { Color(ThemeManager.hostCardSeparatorColor) }
     private var softAccent: Color { accent.opacity(colorScheme == .dark ? 0.275 : 0.24) }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: PublicUtils.isTVOS ? 32 : 20) {
+            VStack(alignment: .leading, spacing: PublicUtils.isTVOS ? 32 : (usesCompactLayout ? 12 : 20)) {
 #if os(iOS)
                 hostHeader
 #endif
                 group("Display") {
-                    VStack(alignment: .leading, spacing: PublicUtils.isTVOS ? 16 : 8) {
+                    VStack(alignment: .leading, spacing: PublicUtils.isTVOS ? 16 : (usesCompactLayout ? 6 : 8)) {
                         Text("Target Display")
                             .font(.subheadline.weight(.semibold))
                         SettingsPicker(
@@ -107,21 +122,21 @@ private struct HostSettingsSwiftUIView: View {
                         )
                         .accessibilityLabel("Target Display")
                         Text(store.detail)
-                            .font(.footnote)
+                            .font(usesCompactLayout ? .caption : .footnote)
                             .foregroundColor(.secondary)
                         if store.isLoading {
                             ProgressView("Loading displays…")
-                                .font(.footnote)
+                                .font(usesCompactLayout ? .caption : .footnote)
                         } else if store.preferences.target == .physical {
                             Button("Choose Physical Display", action: store.chooseDisplay)
                                 .font(.footnote)
                         }
                     }
                     .padding(.horizontal, PublicUtils.isTVOS ? tvOSSectionHorizontalInset : 16)
-                    .padding(.vertical, PublicUtils.isTVOS ? 24 : 16)
+                    .padding(.vertical, PublicUtils.isTVOS ? 24 : (usesCompactLayout ? 10 : 16))
 
                     divider
-                    VStack(alignment: .leading, spacing: PublicUtils.isTVOS ? 16 : 8) {
+                    VStack(alignment: .leading, spacing: PublicUtils.isTVOS ? 16 : (usesCompactLayout ? 6 : 8)) {
                         Text("Use This Display As:")
                             .font(.subheadline.weight(.semibold))
                         SettingsPicker(
@@ -137,17 +152,17 @@ private struct HostSettingsSwiftUIView: View {
                             fillsSelectedSegment: false
                         )
                         Text(store.preferences.strategy.detail)
-                            .font(.footnote)
+                            .font(usesCompactLayout ? .caption : .footnote)
                             .foregroundColor(.secondary)
                     }
                     .padding(.horizontal, PublicUtils.isTVOS ? tvOSSectionHorizontalInset : 16)
-                    .padding(.vertical, PublicUtils.isTVOS ? 24 : 16)
+                    .padding(.vertical, PublicUtils.isTVOS ? 24 : (usesCompactLayout ? 10 : 16))
 
                     divider
                     Text("Custom Resolutions")
                         .font(.subheadline.weight(.semibold))
                         .padding(.horizontal, 16)
-                        .padding(.top, PublicUtils.isTVOS ? 24 : 14)
+                        .padding(.top, PublicUtils.isTVOS ? 24 : (usesCompactLayout ? 10 : 14))
                         .padding(.bottom, PublicUtils.isTVOS ? 12 : 0)
                     SettingsEditableList(
                         model: $store.resolutions,
@@ -190,7 +205,7 @@ private struct HostSettingsSwiftUIView: View {
             }
             .frame(maxWidth: contentWidth)
             .padding(.horizontal, 20)
-            .padding(.vertical, PublicUtils.isTVOS ? 32 : 20)
+            .padding(.vertical, PublicUtils.isTVOS ? 32 : (usesCompactLayout ? 12 : 20))
             .frame(maxWidth: .infinity)
         }
         .background(HostSettingsWindowReader { windowDimensions = $0 })
@@ -285,28 +300,33 @@ private struct HostSettingsSwiftUIView: View {
         }
     }
 
+    private var usesCompactLayout: Bool { PublicUtils.isNonFoldableIPhone }
+
     private var hostHeader: some View {
         HStack(spacing: 12) {
             Button(action: store.openWebConsole) {
                 HStack(spacing: 12) {
-                    Image(systemName: "display")
-                        .font(.system(size: 27, weight: .medium))
-                        .foregroundColor(online ? .white : Color(ThemeManager.lowProfileGray))
-                        .frame(width: 48, height: 48)
-                        .background(online
-                            ? (paired ? accent : softAccent)
-                            : (colorScheme == .dark ? Color(red: 17 / 255, green: 17 / 255, blue: 19 / 255) : background))
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .accessibilityHidden(true)
+                    if !usesCompactLayout {
+                        Image(systemName: "display")
+                            .font(.system(size: 27, weight: .medium))
+                            .foregroundColor(online ? .white : Color(ThemeManager.lowProfileGray))
+                            .frame(width: 48, height: 48)
+                            .background(online
+                                ? (paired ? accent : softAccent)
+                                : (colorScheme == .dark ? Color(red: 17 / 255, green: 17 / 255, blue: 19 / 255) : background))
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .accessibilityHidden(true)
+                    }
                     Text(hostName)
                         .font(.headline)
+                        .lineLimit(usesCompactLayout ? 1 : nil)
                     Spacer(minLength: 0)
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(PlainButtonStyle())
 #if os(iOS)
-            if UIDevice.current.userInterfaceIdiom == .phone {
+            if PublicUtils.isIPhone {
                 Button("Done") { presentationMode.wrappedValue.dismiss() }
                     .font(.body.weight(.semibold))
                     .fixedSize()
@@ -315,7 +335,7 @@ private struct HostSettingsSwiftUIView: View {
 #endif
         }
         .padding(.horizontal, PublicUtils.isTVOS ? 16 : 14)
-        .padding(.vertical, PublicUtils.isTVOS ? 20 : 14)
+        .padding(.vertical, usesCompactLayout ? 4 : (PublicUtils.isTVOS ? 20 : 14))
         .background(
             LinearGradient(
                 gradient: Gradient(colors: [
@@ -331,7 +351,7 @@ private struct HostSettingsSwiftUIView: View {
     }
 
     private func group<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: PublicUtils.isTVOS ? 12 : 7) {
+        VStack(alignment: .leading, spacing: PublicUtils.isTVOS ? 12 : (usesCompactLayout ? 5 : 7)) {
             Text(title.localized)
                 .font(PublicUtils.isTVOS
                       ? .subheadline.weight(.semibold)
@@ -355,7 +375,7 @@ private struct HostSettingsSwiftUIView: View {
     private var divider: some View {
         Rectangle()
             .fill(separator)
-            .frame(height: 1 / UIScreen.main.scale)
+            .frame(height: 1 / PublicUtils.currentScreen.scale)
             .padding(.horizontal, 16)
             .accessibilityHidden(true)
     }
@@ -385,6 +405,34 @@ private final class HostSettingsHostingController: UIHostingController<HostSetti
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        updateSheetOutline()
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        updateSheetOutline()
+    }
+
+    private func updateSheetOutline() {
+#if os(iOS)
+        guard isViewLoaded else { return }
+        let outlined = modalPresentationStyle == .formSheet && traitCollection.userInterfaceStyle == .dark
+        if modalPresentationStyle == .formSheet, #available(iOS 15.0, *) {
+            let radius: CGFloat? = outlined ? 24 : nil
+            if sheetPresentationController?.preferredCornerRadius != radius {
+                sheetPresentationController?.preferredCornerRadius = radius
+            }
+        }
+        view.layer.cornerRadius = outlined ? 24 : 0
+        view.layer.cornerCurve = .continuous
+        view.layer.masksToBounds = outlined
+        view.layer.borderWidth = outlined ? 0.7 : 0
+        view.layer.borderColor = UIColor.white.withAlphaComponent(0.135).cgColor
+#endif
+    }
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
@@ -689,6 +737,7 @@ private struct HostPhysicalDisplaySelection: View {
         .frame(height: availableSize.map { min(measuredHeight > 0 ? measuredHeight : 200, max(1, $0.height - 32)) })
         .background(Color(hostSettingsSwiftUIBackground).ignoresSafeArea())
         .clipShape(RoundedRectangle(cornerRadius: availableSize == nil ? 0 : 18, style: .continuous))
+        .modifier(HostSettingsDialogOutline(isEnabled: availableSize != nil))
         .onPreferenceChange(DisplaySelectionHeightKey.self) { measuredHeight = $0 }
 #if os(tvOS)
         .onExitCommand { presentationMode.wrappedValue.dismiss() }
@@ -797,6 +846,7 @@ private struct HostResolutionEditor: View {
         .frame(height: min(measuredHeight > 0 ? measuredHeight : 240, max(1, availableSize.height - 32)))
         .background(Color(hostSettingsSwiftUIBackground))
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .modifier(HostSettingsDialogOutline())
         .onPreferenceChange(DisplaySelectionHeightKey.self) { measuredHeight = $0 }
 #if os(tvOS)
         .onExitCommand(perform: onCancel)
