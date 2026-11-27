@@ -107,58 +107,60 @@ private struct HostSettingsSwiftUIView: View {
                 hostHeader
 #endif
                 group("Display") {
-                    VStack(alignment: .leading, spacing: PublicUtils.isTVOS ? 16 : (usesCompactLayout ? 6 : 8)) {
-                        Text("Target Display")
-                            .font(.subheadline.weight(.semibold))
-                        SettingsPicker(
-                            selection: Binding(get: { store.preferences.target }, set: store.setTarget),
-                            options: HostTargetDisplay.allCases.map {
-                                SettingsPickerOption(value: $0, title: $0.title)
-                            },
-                            // Two layers of horizontal padding, each applied on both sides.
-                            containerWidth: contentWidth - (PublicUtils.isTVOS ? tvOSSectionHorizontalInset * 4 : 20),
-                            containerHeight: PublicUtils.isTVOS ? 65 : nil,
-                            fillsSelectedSegment: false
-                        )
-                        .accessibilityLabel("Target Display")
-                        Text(store.detail)
-                            .font(usesCompactLayout ? .caption : .footnote)
-                            .foregroundColor(.secondary)
-                        if store.isLoading {
-                            ProgressView("Loading displays…")
+                    if store.isFs {
+                        VStack(alignment: .leading, spacing: PublicUtils.isTVOS ? 16 : (usesCompactLayout ? 6 : 8)) {
+                            Text("Target Display")
+                                .font(.subheadline.weight(.semibold))
+                            SettingsPicker(
+                                selection: Binding(get: { store.preferences.target }, set: store.setTarget),
+                                options: HostTargetDisplay.allCases.map {
+                                    SettingsPickerOption(value: $0, title: $0.title)
+                                },
+                                // Two layers of horizontal padding, each applied on both sides.
+                                containerWidth: contentWidth - (PublicUtils.isTVOS ? tvOSSectionHorizontalInset * 4 : 20),
+                                containerHeight: PublicUtils.isTVOS ? 65 : nil,
+                                fillsSelectedSegment: false
+                            )
+                            .accessibilityLabel("Target Display")
+                            Text(store.detail)
                                 .font(usesCompactLayout ? .caption : .footnote)
-                        } else if store.preferences.target == .physical {
-                            Button("Choose Physical Display", action: store.chooseDisplay)
-                                .font(.footnote)
+                                .foregroundColor(.secondary)
+                            if store.isLoading {
+                                ProgressView("Loading displays…")
+                                    .font(usesCompactLayout ? .caption : .footnote)
+                            } else if store.preferences.target == .physical {
+                                Button("Choose Physical Display", action: store.chooseDisplay)
+                                    .font(.footnote)
+                            }
                         }
-                    }
-                    .padding(.horizontal, PublicUtils.isTVOS ? tvOSSectionHorizontalInset : 16)
-                    .padding(.vertical, PublicUtils.isTVOS ? 24 : (usesCompactLayout ? 10 : 16))
+                        .padding(.horizontal, PublicUtils.isTVOS ? tvOSSectionHorizontalInset : 16)
+                        .padding(.vertical, PublicUtils.isTVOS ? 24 : (usesCompactLayout ? 10 : 16))
 
-                    divider
-                    VStack(alignment: .leading, spacing: PublicUtils.isTVOS ? 16 : (usesCompactLayout ? 6 : 8)) {
-                        Text("Use This Display As:")
-                            .font(.subheadline.weight(.semibold))
-                        SettingsPicker(
-                            selection: Binding(get: { store.preferences.strategy }, set: store.setStrategy),
-                            options: HostDisplayStrategy.allCases.map {
-                                SettingsPickerOption(
-                                    value: $0, title: $0.title,
-                                    isEnabled: isStrategyEnabled($0)
-                                )
-                            },
-                            containerWidth: contentWidth - (PublicUtils.isTVOS ? tvOSSectionHorizontalInset * 4 : 20),
-                            containerHeight: PublicUtils.isTVOS ? 65 : nil,
-                            fillsSelectedSegment: false
-                        )
-                        Text(store.preferences.strategy.detail)
-                            .font(usesCompactLayout ? .caption : .footnote)
-                            .foregroundColor(.secondary)
-                    }
-                    .padding(.horizontal, PublicUtils.isTVOS ? tvOSSectionHorizontalInset : 16)
-                    .padding(.vertical, PublicUtils.isTVOS ? 24 : (usesCompactLayout ? 10 : 16))
+                        divider
+                        VStack(alignment: .leading, spacing: PublicUtils.isTVOS ? 16 : (usesCompactLayout ? 6 : 8)) {
+                            Text("Use This Display As:")
+                                .font(.subheadline.weight(.semibold))
+                            SettingsPicker(
+                                selection: Binding(get: { store.preferences.strategy }, set: store.setStrategy),
+                                options: HostDisplayStrategy.allCases.map {
+                                    SettingsPickerOption(
+                                        value: $0, title: $0.title,
+                                        isEnabled: isStrategyEnabled($0)
+                                    )
+                                },
+                                containerWidth: contentWidth - (PublicUtils.isTVOS ? tvOSSectionHorizontalInset * 4 : 20),
+                                containerHeight: PublicUtils.isTVOS ? 65 : nil,
+                                fillsSelectedSegment: false
+                            )
+                            Text(store.preferences.strategy.detail)
+                                .font(usesCompactLayout ? .caption : .footnote)
+                                .foregroundColor(.secondary)
+                        }
+                        .padding(.horizontal, PublicUtils.isTVOS ? tvOSSectionHorizontalInset : 16)
+                        .padding(.vertical, PublicUtils.isTVOS ? 24 : (usesCompactLayout ? 10 : 16))
 
-                    divider
+                        divider
+                    }
                     Text("Custom Resolutions")
                         .font(.subheadline.weight(.semibold))
                         .padding(.horizontal, 16)
@@ -295,6 +297,7 @@ private struct HostSettingsSwiftUIView: View {
     }
 
     private func validateSelectedStrategy() {
+        guard store.isFs else { return }
         if !isStrategyEnabled(store.preferences.strategy) {
             store.setStrategy(.primary)
         }
@@ -453,6 +456,7 @@ private struct FoundationHostDisplay: Identifiable {
 
 @available(iOS 14.0, tvOS 14.0, *)
 @MainActor private final class HostTargetDisplayStore: ObservableObject {
+    let isFs: Bool
     @Published private(set) var preferences: HostDisplayPreferences
     @Published var resolutions: SettingsEditableListModel<HostCustomResolution>
     @Published var addresses: SettingsEditableListModel<String>
@@ -471,6 +475,7 @@ private struct FoundationHostDisplay: Identifiable {
 
     init(host: TemporaryHost) {
         self.host = host
+        isFs = host.isFs
         let pool = host.addressPoolDisplaySnapshot()
         originalAddresses = pool
         addresses = SettingsEditableListModel(items: pool.sorted())
@@ -535,7 +540,7 @@ private struct FoundationHostDisplay: Identifiable {
     func start() {
         guard !started else { return }
         started = true
-        if preferences.target == .physical { fetchDisplays(showSelection: false) }
+        if isFs && preferences.target == .physical { fetchDisplays(showSelection: false) }
     }
 
     func setTarget(_ target: HostTargetDisplay) {
@@ -616,7 +621,7 @@ private struct FoundationHostDisplay: Identifiable {
 
     private func fetchDisplays(showSelection: Bool, canQuitAndRetry: Bool = false, recovering: Bool = false) {
         cancelQuery()
-        guard !closed, preferences.target == .physical else { return }
+        guard !closed, isFs, preferences.target == .physical else { return }
         displayQueryFailed = false
         guard host.serverCert != nil, host.activeAddress?.isEmpty == false else {
             failDisplayQuery()

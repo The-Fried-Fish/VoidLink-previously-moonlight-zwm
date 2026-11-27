@@ -95,7 +95,13 @@
     
     // GFE uses the Mjolnir codename in their state enum values
     host.isNvidiaServerSoftware = [state containsString:@"MJOLNIR"];
-    
+
+    // Match Moonlight V+'s Foundation badge rule on each successful online probe.
+    NSString *sunshineVersion = [self getStringTag:@"SunshineVersion"];
+    host.isFs = [sunshineVersion hasSuffix:@"杂鱼"];
+    Log(LOG_D, @"[FoundationIdentity] hostName=%@ uuid=%@ address=%@ SunshineVersion=%@ isFs=%d",
+        host.name, host.uuid, host.activeAddress, sunshineVersion ?: @"<missing>", host.isFs);
+
     NSInteger pairStatus;
     if ([self getIntTag:TAG_PAIR_STATUS value:&pairStatus]) {
         host.pairState = pairStatus ? PairStatePaired : PairStateUnpaired;

@@ -290,8 +290,10 @@
             existingHost.externalAddress = host.externalAddress;
         }
         existingHost.activeAddress = host.activeAddress;
+        BOOL foundationIdentityChanged = existingHost.isFs != host.isFs;
+        existingHost.isFs = host.isFs;
         [existingHost rememberAddress:host.activeAddress];
-        if (existingHost.state != host.state) {
+        if (existingHost.state != host.state || foundationIdentityChanged) {
             existingHost.state = host.state;
             [_callback hostCardContentsDidChange:existingHost];
         }

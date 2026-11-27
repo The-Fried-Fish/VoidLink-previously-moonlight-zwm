@@ -54,6 +54,7 @@
     self.controllerNavigationHighlightedAppID = host.controllerNavigationHighlightedAppID;
     self.serverCodecModeSupport = host.serverCodecModeSupport;
     self.serverCert = host.serverCert;
+    self.isFs = host.isFs.boolValue;
     self.customResolutions = [PublicUtils customResolutionsFromData:host.customResolutions];
     NSInteger selectedIndex = host.selectedResolutionIndex ? host.selectedResolutionIndex.integerValue : -1;
     self.selectedResolutionIndex = selectedIndex >= 0 && selectedIndex < self.customResolutions.count ? selectedIndex : -1;
@@ -134,6 +135,7 @@
 }
 
 - (void) propagateChangesToParent:(Host*)parentHost { // update persisted host data
+    parentHost.isFs = @(self.isFs);
     if (self.usesUSBStreamTunnel) {
         parentHost.name = self.name;
         parentHost.uuid = self.uuid;

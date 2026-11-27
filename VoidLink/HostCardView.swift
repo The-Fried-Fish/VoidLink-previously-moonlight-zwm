@@ -597,7 +597,8 @@ class HostCardView: UIView {
     }
 
     func refreshHostContents(for changedHost: TemporaryHost) {
-        guard host === changedHost else { return }
+        guard let host, host === changedHost || host.uuid == changedHost.uuid else { return }
+        self.host = changedHost
         refreshHostContents()
     }
 
@@ -622,7 +623,11 @@ class HostCardView: UIView {
             hostSpinner.stopAnimating()
             statusLabel.textColor = ThemeManager.appGreenColor
             statusLabel.text = LocalizationHelper.localizedString(forKey: "Online")
-            statusIcon.image = UIImage(named: "wifi_green")?.withRenderingMode(.alwaysOriginal)
+            if host.isFs {
+                statusIcon.image = UIImage(named: "light.beacon.max")?.withRenderingMode(.alwaysOriginal)
+            } else {
+                statusIcon.image = UIImage(named: "wifi_green")?.withRenderingMode(.alwaysOriginal)
+            }
             statusIcon.isHidden = false
             appButton.titleLabel?.font = .systemFont(ofSize: buttonLabelFontSize)
             if host.pairState == pairStatePaired {

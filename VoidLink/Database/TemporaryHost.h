@@ -19,6 +19,7 @@
 @property (atomic, nullable, retain) NSString * currentGame;
 @property (atomic) unsigned short httpsPort;
 @property (atomic) BOOL isNvidiaServerSoftware;
+@property (atomic) BOOL isFs;
 @property (atomic) BOOL usesUSBStreamTunnel;
 @property (atomic, copy) NSString *usbTunnelSessionID;
 

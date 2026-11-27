@@ -413,8 +413,10 @@ final class DataManager: NSObject {
         )
         guard !model.isConfiguration(withName: nil, compatibleWithStoreMetadata: metadata) else { return }
         // Recognize historical 1.0 schemas without introducing a new model version.
-        let resolutionAttributes: Set<String> = ["customResolutions", "selectedResolutionIndex"]
+        let identityAttributes: Set<String> = ["isFs"]
+        let resolutionAttributes = identityAttributes.union(["customResolutions", "selectedResolutionIndex"])
         let historicalAttributes: [Set<String>] = [
+            identityAttributes,
             resolutionAttributes,
             resolutionAttributes.union(["displayStrategy"]),
             resolutionAttributes.union(["displayStrategy", "targetDisplay", "physicalDisplayID", "physicalDisplayName"])
