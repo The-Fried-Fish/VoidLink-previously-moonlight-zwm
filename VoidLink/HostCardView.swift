@@ -415,7 +415,7 @@ class HostCardView: UIView {
             statusIcon.widthAnchor.constraint(equalToConstant: 16 * sizeFactor),
         ])
 // #if os(tvOS)
-        statusIcon.heightAnchor.constraint(equalToConstant: 16 * sizeFactor).isActive = true
+        // statusIcon.heightAnchor.constraint(equalToConstant: 16 * sizeFactor*0.9095).isActive = true
 // #endif
         
 #if !os(tvOS)
@@ -628,8 +628,10 @@ class HostCardView: UIView {
             statusLabel.text = LocalizationHelper.localizedString(forKey: "Online")
             if host.isFs {
                 statusIcon.image = UIImage(named: "light.beacon.max")?.withRenderingMode(.alwaysOriginal)
+                statusIcon.heightAnchor.constraint(equalToConstant: 16 * sizeFactor*0.9095).isActive = true
             } else {
                 statusIcon.image = UIImage(named: "wifi_green")?.withRenderingMode(.alwaysOriginal)
+                statusIcon.heightAnchor.constraint(equalToConstant: 16 * sizeFactor*0.98).isActive = true
             }
             statusIcon.isHidden = false
             appButton.titleLabel?.font = .systemFont(ofSize: buttonLabelFontSize)
@@ -675,6 +677,7 @@ class HostCardView: UIView {
             } else {
                 statusIcon.isHidden = true
             }
+            statusIcon.heightAnchor.constraint(equalToConstant: 16 * sizeFactor).isActive = true
 
             hostIconView.tintColor = ThemeManager.lowProfileGray
             lockIconView.tintColor = ThemeManager.lowProfileGray
