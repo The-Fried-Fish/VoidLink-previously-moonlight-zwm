@@ -53,8 +53,8 @@ enum HostDisplayStrategy: Int, CaseIterable {
 }
 
 struct HostDisplayPreferences {
-    var target = HostTargetDisplay.automatic
-    var strategy = HostDisplayStrategy.only
+    var target = HostTargetDisplay.physical
+    var strategy = HostDisplayStrategy.primary
     var customResolutions: [HostCustomResolution] = []
     var selectedResolutionIndex = -1
     var physicalDisplayID = ""
@@ -247,8 +247,8 @@ final class DataManager: NSObject {
         var preferences = HostDisplayPreferences()
         managedObjectContext.performAndWait {
             guard let record = findHost(host) else { return }
-            preferences.target = HostTargetDisplay(rawValue: record.targetDisplay?.intValue ?? 0) ?? .automatic
-            preferences.strategy = HostDisplayStrategy(rawValue: record.displayStrategy?.intValue ?? 3) ?? .only
+            preferences.target = HostTargetDisplay(rawValue: record.targetDisplay?.intValue ?? 1) ?? .physical
+            preferences.strategy = HostDisplayStrategy(rawValue: record.displayStrategy?.intValue ?? 2) ?? .primary
             preferences.physicalDisplayID = record.physicalDisplayID ?? ""
             preferences.physicalDisplayName = record.physicalDisplayName ?? ""
             preferences.customResolutions = PublicUtils.customResolutions(from: record.customResolutions)
