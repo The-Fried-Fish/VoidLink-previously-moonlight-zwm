@@ -414,6 +414,9 @@ class HostCardView: UIView {
             statusIcon.leadingAnchor.constraint(equalTo: hostNameLabel.leadingAnchor),
             statusIcon.widthAnchor.constraint(equalToConstant: 16 * sizeFactor),
         ])
+// #if os(tvOS)
+        statusIcon.heightAnchor.constraint(equalToConstant: 16 * sizeFactor).isActive = true
+// #endif
         
 #if !os(tvOS)
         let defaultButtonType: UIButton.ButtonType = .system

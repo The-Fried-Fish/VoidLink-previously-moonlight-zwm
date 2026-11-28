@@ -855,23 +855,13 @@ private struct SettingsIOSSegmentedPicker<Value: Hashable>: UIViewRepresentable 
 #if os(tvOS)
 @available(tvOS 14.0, *)
 private struct SettingsTVOSListButtonStyle: ButtonStyle {
-    @Environment(\.isFocused) private var isFocused
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
-        let accent = Color(ThemeManager.appPrimaryColor)
+        // tvOS navigation highlights come exclusively from ControllerNavigator.
         configuration.label
-            .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(isFocused ? accent.opacity(0.22) : .clear)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(isFocused ? accent : .clear, lineWidth: 2)
-            )
-            .scaleEffect(configuration.isPressed ? 0.98 : (isFocused ? 1.02 : 1))
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .opacity(isEnabled ? 1 : 0.4)
-            .animation(.easeOut(duration: 0.15), value: isFocused)
             .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
     }
 }
@@ -921,6 +911,10 @@ struct SettingsEditableList<Item: Hashable, EditorContent: View>: View {
     var itemTitle: (Item) -> String = { String(describing: $0) }
     var usesMonospacedFont = true
     var onItemTapped: ((Item) -> Void)? = nil
+    var navigationID: ((Item) -> String)? = nil
+    var addNavigationID: String? = nil
+    var navigationHighlightedID: String? = nil
+    var registersNavigationAnchors = false
     @ViewBuilder var editor: () -> EditorContent
 
     private var rowHeight: CGFloat { PublicUtils.isTVOS ? 88 : 44 }
@@ -982,6 +976,10 @@ struct SettingsEditableList<Item: Hashable, EditorContent: View>: View {
                 .padding(.leading, 16)
                 .padding(.trailing, PublicUtils.isTVOS ? 16 : 5)
                 .frame(minHeight: rowHeight)
+                .modifier(SettingsListNavigationRow(
+                    id: navigationID?(item), highlightedID: navigationHighlightedID,
+                    registersAnchor: registersNavigationAnchors
+                ))
                 Rectangle()
                     .fill(Color(ThemeManager.hostCardSeparatorColor))
                     .frame(height: 1 / PublicUtils.currentScreen.scale)
@@ -1006,6 +1004,10 @@ struct SettingsEditableList<Item: Hashable, EditorContent: View>: View {
 #else
                 .buttonStyle(PlainButtonStyle())
 #endif
+                .modifier(SettingsListNavigationRow(
+                    id: addNavigationID, highlightedID: navigationHighlightedID,
+                    registersAnchor: registersNavigationAnchors
+                ))
             }
         }
 #if os(tvOS)
@@ -1019,6 +1021,26 @@ struct SettingsEditableList<Item: Hashable, EditorContent: View>: View {
             .frame(width: PublicUtils.isTVOS ? 52 : rowHeight, height: PublicUtils.isTVOS ? 52 : rowHeight)
     }
 
+}
+
+@available(iOS 14.0, tvOS 14.0, *)
+private struct SettingsListNavigationRow: ViewModifier {
+    let id: String?
+    let highlightedID: String?
+    let registersAnchor: Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if let id {
+            content.controllerNavigationHighlight(
+                isHighlighted: highlightedID == id,
+                style: .init(cornerRadius: PublicUtils.isTVOS && !PublicUtils.tvOS26Aavailable ? 14 : 8)
+            )
+                .controllerNavigationAnchor(id: id, registersAnchor: registersAnchor)
+                .id(id)
+        } else {
+            content
+        }
+    }
 }
 
 /// Shared editor layout. Validation and committing values belong to the caller.

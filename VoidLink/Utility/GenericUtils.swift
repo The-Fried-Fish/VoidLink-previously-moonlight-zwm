@@ -195,6 +195,15 @@ import UIKit
         UserDefaults.standard.set(true, forKey: key)
         return true
     }
+
+    @objc public static func needUpdateSpecificSetting() -> Bool {
+        let key = "needUpdateSpecificSetting20261128"
+        guard !UserDefaults.standard.bool(forKey: key) else {
+            return false
+        }
+        UserDefaults.standard.set(true, forKey: key)
+        return true
+    }
     
     @objc public static func isEnableOswForNativeTouchSwitchFirstFlipping() -> Bool {
         let key = "enableOswForNativeTouchSwitchFlipped"

@@ -495,12 +495,16 @@ import VideoToolbox
         settings.preferredCodec = Int32(codec.rawValue)
         settings.sdrPerformanceWorkaround = true
         settings.framePacingMode = NSNumber(value: FramePacingMode.queue.rawValue)
+        
+        /*
         if UIDevice.current.userInterfaceIdiom == .phone {
             settings.asyncFrameDequeue = false
             settings.touchMoveEventInterval = 0
         } else if maximumFPS > 110 || maximumFPS < 65 {
             settings.asyncFrameDequeue = false
-        }
+        } */
+        
+        settings.asyncFrameDequeue = true
 
         if maximumFPS > 110 {
             settings.framerate = 120
@@ -530,10 +534,19 @@ import VideoToolbox
         settings.controllerMouseExpo = 1.8
         settings.controllerMousePointerVelocity = 15.0
 
-        settings.asyncFrameDequeue = isTVOS || refreshRate > 100.0
+        // settings.asyncFrameDequeue = isTVOS || refreshRate > 100.0
+        settings.asyncFrameDequeue = true
         if #unavailable(iOS 14.0, tvOS 14.0) {
             settings.appTheme = NSNumber(value: UIUserInterfaceStyle.dark.rawValue)
         }
+        dataManager.saveDataSynchronously()
+    }
+    
+    @objc public static func updateSpecificSetting() {
+        guard GenericUtils.needUpdateSpecificSetting() else { return }
+        let dataManager = DataManager()
+        let settings = dataManager.retrieveSettings()!
+        settings.asyncFrameDequeue = true
         dataManager.saveDataSynchronously()
     }
 

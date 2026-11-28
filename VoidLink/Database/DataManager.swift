@@ -20,7 +20,7 @@ enum HostTargetDisplay: Int, CaseIterable {
 
     var title: String {
         switch self {
-        case .automatic: return "Automatic".localized
+        case .automatic: return "Auto".localized
         case .physical: return "Physical Display".localized
         case .virtual: return "Virtual Display".localized
         }
@@ -35,7 +35,7 @@ enum HostDisplayStrategy: Int, CaseIterable {
 
     var title: String {
         switch self {
-        case .automatic: return "Automatic".localized
+        case .automatic: return "Auto".localized
         case .primary: return "Primary Display".localized
         case .only: return "Only Display".localized
         case .secondary: return "Secondary Display".localized

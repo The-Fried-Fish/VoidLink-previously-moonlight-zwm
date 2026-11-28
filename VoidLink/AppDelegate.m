@@ -112,6 +112,7 @@ static NSString* DB_NAME = @"Limelight_iOS.sqlite";
     [PublicUtils installTextFieldControllerUserInteractionTracking];
     [PublicUtils changeDefaultSettingsForView:nil];
     [PublicUtils updatePartialSettings];
+    [PublicUtils updateSpecificSetting];
     [IAPManager shared];
     [IAPManager refreshPurchaseCache];
 

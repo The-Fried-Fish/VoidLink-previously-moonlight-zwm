@@ -1974,9 +1974,9 @@ static NSMutableSet* hostList;
     // button.tintColor = UIColor.whiteColor;
     // [button setTitleColor:button.tintColor forState:UIControlStateNormal];
 
-    // 设置按下时的 tintColor（变灰或淡）
-    UIColor *highlightColor = ThemeManager.textColorGray;
-    [button setTitleColor:highlightColor forState:UIControlStateHighlighted];
+    // Keep navigation-button text at its theme color while pressed or behind a modal.
+    button.tintAdjustmentMode = UIViewTintAdjustmentModeNormal;
+    [button setTitleColor:button.tintColor forState:UIControlStateHighlighted];
     button.adjustsImageWhenHighlighted = YES; // 图标自动变淡
 
     // 手动设定大小（如图中大约宽118高40）
@@ -2072,30 +2072,37 @@ static NSMutableSet* hostList;
 - (void)applyThemeToNavigationButton:(UIBarButtonItem *)barButtonItem {
     if (!barButtonItem) return;
 
-    barButtonItem.tintColor = ThemeManager.appPrimaryColor;
-
-    if (@available(iOS 13.0, *)) {
-        UIUserInterfaceStyle style = ThemeManager.overrideUserInterfaceStyle;
-        UIView *customView = barButtonItem.customView;
-        customView.overrideUserInterfaceStyle = style;
-
-        if ([customView isKindOfClass:UIButton.class]) {
-            UIButton *button = (UIButton *)customView;
-            button.tintColor = ThemeManager.appPrimaryColor;
-            [button setTitleColor:button.tintColor forState:UIControlStateNormal];
-            [button setTitleColor:ThemeManager.textColorGray forState:UIControlStateHighlighted];
-        }
+    UIColor *foregroundColor = ThemeManager.appPrimaryColor;
+    UIView *customView = barButtonItem.customView;
+    if (barButtonItem == _addHostButton) {
+        foregroundColor = PublicUtils.liquidGlassEnabled ? ThemeManager.appPrimaryColor : UIColor.whiteColor;
+        customView.backgroundColor = PublicUtils.liquidGlassEnabled ? UIColor.clearColor : ThemeManager.appPrimaryColor;
+    }
+    barButtonItem.tintColor = foregroundColor;
+    // Preserve existing font attributes (for example, the USB button's custom font).
+    for (NSNumber *stateValue in @[@(UIControlStateNormal), @(UIControlStateHighlighted)]) {
+        UIControlState state = stateValue.unsignedIntegerValue;
+        NSMutableDictionary *attributes = [[barButtonItem titleTextAttributesForState:state] mutableCopy];
+        if (!attributes) attributes = [NSMutableDictionary dictionary];
+        attributes[NSForegroundColorAttributeName] = foregroundColor;
+        [barButtonItem setTitleTextAttributes:attributes forState:state];
     }
 
-    if (barButtonItem == _addHostButton && [barButtonItem.customView isKindOfClass:UIButton.class]) {
-        UIButton *button = (UIButton *)barButtonItem.customView;
-        button.backgroundColor = PublicUtils.liquidGlassEnabled ? UIColor.clearColor : ThemeManager.appPrimaryColor;
-        button.tintColor = PublicUtils.liquidGlassEnabled ? ThemeManager.appPrimaryColor : UIColor.whiteColor;
-        [button setTitleColor:button.tintColor forState:UIControlStateNormal];
+    if (@available(iOS 13.0, *)) {
+        customView.overrideUserInterfaceStyle = ThemeManager.overrideUserInterfaceStyle;
+    }
+    customView.tintAdjustmentMode = UIViewTintAdjustmentModeNormal;
+    if ([customView isKindOfClass:UIButton.class]) {
+        UIButton *button = (UIButton *)customView;
+        button.tintColor = foregroundColor;
+        button.titleLabel.tintAdjustmentMode = UIViewTintAdjustmentModeNormal;
+        [button setTitleColor:foregroundColor forState:UIControlStateNormal];
+        [button setTitleColor:foregroundColor forState:UIControlStateHighlighted];
     }
 }
 
 - (void)applyThemeToNavigationControls {
+    self.navigationController.navigationBar.tintAdjustmentMode = UIViewTintAdjustmentModeNormal;
     if (@available(iOS 13.0, *)) {
         UIUserInterfaceStyle style = ThemeManager.overrideUserInterfaceStyle;
         self.overrideUserInterfaceStyle = style;

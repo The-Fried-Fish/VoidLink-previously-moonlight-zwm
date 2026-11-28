@@ -409,6 +409,12 @@ class ThemeManager: NSObject {
         return appPrimaryColor.withAlphaComponent(0.24)
     }
     
+    /// Host Settings controller-navigation fill; tune independently of other menus and icons.
+    static var hostSettingsNavigationHighlightColor: UIColor {
+        guard userInterfaceStyle() == .dark else { return appPrimaryColorWithAlpha }
+        return appPrimaryColor.withAlphaComponent(PublicUtils.isTVOS ? 0.125 : 0.1625)
+    }
+
     @objc static var textTintColorWithAlpha: UIColor {
         return appPrimaryColor.withAlphaComponent(0.24)
     }
