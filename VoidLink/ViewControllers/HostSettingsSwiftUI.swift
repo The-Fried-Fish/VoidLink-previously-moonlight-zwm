@@ -857,26 +857,7 @@ private struct HostSettingsSwiftUIView: View {
         .onChange(of: store.resolutions.items) { _ in navigation.reconcile() }
         .onChange(of: store.addresses.items) { _ in navigation.reconcile() }
         .disabled(navigation.showsResolutionEditor)
-        .overlay(Group {
-            if navigation.showsResolutionEditor {
-                GeometryReader { geometry in
-                    ZStack {
-                        Color.black.opacity(0.3)
-                            .ignoresSafeArea()
-                            .onTapGesture { navigation.closeResolution(adding: false) }
-                        HostResolutionEditor(
-                            navigation: navigation,
-                            draft: navigation.resolutionEditor,
-                            existing: store.resolutions.items,
-                            availableSize: geometry.size,
-                            onCancel: { navigation.closeResolution(adding: false) },
-                            onAdd: { _ in navigation.closeResolution(adding: true) }
-                        )
-                    }
-                    .frame(width: geometry.size.width, height: geometry.size.height)
-                }
-            }
-        })
+
 #if os(tvOS)
         .onExitCommand {
             navigation.exitLayer()
@@ -985,6 +966,7 @@ private final class HostSettingsHostingController: ControllerNavigationHostingCo
     private weak var returnNavigationDelegate: ControllerUINavigationDelegate?
     private var layerDelegates: [HostSettingsNavigation.Layer: HostSettingsLayerNavigationDelegate] = [:]
     private var didInstallNavigation = false
+    private var resolutionEditorController: ControllerNavigationHostingController<HostResolutionOverlay>?
 
     init(rootView: HostSettingsSwiftUIView, store: HostTargetDisplayStore) {
         self.store = store
@@ -1018,6 +1000,19 @@ private final class HostSettingsHostingController: ControllerNavigationHostingCo
                 layerDelegates[layer] = HostSettingsLayerNavigationDelegate(owner: self, layer: layer)
             }
             ControllerNavigator.setUINavigationDelegate(layerDelegates[layer])
+        }
+        if layer == .resolutionEditor {
+            if resolutionEditorController == nil, presentedViewController == nil {
+                let editor = ControllerNavigationHostingController(rootView: HostResolutionOverlay(navigation: store.navigation))
+                editor.modalPresentationStyle = .overFullScreen
+                editor.modalTransitionStyle = .crossDissolve
+                editor.view.backgroundColor = .clear
+                resolutionEditorController = editor
+                present(editor, animated: true)
+            }
+        } else if let editor = resolutionEditorController {
+            resolutionEditorController = nil
+            editor.dismiss(animated: true)
         }
     }
 
@@ -1430,6 +1425,32 @@ private struct DisplaySelectionHeightKey: PreferenceKey {
     }
 }
 
+/// A window-sized presentation keeps slider travel independent of the parent settings sheet.
+@available(iOS 14.0, tvOS 14.0, *)
+private struct HostResolutionOverlay: View {
+    @ObservedObject var navigation: HostSettingsNavigation
+
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack {
+                Color.black.opacity(0.3)
+                    .ignoresSafeArea()
+                    .onTapGesture { navigation.closeResolution(adding: false) }
+                HostResolutionEditor(
+                    navigation: navigation,
+                    draft: navigation.resolutionEditor,
+                    existing: navigation.store?.resolutions.items ?? [],
+                    availableSize: geometry.size,
+                    onCancel: { navigation.closeResolution(adding: false) },
+                    onAdd: { _ in navigation.closeResolution(adding: true) }
+                )
+            }
+            .frame(width: geometry.size.width, height: geometry.size.height)
+        }
+        .ignoresSafeArea()
+    }
+}
+
 @available(iOS 14.0, tvOS 14.0, *)
 private struct HostResolutionEditor: View {
     @ObservedObject var navigation: HostSettingsNavigation
@@ -1444,7 +1465,7 @@ private struct HostResolutionEditor: View {
     private var canAdd: Bool { draft.canAdd(existing: existing) }
 
     private var dialogWidth: CGFloat {
-        min(PublicUtils.isTVOS ? 760 : 440, max(1, availableSize.width - 32))
+        min(availableSize.width * (PublicUtils.isTVOS ? 0.5 : 0.8), max(1, availableSize.width - 32))
     }
 
     var body: some View {
