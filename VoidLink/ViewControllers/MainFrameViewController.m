@@ -78,6 +78,7 @@ static NSArray<UIBarButtonItem *> *VLBarButtonItems(UIBarButtonItem *first, UIBa
     BOOL _wiredStreamingTipVisible;
 #endif
     UIBarButtonItem* _upButton;
+    UIBarButtonItem* _hostSettingsButton;
     NSArray<NSLayoutConstraint *> *_appCollectionSafeAreaConstraints;
     UIViewAutoresizing _appCollectionOriginalAutoresizingMask;
     BOOL _appCollectionOriginalTranslatesAutoresizingMask;
@@ -590,7 +591,9 @@ static NSMutableSet* hostList;
     // [self.collectionView setContentOffset:CGPointZero animated:NO];
     
     [self attachWaterMark];
-    self.navigationItem.rightBarButtonItems = VLBarButtonItems(PublicUtils.tvOS26Aavailable || !PublicUtils.isTVOS ? _upButton : nil, nil);
+    self.navigationItem.rightBarButtonItems = VLBarButtonItems(
+        PublicUtils.tvOS26Aavailable || !PublicUtils.isTVOS ? _upButton : nil,
+        PublicUtils.tvOS26Aavailable || !PublicUtils.isTVOS ? _hostSettingsButton : nil);
     self.revealViewController.mainFrameIsInHostView = false;
     // [self disableNavigation];
     [self updateTitle];
@@ -2069,6 +2072,13 @@ static NSMutableSet* hostList;
 #endif
 }
 
+- (void)hostSettingsButtonTapped {
+    if (![self isInAppView] || !_selectedHost || self.presentedViewController) return;
+    if (@available(iOS 14.0, tvOS 14.0, *)) {
+        [HostSettingsSwiftUI presentForHost:_selectedHost address:_selectedHost.activeAddress from:self afterMenu:nil];
+    }
+}
+
 - (void)applyThemeToNavigationButton:(UIBarButtonItem *)barButtonItem {
     if (!barButtonItem) return;
 
@@ -2121,6 +2131,7 @@ static NSMutableSet* hostList;
     if (_addHostButton) [barButtonItems addObject:_addHostButton];
     if (_helpButton) [barButtonItems addObject:_helpButton];
     if (_upButton) [barButtonItems addObject:_upButton];
+    if (_hostSettingsButton) [barButtonItems addObject:_hostSettingsButton];
 
     for (UIBarButtonItem *barButtonItem in barButtonItems) {
         [self applyThemeToNavigationButton:barButtonItem];
@@ -2232,12 +2243,29 @@ static NSMutableSet* hostList;
         [_profilesButton setTitle:[LocalizationHelper localizedStringForKey:@"Game Profile"]];
     }
     
+    if (!_hostSettingsButton) {
+        _hostSettingsButton = [[UIBarButtonItem alloc] initWithTitle:[LocalizationHelper localizedStringForKey:@"Host Settings"]
+                                                            style:UIBarButtonItemStylePlain
+                                                           target:self
+                                                           action:@selector(hostSettingsButtonTapped)];
+    }
+    _hostSettingsButton.accessibilityLabel = [LocalizationHelper localizedStringForKey:@"Host Settings"];
+    if (@available(iOS 13.0, tvOS 13.0, *)) {
+        UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration configurationWithPointSize:PublicUtils.liquidGlassEnabled ? 18 : 21
+                                                                                             weight:UIImageSymbolWeightRegular];
+        _hostSettingsButton.title = nil;
+        _hostSettingsButton.image = [[UIImage systemImageNamed:@"gear" withConfiguration:config] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+        _hostSettingsButton.imageInsets = PublicUtils.liquidGlassEnabled ? UIEdgeInsetsMake(0, 0, 0.5, 0.8) : UIEdgeInsetsMake(10, 10, 0, 0);
+        _hostSettingsButton.tintColor = ThemeManager.appPrimaryColor;
+    }
+
 #if !TARGET_OS_TV
     if (@available(iOS 26.0, *)) {
         _settingsButton.sharesBackground = false;
         _profilesButton.sharesBackground = false;
         _addHostButton.sharesBackground = false;
         _helpButton.sharesBackground = false;
+        _hostSettingsButton.sharesBackground = false;
      }
 #endif
 
