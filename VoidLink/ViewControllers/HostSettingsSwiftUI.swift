@@ -557,7 +557,7 @@ private struct HostSettingsNavigationScrollView<Content: View>: View {
                     .background(HostSettingsScrollAttachment { scrollView in
                         coordinator.register(scrollView: scrollView)
                         resolvePending()
-                    })
+                    }.allowsHitTesting(false))
             }
             .onReceive(navigation.$highlightedID) { scroll($0, proxy: proxy) }
             .onAppear { scroll(navigation.highlightedID, proxy: proxy) }
@@ -573,7 +573,13 @@ private struct HostSettingsNavigationScrollView<Content: View>: View {
 @available(iOS 14.0, tvOS 14.0, *)
 private struct HostSettingsScrollAttachment: UIViewRepresentable {
     let onResolve: (UIScrollView?) -> Void
-    func makeUIView(context: Context) -> Attachment { Attachment() }
+    func makeUIView(context: Context) -> Attachment {
+        let view = Attachment()
+        // This transparent view only locates the enclosing UIScrollView.
+        // It must never take touches from SwiftUI controls above it.
+        view.isUserInteractionEnabled = false
+        return view
+    }
     func updateUIView(_ view: Attachment, context: Context) {
         view.onResolve = onResolve
         view.resolve()
@@ -661,7 +667,7 @@ private struct HostSettingsSwiftUIView: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.presentationMode) private var presentationMode
-    @SwiftUI.State private var hasSinglePhysicalDisplay = false
+    @SwiftUI.State private var restrictsPhysicalDisplayStrategy = false
     @SwiftUI.State private var isPhysicalTarget = false
 
     private let tvOSSectionHorizontalInset: CGFloat = 16
@@ -803,7 +809,7 @@ private struct HostSettingsSwiftUIView: View {
         .accentColor(accent)
         .onAppear {
             store.start()
-            hasSinglePhysicalDisplay = store.preferences.target == .physical && store.displays.count == 1
+            restrictsPhysicalDisplayStrategy = store.preferences.target == .physical && (store.displays.count == 1 || !paired)
             isPhysicalTarget = store.preferences.target == .physical
             validateSelectedStrategy()
         }
@@ -812,8 +818,8 @@ private struct HostSettingsSwiftUIView: View {
             validateSelectedStrategy()
             navigation.reconcile()
         }
-        .onChange(of: store.preferences.target == .physical && store.displays.count == 1) {
-            hasSinglePhysicalDisplay = $0
+        .onChange(of: store.preferences.target == .physical && (store.displays.count == 1 || !paired)) {
+            restrictsPhysicalDisplayStrategy = $0
             validateSelectedStrategy()
         }
         .onChange(of: store.preferences.strategy) { _ in
@@ -866,7 +872,7 @@ private struct HostSettingsSwiftUIView: View {
     }
 
     private func isStrategyEnabled(_ strategy: HostDisplayStrategy) -> Bool {
-        (!hasSinglePhysicalDisplay || (strategy != .only && strategy != .secondary))
+        (!restrictsPhysicalDisplayStrategy || (strategy != .only && strategy != .secondary))
             && (!isPhysicalTarget || strategy != .secondary)
     }
 
@@ -1142,6 +1148,9 @@ private struct FoundationHostDisplay: Identifiable {
         case .automatic: return "Let the host choose which display to use.".localized
         case .virtual: return "Stream from a virtual display.".localized
         case .physical:
+            guard host.pairState == .paired else {
+                return "The host is not paired, so its physical display list is unavailable. Pair with the host, then return here to specify the target physical display.".localized
+            }
             if isRecoveringDisplay {
                 return "Attempting to destroy the virtual display instance, restore the host’s display state, and retrieve displays again.".localized
             }
@@ -1201,8 +1210,9 @@ private struct FoundationHostDisplay: Identifiable {
     }
 
     func isStrategyEnabled(_ strategy: HostDisplayStrategy) -> Bool {
-        let singlePhysical = preferences.target == .physical && displays.count == 1
-        return (!singlePhysical || (strategy != .only && strategy != .secondary))
+        let restrictsPhysicalStrategy = preferences.target == .physical
+            && (displays.count == 1 || host.pairState != .paired)
+        return (!restrictsPhysicalStrategy || (strategy != .only && strategy != .secondary))
             && (preferences.target != .physical || strategy != .secondary)
     }
 

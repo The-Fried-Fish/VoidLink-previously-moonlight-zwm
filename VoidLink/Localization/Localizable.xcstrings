@@ -588,6 +588,30 @@
         }
       }
     },
+    "%@ (%d)" : {
+      "comment" : "Host card onboarding Next button with remaining countdown seconds.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (%d)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (%d)"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (%d)"
+          }
+        }
+      }
+    },
     "%@" : {
 
     },
@@ -16174,6 +16198,30 @@
         }
       }
     },
+    "Next" : {
+      "comment" : "Host card first-touch onboarding guide.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一步"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一步"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一步"
+          }
+        }
+      }
+    },
     "nextItem" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22729,6 +22777,30 @@
         }
       }
     },
+    "Step %d of %d" : {
+      "comment" : "Host card first-touch onboarding guide.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %d 步，共 %d 步"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %d 步，共 %d 步"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %d 步，共 %d 步"
+          }
+        }
+      }
+    },
     "Stereo" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22885,25 +22957,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stream from a virtual display."
+            "value" : "Stream from the host’s virtual display. A virtual display can adapt to this device’s native resolution and refresh rate, making it an easy way to stream full screen without black bars."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将串流到主机的虚拟显示器。"
+            "value" : "将串流到主机的虚拟显示器。使用虚拟显示器，能够自适应此设备的原生分辨率、刷新率，是无黑边全屏串流的简便方式。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "將串流至主機的虛擬顯示器。"
+            "value" : "將串流至主機的虛擬顯示器。使用虛擬顯示器，能夠自動適應此裝置的原生解析度、更新率，是無黑邊全螢幕串流的簡便方式。"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "將串流至主機的虛擬顯示器。"
+            "value" : "將串流至主機的虛擬顯示器。使用虛擬顯示器，能夠自動適應此裝置的原生解像度、更新率，是無黑邊全螢幕串流的簡便方式。"
           }
         }
       }
@@ -23577,6 +23649,30 @@
         }
       }
     },
+    "Tap the host icon to open Host Settings." : {
+      "comment" : "Host card first-touch onboarding guide.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击主机图标打开主机设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下主機圖示以開啟主機設定"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下主機圖示以開啟主機設定"
+          }
+        }
+      }
+    },
     "Tap the host icon to preset multiple custom resolutions in Host Settings. You can hide this option and restore it in the Experimental section." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23671,6 +23767,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "點選您要輸入文字的地方，畫面將自動升起  "
+          }
+        }
+      }
+    },
+    "Tap “%@” or the upper-right area to open the app list." : {
+      "comment" : "Host card first-touch onboarding guide.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击“%@” 或 右上方区域 打开 app 列表。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下「%@」或右上方區域以開啟應用程式列表。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下「%@」或右上方區域以開啟應用程式列表。"
+          }
+        }
+      }
+    },
+    "Tap “%@” to stream the first app directly." : {
+      "comment" : "Host card first-touch onboarding guide.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击“%@” 直接串流第一个app"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下「%@」以直接串流第一個應用程式。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下「%@」以直接串流第一個應用程式。"
           }
         }
       }
@@ -23827,6 +23971,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "取得顯示器逾時，請檢查主機連線後重試。"
+          }
+        }
+      }
+    },
+    "The host is not paired, so its physical display list is unavailable. Pair with the host, then return here to specify the target physical display." : {
+      "comment" : "Host Settings Target Display hint shown for an unpaired host with the physical display segment selected.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主机尚未配对，无法获取实体显示清单。请在完成配对后返回此处，指定目标实体显示器。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主機尚未配對，無法取得實體顯示器清單。請在完成配對後返回此處，指定目標實體顯示器。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主機尚未配對，無法取得實體顯示器清單。請在完成配對後返回此處，指定目標實體顯示器。"
           }
         }
       }
@@ -25894,6 +26062,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "滾輪觸控板"
+          }
+        }
+      }
+    },
+    "When online, a beacon icon means the host runs Sunshine that supports display policies configured by VoidLink, such as Foundation Sunshine. A Wi-Fi signal icon means the host runs standard Sunshine." : {
+      "comment" : "Host card first-touch onboarding guide.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在线时显示信标图案，代表主机运行支持由VoidLink配置显示策略的Sunshine, 如 Foundation Sunshine (Sunshine 基地版)。显示WiFi信号图案，代表主机运行普通 Sunshine。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在線上時顯示信標圖示，表示主機執行支援由 VoidLink 設定顯示策略的 Sunshine，例如 Foundation Sunshine（Sunshine 基地版）。顯示 Wi-Fi 訊號圖示，表示主機執行一般 Sunshine。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在線上時顯示信標圖示，表示主機執行支援由 VoidLink 設定顯示策略的 Sunshine，例如 Foundation Sunshine（Sunshine 基地版）。顯示 Wi-Fi 訊號圖示，表示主機執行一般 Sunshine。"
           }
         }
       }

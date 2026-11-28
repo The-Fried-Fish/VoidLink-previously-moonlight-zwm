@@ -71,6 +71,17 @@ class HostCardView: UIView {
     private var transparentButton: UIButton!
     private var hostSettingButton: UIButton!
 
+    // Geometry stays with the card; presentation and first-touch handling live in the guide.
+    @nonobjc var onboardingFocusRegions: [[CGRect]] {
+        layoutIfNeeded()
+        let upperRight = CGRect(x: iconBackgroundView.frame.maxX + 4 * sizeFactor,
+                                y: transparentButton.frame.minY,
+                                width: bounds.maxX - iconBackgroundView.frame.maxX - 4 * sizeFactor,
+                                height: transparentButton.frame.height)
+        return [[iconBackgroundView.frame], [appButton.frame, upperRight],
+                [launchButton.frame], [statusIcon.frame]]
+    }
+
     @objc(isHostSettingsTouchView:)
     static func isHostSettingsTouchView(_ view: UIView?) -> Bool {
         guard let view else { return false }
@@ -112,6 +123,7 @@ class HostCardView: UIView {
     required init?(coder: NSCoder) {
         super.init(coder: coder)
         setupUI()
+        HostCardOnboarding.install(on: self)
     }
 
     @objc(initWithHost:)
@@ -140,6 +152,7 @@ class HostCardView: UIView {
 
         createBackgroundLayer()
         setupUI()
+        HostCardOnboarding.install(on: self)
     }
 
     private func isIPhone() -> Bool {
