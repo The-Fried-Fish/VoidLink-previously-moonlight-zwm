@@ -95,8 +95,16 @@
 
 - (void)updateAddressPoolAdding:(NSSet<NSString *> *)added removing:(NSSet<NSString *> *)removed {
     @synchronized (_activeAddressPool) {
+        NSMutableSet<NSString *> *removedIPs = [NSMutableSet set];
         for (NSString *address in removed) {
-            if (![self isActiveAddress:address]) [_activeAddressPool removeObject:address];
+            NSString *ip = [Utils addressPortStringToAddress:address];
+            if (ip.length > 0) [removedIPs addObject:ip.lowercaseString];
+        }
+        for (NSString *address in [_activeAddressPool copy]) {
+            NSString *ip = [Utils addressPortStringToAddress:address];
+            if (ip.length > 0 && [removedIPs containsObject:ip.lowercaseString] && ![self isActiveAddress:address]) {
+                [_activeAddressPool removeObject:address];
+            }
         }
         [_activeAddressPool unionSet:added];
         if (self.activeAddress.length > 0) [_activeAddressPool addObject:self.activeAddress];
@@ -105,23 +113,11 @@
 
 - (NSSet<NSString *> *)addressPoolDisplaySnapshot {
     NSSet<NSString *> *pool = [self addressPoolSnapshot];
-    NSMutableSet<NSString *> *withoutPort = [NSMutableSet set];
-    NSUInteger matchingCount = 0;
-    BOOL hasPort = NO;
+    NSMutableSet<NSString *> *visible = [NSMutableSet set];
     for (NSString *address in pool) {
-        if (![self isActiveAddress:address]) continue;
-        matchingCount++;
-        NSRange hostRange, portRange;
-        if ([Utils parseAddressPortString:address address:&hostRange port:&portRange] &&
-            portRange.location != NSNotFound && portRange.length > 0) {
-            hasPort = YES;
-        } else {
-            [withoutPort addObject:address];
-        }
+        NSString *ip = [Utils addressPortStringToAddress:address];
+        if (ip.length > 0) [visible addObject:ip.lowercaseString];
     }
-    if (matchingCount <= 1 || !hasPort) return pool;
-    NSMutableSet<NSString *> *visible = [pool mutableCopy];
-    [visible minusSet:withoutPort];
     return [visible copy];
 }
 

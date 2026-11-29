@@ -110,7 +110,7 @@ private struct HostSettingsDialogOutline: ViewModifier {
 
     var isAddressRow: Bool { highlightedID?.hasPrefix("address-") == true }
     var canAddAddress: Bool {
-        let value = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        let value = HostTargetDisplayStore.addressIP(address)
         return !value.isEmpty && store?.addresses.items.contains(value) == false
     }
     func index(prefix: String) -> Int? {
@@ -226,13 +226,14 @@ private struct HostSettingsDialogOutline: ViewModifier {
         enter(.addressEditor, initial: "address-input")
     }
     func closeAddress(adding: Bool) {
+        var addedIndex: Int?
         if adding {
             guard canAddAddress, let store else { return }
-            store.addresses.items.append(address.trimmingCharacters(in: .whitespacesAndNewlines))
+            addedIndex = store.addAddress(address)
         }
         editsAddress = false
         address = ""
-        let initial = adding ? "address-\(max(0, (store?.addresses.items.count ?? 1) - 1))" : addressReturnID
+        let initial = adding ? addedIndex.map { "address-\($0)" } : addressReturnID
         enter(.main, initial: initial.flatMap { id in
             guard let store else { return nil }
             return id == "address-add" && !store.addresses.items.isEmpty ? "address-0" : id
@@ -1122,6 +1123,7 @@ private struct FoundationHostDisplay: Identifiable {
 
     private let host: TemporaryHost
     private let originalAddresses: Set<String>
+    private var addedAddressEndpoints: [String: String] = [:]
     private var manager: HttpManager?
     private var requestID = UUID()
     private var started = false
@@ -1132,7 +1134,12 @@ private struct FoundationHostDisplay: Identifiable {
         isFs = host.isFs
         let pool = host.addressPoolDisplaySnapshot()
         originalAddresses = pool
-        addresses = SettingsEditableListModel(items: pool.sorted())
+        addresses = SettingsEditableListModel(items: pool.sorted {
+            let firstIsActive = host.isActiveAddress($0)
+            let secondIsActive = host.isActiveAddress($1)
+            if firstIsActive != secondIsActive { return firstIsActive }
+            return $0 < $1
+        })
         let saved = DataManager().hostDisplayPreferences(for: host)
         preferences = saved
         let selected = saved.customResolutions.indices.contains(saved.selectedResolutionIndex)
@@ -1191,6 +1198,25 @@ private struct FoundationHostDisplay: Identifiable {
         PublicUtils.openUrl(url.absoluteString)
     }
 
+    static func addressIP(_ address: String) -> String {
+        let value = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        return (Utils.addressWithoutPort(value) ?? "").lowercased()
+    }
+
+    func addAddress(_ address: String) -> Int? {
+        let ip = Self.addressIP(address)
+        guard !ip.isEmpty else { return nil }
+        addedAddressEndpoints[ip] = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        addresses.items.append(ip)
+        addresses.items.sort {
+            let firstIsActive = host.isActiveAddress($0)
+            let secondIsActive = host.isActiveAddress($1)
+            if firstIsActive != secondIsActive { return firstIsActive }
+            return $0 < $1
+        }
+        return addresses.items.firstIndex(of: ip)
+    }
+
     func canRemoveAddress(_ address: String) -> Bool {
         !host.isActiveAddress(address)
     }
@@ -1238,8 +1264,11 @@ private struct FoundationHostDisplay: Identifiable {
         let manager = DataManager()
         manager.saveHostDisplayPreferences(preferences, for: host)
         let editedAddresses = Set(addresses.items)
+        let addedEndpoints = Set(editedAddresses.subtracting(originalAddresses).map {
+            addedAddressEndpoints[$0] ?? $0
+        })
         manager.saveHostAddressPool(
-            for: host, adding: editedAddresses.subtracting(originalAddresses),
+            for: host, adding: addedEndpoints,
             removing: originalAddresses.subtracting(editedAddresses)
         )
     }
