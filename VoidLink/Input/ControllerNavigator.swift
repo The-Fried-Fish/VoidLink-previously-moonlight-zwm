@@ -1358,6 +1358,7 @@ extension EnvironmentValues {
 
 struct ControllerNavigationHighlightStyle {
     var cornerRadius: CGFloat = 8
+    var outwardInset: CGFloat = 0
     var legacyOutwardInset: CGFloat = 0
     var legacyExpandsHorizontally: Bool = false
     var legacyExpandsVertically: Bool = false
@@ -1405,6 +1406,7 @@ private struct ControllerNavigationHighlightBackground: View {
                     .fill(isHighlighted ? (fillColor ?? Color(ThemeManager.appPrimaryColorWithAlpha)) : .clear)
             }
         }
+        .padding(-style.outwardInset)
         .allowsHitTesting(false)
     }
 }

@@ -1,3 +1,11 @@
+//
+//  HostSettingsSwiftUI.swift
+//  VoidLink
+//
+//  Created by True砖家 on 2026/11/23.
+//  Copyright 2026 True砖家 @ Bilibili. All rights reserved.
+//
+
 import SwiftUI
 import UIKit
 
@@ -67,7 +75,11 @@ private struct HostSettingsDialogOutline: ViewModifier {
 @MainActor private final class HostSettingsNavigation: ObservableObject {
     enum Layer: Hashable { case main, resolutions, displays, resolutionEditor, addressEditor }
     @Published private(set) var layer: Layer = .main
-    @Published private(set) var highlightedID: String?
+    @Published private(set) var highlightedID: String? {
+        didSet {
+            if oldValue != highlightedID { resolutionEditor.resetControllerWidthBasis() }
+        }
+    }
     @Published private(set) var registersAnchors = false
     @Published var showsResolutionEditor = false
     @Published var editsAddress = false
@@ -264,10 +276,10 @@ private struct HostSettingsDialogOutline: ViewModifier {
                 store.setStrategy(options[(index + (forward ? 1 : -1) + options.count) % options.count])
             }
         case .resolutionEditor:
-            // Single presses adjust by 4 pixels; repeats keep the existing 2% range step.
+            // Single presses adjust by 4 pixels; repeats keep the existing range step.
             let step = (repeating ? (3840.0 - 256.0) * 0.005 : 4.0) * (forward ? 1 : -1)
             if highlightedID == "height" { resolutionEditor.setHeight(resolutionEditor.height + step) }
-            else { resolutionEditor.setWidth(resolutionEditor.width + step) }
+            else { resolutionEditor.setWidthByController(resolutionEditor.width + step) }
         default: break
         }
         refreshHUD()
@@ -484,6 +496,7 @@ private struct HostSettingsDialogOutline: ViewModifier {
     @Published var width: Double
     @Published var height: Double
     private var widthBasis: CMVideoDimensions
+    private var controllerWidthBasis: CMVideoDimensions
     private var editsWidth = false
 
     init(basis: CMVideoDimensions) {
@@ -491,6 +504,7 @@ private struct HostSettingsDialogOutline: ViewModifier {
         width = Double(initial.width)
         height = Double(initial.height)
         widthBasis = initial
+        controllerWidthBasis = initial
     }
     var dimensions: CMVideoDimensions { PublicUtils.customVideoDimensions(width: width, height: height) }
     var resolution: HostCustomResolution { HostCustomResolution(width: dimensions.width, height: dimensions.height) }
@@ -499,7 +513,16 @@ private struct HostSettingsDialogOutline: ViewModifier {
     }
     func setWidth(_ value: Double) {
         if !editsWidth { widthBasis = dimensions }
-        let scaled = PublicUtils.scaledCustomVideoDimensions(from: widthBasis, width: min(3840, max(256, value)))
+        applyWidth(value, basis: widthBasis)
+    }
+    func resetControllerWidthBasis() {
+        controllerWidthBasis = dimensions
+    }
+    func setWidthByController(_ value: Double) {
+        applyWidth(value, basis: controllerWidthBasis)
+    }
+    private func applyWidth(_ value: Double, basis: CMVideoDimensions) {
+        let scaled = PublicUtils.scaledCustomVideoDimensions(from: basis, width: min(3840, max(256, value)))
         width = Double(scaled.width)
         height = Double(scaled.height)
     }
@@ -518,11 +541,15 @@ private struct HostSettingsNavigationRow: ViewModifier {
     @ObservedObject var navigation: HostSettingsNavigation
     let id: String
     let layers: Set<HostSettingsNavigation.Layer>
+    var highlightOutset: CGFloat = 0
 
     func body(content: Content) -> some View {
         content.controllerNavigationHighlight(
             isHighlighted: layers.contains(navigation.layer) && navigation.highlightedID == id,
-            style: .init(cornerRadius: PublicUtils.isTVOS && !PublicUtils.tvOS26Aavailable ? 14 : 8)
+            style: .init(
+                cornerRadius: PublicUtils.isTVOS && !PublicUtils.tvOS26Aavailable ? 14 : 8,
+                outwardInset: highlightOutset
+            )
         )
             .controllerNavigationAnchor(id: id, registersAnchor: navigation.registersAnchors)
             .id(id)
@@ -1543,9 +1570,9 @@ private struct HostResolutionEditor: View {
         HostSettingsNavigationScrollView(navigation: navigation, scope: .resolutionEditor) {
             VStack(alignment: .leading, spacing: PublicUtils.isTVOS ? 20 : 12) {
                 dimensionSlider("Width", value: Binding(get: { draft.width }, set: draft.setWidth), onEditingChanged: draft.editingWidth)
-                    .modifier(HostSettingsNavigationRow(navigation: navigation, id: "width", layers: [.resolutionEditor]))
+                    .modifier(HostSettingsNavigationRow(navigation: navigation, id: "width", layers: [.resolutionEditor], highlightOutset: 4))
                 dimensionSlider("Height", value: Binding(get: { draft.height }, set: draft.setHeight))
-                    .modifier(HostSettingsNavigationRow(navigation: navigation, id: "height", layers: [.resolutionEditor]))
+                    .modifier(HostSettingsNavigationRow(navigation: navigation, id: "height", layers: [.resolutionEditor], highlightOutset: 4))
                 if existing.contains(resolution) {
                     Text("This resolution already exists.")
                         .font(.footnote)
