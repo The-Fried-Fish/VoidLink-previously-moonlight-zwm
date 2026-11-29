@@ -591,9 +591,8 @@ static NSMutableSet* hostList;
     // [self.collectionView setContentOffset:CGPointZero animated:NO];
     
     [self attachWaterMark];
-    self.navigationItem.rightBarButtonItems = VLBarButtonItems(
-        PublicUtils.tvOS26Aavailable || !PublicUtils.isTVOS ? _upButton : nil,
-        PublicUtils.tvOS26Aavailable || !PublicUtils.isTVOS ? _hostSettingsButton : nil);
+    self.navigationItem.rightBarButtonItems = PublicUtils.isTVOS
+        ? VLBarButtonItems(_upButton, nil) : VLBarButtonItems(_upButton, _hostSettingsButton);
     self.revealViewController.mainFrameIsInHostView = false;
     // [self disableNavigation];
     [self updateTitle];
