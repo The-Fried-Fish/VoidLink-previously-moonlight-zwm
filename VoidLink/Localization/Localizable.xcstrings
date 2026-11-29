@@ -10056,6 +10056,35 @@
         }
       }
     },
+    "End Streaming and Restore Physical Displays" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End Streaming and Restore Physical Displays"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结束串流并恢复实体显示"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結束串流並恢復實體顯示"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結束串流並恢復實體顯示"
+          }
+        }
+      }
+    },
     "Enhanced Touch Control for Genshin Game Streaming" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24184,31 +24213,31 @@
         }
       }
     },
-    "This display will extend the host’s desktop. Desktop shortcut icons will not appear here by default." : {
+    "This display will extend the host's desktop. If physical displays are disabled, restore them first to use the virtual display as a secondary display." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This display will extend the host’s desktop. Desktop shortcut icons will not appear here by default."
+            "value" : "This display will extend the host's desktop. If physical displays are disabled, restore them first to use the virtual display as a secondary display."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此设备将作为主机的扩展显示，桌面快捷图标默认不会出现在该显示上。"
+            "value" : "此设备将作为主机的扩展显示。如果实体显示被禁用，需要先恢复实体显示，才能将虚拟显示作为副显示。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此裝置將作為主機的延伸顯示，桌面捷徑圖示預設不會出現在此顯示上。"
+            "value" : "此裝置將作為主機的延伸顯示。如果實體顯示已停用，需要先恢復實體顯示，才能將虛擬顯示作為副顯示。"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此裝置將作為主機的延伸顯示，桌面捷徑圖示預設不會出現在此顯示上。"
+            "value" : "此裝置將作為主機的延伸顯示。如果實體顯示已停用，需要先恢復實體顯示，才能將虛擬顯示作為副顯示。"
           }
         }
       }

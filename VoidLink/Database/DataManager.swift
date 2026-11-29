@@ -47,7 +47,7 @@ enum HostDisplayStrategy: Int, CaseIterable {
         case .automatic: return "The host will assign the display.".localized
         case .primary: return "This display will be the primary streaming display. Desktop shortcut icons will appear here by default.".localized
         case .only: return "This display will be the host’s only display. All other displays will be disabled and go black.".localized
-        case .secondary: return "This display will extend the host’s desktop. Desktop shortcut icons will not appear here by default.".localized
+        case .secondary: return "This display will extend the host's desktop. If physical displays are disabled, restore them first to use the virtual display as a secondary display.".localized
         }
     }
 }

@@ -277,6 +277,7 @@ private struct HostSettingsDialogOutline: ViewModifier {
         switch layer {
         case .main:
             if highlightedID == "target", store?.preferences.target == .physical { store?.chooseDisplay() }
+            else if highlightedID == "strategy", store?.canRestorePhysicalDisplays == true { store?.restorePhysicalDisplays() }
             else if highlightedID == "resolutions" { enter(.resolutions, initial: initialResolutionNode) }
         case .resolutions:
             if let store, let index = index(prefix: "resolution-"), store.resolutions.items.indices.contains(index) {
@@ -317,6 +318,8 @@ private struct HostSettingsDialogOutline: ViewModifier {
                              ControllerNavigationElement(control: forwardControl, action: "widgetOperationForward")]
                 if highlightedID == "target", store?.preferences.target == .physical {
                     elements.append(ControllerNavigationElement(control: chooseDisplayControl, action: "Choose Physical Display"))
+                } else if highlightedID == "strategy", store?.canRestorePhysicalDisplays == true {
+                    elements.append(ControllerNavigationElement(control: chooseDisplayControl, action: "End Streaming and Restore Physical Displays"))
                 }
             } else if highlightedID == "resolutions" {
                 elements.append(ControllerNavigationElement(control: confirmControl, action: "Edit"))
@@ -344,7 +347,7 @@ private struct HostSettingsDialogOutline: ViewModifier {
         // Sort action roles identically in both layouts. HUD renders higher priorities first.
         func priority(_ element: ControllerNavigationElement) -> Int {
             switch element.action {
-            case "Choose Physical Display": return 6
+            case "Choose Physical Display", "End Streaming and Restore Physical Displays": return 6
             case "holdToExit": return 0
             case "menuNavigation": return element.control.type == .cluster ? 3 : 2
             case "Delete", "widgetOperationForward": return 4
@@ -421,6 +424,8 @@ private struct HostSettingsDialogOutline: ViewModifier {
         // Resolve the active layer before considering its row-specific operations.
         if layer == .main, highlightedID == "target" || highlightedID == "strategy" {
             if control == chooseDisplayControl, highlightedID == "target", store?.preferences.target == .physical {
+                shortPress()
+            } else if control == chooseDisplayControl, highlightedID == "strategy", store?.canRestorePhysicalDisplays == true {
                 shortPress()
             } else if control == backwardControl || control == forwardControl {
                 operate(forward: control == forwardControl)
@@ -748,6 +753,17 @@ private struct HostSettingsSwiftUIView: View {
                             Text(store.preferences.strategy.detail)
                                 .font(usesCompactLayout ? .caption : .footnote)
                                 .foregroundColor(.secondary)
+                            if store.canRestorePhysicalDisplays {
+                                HStack(spacing: 8) {
+                                    if store.isRestoringPhysicalDisplays {
+                                        ProgressView()
+                                            .progressViewStyle(CircularProgressViewStyle())
+                                    }
+                                    Button("End Streaming and Restore Physical Displays", action: store.restorePhysicalDisplays)
+                                        .font(PublicUtils.isTVOS ? .caption2 : .footnote)
+                                        .disabled(store.isRestoringPhysicalDisplays)
+                                }
+                            }
                         }
                         .padding(.horizontal, PublicUtils.isTVOS ? tvOSSectionHorizontalInset : 16)
                         .padding(.vertical, PublicUtils.isTVOS ? 24 : (usesCompactLayout ? 10 : 16))
@@ -1120,6 +1136,7 @@ private struct FoundationHostDisplay: Identifiable {
     @Published private(set) var displayQueryFailed = false
     @Published private(set) var isRecoveringDisplay = false
     @Published var showsDisplaySelection = false
+    @Published private(set) var isRestoringPhysicalDisplays = false
 
     private let host: TemporaryHost
     private let originalAddresses: Set<String>
@@ -1244,6 +1261,21 @@ private struct FoundationHostDisplay: Identifiable {
 
     func setStrategy(_ strategy: HostDisplayStrategy) {
         preferences.strategy = strategy
+    }
+
+    var canRestorePhysicalDisplays: Bool {
+        preferences.target == .virtual && preferences.strategy == .secondary
+    }
+
+    func restorePhysicalDisplays() {
+        guard canRestorePhysicalDisplays, !isRestoringPhysicalDisplays,
+              let mainFrame = ControllerUtil.delegate as? MainFrameViewController else { return }
+        isRestoringPhysicalDisplays = true
+        let app = TemporaryApp()
+        app.host = host
+        mainFrame.quitApp(app, showLoadingFrame: false) { [weak self] _ in
+            self?.isRestoringPhysicalDisplays = false
+        }
     }
 
     func chooseDisplay() {
