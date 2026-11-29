@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		C0DE12380000000000000002 /* IMEHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE12380000000000000001 /* IMEHelper.swift */; };
+		C0DE12380000000000000003 /* IMEHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE12380000000000000001 /* IMEHelper.swift */; };
 		C0DE10000000000000000001 /* HostCardOnboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE10000000000000000003 /* HostCardOnboarding.swift */; };
 		C0DE10000000000000000002 /* HostCardOnboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE10000000000000000003 /* HostCardOnboarding.swift */; };
 		E82000000000000000000004 /* FoundationSunUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = E82000000000000000000003 /* FoundationSunUtils.swift */; };
@@ -369,6 +371,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		C0DE12380000000000000001 /* IMEHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IMEHelper.swift; sourceTree = "<group>"; };
 		C0DE10000000000000000003 /* HostCardOnboarding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostCardOnboarding.swift; sourceTree = "<group>"; };
 		E82000000000000000000003 /* FoundationSunUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoundationSunUtils.swift; sourceTree = "<group>"; };
 		C893FD550000000000000012 /* USBStreamTunnel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = USBStreamTunnel.swift; sourceTree = "<group>"; };
@@ -1018,6 +1021,7 @@
 				9819CC13254F107A008A7C8E /* RelativeTouchHandler.m */,
 				9819CC20254F180F008A7C8E /* AbsoluteTouchHandler.h */,
 				9819CC21254F180F008A7C8E /* AbsoluteTouchHandler.m */,
+				C0DE12380000000000000001 /* IMEHelper.swift */,
 				988FCD3F293B091B003050E2 /* KeyboardInputField.h */,
 				988FCD40293B091B003050E2 /* KeyboardInputField.m */,
 				18D43D7E2F050240008C326F /* PressureCurve.swift */,
@@ -1454,6 +1458,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C0DE12380000000000000003 /* IMEHelper.swift in Sources */,
 				E82000000000000000000005 /* FoundationSunUtils.swift in Sources */,
 				D7319C4B31AF000100000003 /* HostSettingsSwiftUI.swift in Sources */,
 				A70100000000000000000001 /* SettingsSwiftUI.swift in Sources */,
@@ -1578,6 +1583,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C0DE12380000000000000002 /* IMEHelper.swift in Sources */,
 				E82000000000000000000004 /* FoundationSunUtils.swift in Sources */,
 				D7319C4B31AF000100000002 /* HostSettingsSwiftUI.swift in Sources */,
 				A5E771022FFF100100000002 /* SettingsSwiftUI.swift in Sources */,

@@ -3,6 +3,9 @@
 //
 
 #include <Limelight.h>
+#import <UIKit/UIKit.h>
+#import "KeyboardSupport.h"
+#import "KeyboardInputField.h"
 #include <moonlight_haptics/authored_haptics.h>
 #if !TARGET_OS_TV
 #import "CustomEdgeSlideGestureRecognizer.h"

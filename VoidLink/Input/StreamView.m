@@ -43,9 +43,6 @@
 
 
 static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
-// Keeps the input field nonempty so we can distinguish Backspace from ordinary input
-// without showing a character in the tvOS system keyboard.
-static NSString * const KeyboardInputSentinel = @"\u200B";
 
 /*
  Stream Video has been moved out of this class to _renderView in StreamFrameViewController.
@@ -64,8 +61,6 @@ static NSString * const KeyboardInputSentinel = @"\u200B";
     
     bool isPencilHovering;
     NSMutableSet* keysDown;
-    dispatch_queue_t keyboardTextQueue;
-    NSString* sentKeyboardText;
 
     // iOS 13.4 mouse support
     NSInteger lastMouseButtonMask;
@@ -173,13 +168,7 @@ static NSString * const KeyboardInputSentinel = @"\u200B";
     localMousePointerMode = streamConfig.localMousePointerMode;
     
     keysDown = [[NSMutableSet alloc] init];
-    keyboardTextQueue = dispatch_queue_create("VoidLink.KeyboardText", DISPATCH_QUEUE_SERIAL);
-    sentKeyboardText = @"";
-    keyInputField = [[KeyboardInputField alloc] initWithFrame:CGRectZero];
-    [keyInputField setKeyboardType:UIKeyboardTypeDefault];
-    [keyInputField setAutocorrectionType:UITextAutocorrectionTypeNo];
-    [keyInputField setAutocapitalizationType:UITextAutocapitalizationTypeNone];
-    [keyInputField setSpellCheckingType:UITextSpellCheckingTypeNo];
+    keyInputField = [IMEHelper makeInputField];
     [self addSubview:keyInputField];
     
     isInputingText = false;
@@ -733,8 +722,7 @@ static NSString * const KeyboardInputSentinel = @"\u200B";
         [self addSubview:keyInputField];
         // Prepare the textbox used to capture keyboard events.
         keyInputField.delegate = self;
-        keyInputField.text = KeyboardInputSentinel;
-        sentKeyboardText = @"";
+        [IMEHelper resetTextField:keyInputField];
     #if !TARGET_OS_TV
     // Prepare the toolbar above the keyboard for more options
         if(settings.showKeyboardToolbar){
@@ -1919,45 +1907,13 @@ static CGFloat previousRollAngle = 0;
 }
 
 - (BOOL)textFieldShouldReturn:(UITextField *)textField {
-    // This method is called when the "Return" key is pressed.
-    
-    if(PublicUtils.isTVOS) {
-        [keyInputField resignFirstResponder];
-        [keyInputField removeFromSuperview];
-        return false;
-    }
-
-    // Commit any in-progress IME composition and send it before the Return key
-    if (textField.markedTextRange != nil) {
-        [textField unmarkText];
-    }
-    [self onKeyboardPressed:textField];
-
-    dispatch_async(keyboardTextQueue, ^{
-        LiSendKeyboardEvent(0x0d, KEY_ACTION_DOWN, 0);
-        usleep(50 * 1000);
-        LiSendKeyboardEvent(0x0d, KEY_ACTION_UP, 0);
-    });
-
-    [self resetKeyboardTextField:textField];
-    return NO;
+    return [IMEHelper handleReturn:textField];
 }
 
 - (void)textFieldDidEndEditing:(UITextField *)textField {
-#if TARGET_OS_TV
     if (textField == keyInputField) {
-        NSString *inputText = textField.text ?: @"";
-        NSString *textToSend = [inputText stringByReplacingOccurrencesOfString:KeyboardInputSentinel withString:@""];
-        textField.text = @"";
-
-        if (textToSend.length > 0) {
-            dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^{
-                const char *utf8String = textToSend.UTF8String;
-                LiSendUtf8TextEvent(utf8String, (int)strlen(utf8String));
-            });
-        }
+        [IMEHelper didEndEditing:textField];
     }
-#endif
     for (NSNumber* keyCode in keysDown) {
         LiSendKeyboardEvent([keyCode shortValue], KEY_ACTION_UP, 0);
     }
@@ -1971,154 +1927,8 @@ static CGFloat previousRollAngle = 0;
 }
 #endif
 
-#if !TARGET_OS_TV
-// Returns YES if the string is non-empty and made up only of Hangul syllables and jamo
-static BOOL isHangul(NSString* string) {
-    if (string.length == 0) {
-        return NO;
-    }
-    for (NSUInteger i = 0; i < string.length; i++) {
-        unichar c = [string characterAtIndex:i];
-        if (!((c >= 0x1100 && c <= 0x11FF) ||   // Hangul Jamo
-              (c >= 0x3130 && c <= 0x318F) ||   // Hangul Compatibility Jamo
-              (c >= 0xA960 && c <= 0xA97F) ||   // Hangul Jamo Extended-A
-              (c >= 0xAC00 && c <= 0xD7A3) ||   // Hangul Syllables
-              (c >= 0xD7B0 && c <= 0xD7FF))) {  // Hangul Jamo Extended-B
-            return NO;
-        }
-    }
-    return YES;
-}
-
-// Splits a string into user-perceived characters (a Hangul syllable or an emoji is one character)
-static NSArray<NSString*>* composedCharacters(NSString* string) {
-    NSMutableArray<NSString*>* characters = [[NSMutableArray alloc] init];
-    [string enumerateSubstringsInRange:NSMakeRange(0, string.length)
-                               options:NSStringEnumerationByComposedCharacterSequences
-                            usingBlock:^(NSString* substring, NSRange substringRange, NSRange enclosingRange, BOOL* stop) {
-        [characters addObject:substring];
-    }];
-    return characters;
-}
-#endif
-
-- (void)resetKeyboardTextField:(UITextField *)textField {
-    // Reset text field back to known state
-    textField.text = KeyboardInputSentinel;
-    sentKeyboardText = @"";
-
-    // Move the insertion point back to the end of the text box
-    UITextRange *textRange = [textField textRangeFromPosition:textField.endOfDocument toPosition:textField.endOfDocument];
-    [textField setSelectedTextRange:textRange];
-}
-
-// Must be called on keyboardTextQueue
-- (void)sendKeyboardText:(NSString*)text {
-    if (text.length == 0) {
-        return;
-    }
-
-    // Check if any characters exist which can't be represented in a basic key event
-    for (NSUInteger i = 0; i < text.length; i++) {
-        struct KeyEvent event = [KeyboardSupport translateKeyEvent:[text characterAtIndex:i] withModifierFlags:0];
-        if (event.keycode == 0) {
-            // We found an unknown key, so send the entire string as UTF-8
-            const char* utf8String = text.UTF8String;
-            LiSendUtf8TextEvent(utf8String, (int)strlen(utf8String));
-            return;
-        }
-    }
-
-    // We didn't find any unknown characters, so send them all as basic key events
-    for (NSUInteger i = 0; i < text.length; i++) {
-        struct KeyEvent event = [KeyboardSupport translateKeyEvent:[text characterAtIndex:i] withModifierFlags:0];
-        assert(event.keycode != 0);
-        [self sendLowLevelEventNow:event];
-    }
-}
-
 - (void)onKeyboardPressed:(UITextField *)textField {
-
-#if TARGET_OS_TV
-    return;
-#else
-
-    NSString* inputText = textField.text ?: @"";
-
-    // While an IME is composing, the marked text isn't final yet. For most IMEs
-    // (Japanese, Chinese) it can contain Latin letters that must not reach the host,
-    // so only consider the committed text before it and send the rest once it's
-    // committed. Hangul being composed is real text that only gets replaced, so
-    // send it right away and let the diff below fix it up as it changes.
-    UITextRange* markedTextRange = textField.markedTextRange;
-    if (markedTextRange != nil && !isHangul([textField textInRange:markedTextRange])) {
-        NSInteger committedLength = [textField offsetFromPosition:textField.beginningOfDocument toPosition:markedTextRange.start];
-        if (committedLength <= 0 || committedLength > (NSInteger)inputText.length) {
-            return;
-        }
-        inputText = [inputText substringToIndex:committedLength];
-    }
-
-    // If the text became empty, the user pressed backspace past our sentinel.
-    // Normally the field held only the sentinel, so that's one backspace on the host.
-    // If it still held sent text (holding backspace deletes a whole word at once),
-    // delete that text on the host instead.
-    if (inputText.length == 0) {
-        NSUInteger backspaces = MAX(composedCharacters(sentKeyboardText).count, (NSUInteger)1);
-        dispatch_async(keyboardTextQueue, ^{
-            for (NSUInteger i = 0; i < backspaces; i++) {
-                LiSendKeyboardEvent(0x08, KEY_ACTION_DOWN, 0);
-                usleep(50 * 1000);
-                LiSendKeyboardEvent(0x08, KEY_ACTION_UP, 0);
-            }
-        });
-        [self resetKeyboardTextField:textField];
-        return;
-    }
-
-    // Strip our sentinel
-    NSString* currentText = [inputText hasPrefix:KeyboardInputSentinel] ? [inputText substringFromIndex:KeyboardInputSentinel.length] : inputText;
-
-    // Some IMEs (like Korean) compose by replacing the characters they just typed
-    // (ㅎ -> 하 -> 한), so we can't just send what was appended. Instead, find what
-    // changed since the last update and send backspaces for the removed characters
-    // followed by the new ones.
-    NSArray<NSString*>* sentCharacters = composedCharacters(sentKeyboardText);
-    NSArray<NSString*>* currentCharacters = composedCharacters(currentText);
-    NSUInteger commonLength = 0;
-    while (commonLength < sentCharacters.count &&
-           commonLength < currentCharacters.count &&
-           [sentCharacters[commonLength] isEqualToString:currentCharacters[commonLength]]) {
-        commonLength++;
-    }
-
-    NSUInteger backspaces = sentCharacters.count - commonLength;
-    NSString* addedText = [[currentCharacters subarrayWithRange:NSMakeRange(commonLength, currentCharacters.count - commonLength)] componentsJoinedByString:@""];
-    sentKeyboardText = currentText;
-
-    if (backspaces > 0 || addedText.length > 0) {
-        dispatch_async(keyboardTextQueue, ^{
-            for (NSUInteger i = 0; i < backspaces; i++) {
-                LiSendKeyboardEvent(0x08, KEY_ACTION_DOWN, 0);
-                usleep(50 * 1000);
-                LiSendKeyboardEvent(0x08, KEY_ACTION_UP, 0);
-            }
-            [self sendKeyboardText:addedText];
-        });
-    }
-
-    // Reset the text field once the user reaches a point where no IME could still
-    // be composing (whitespace or punctuation), or if the text gets long.
-    // Resetting after every character breaks IMEs that rewrite previous characters.
-    if (markedTextRange == nil && currentText.length > 0) {
-        unichar lastCharacter = [currentText characterAtIndex:currentText.length - 1];
-        if (currentText.length >= 256 ||
-            [[NSCharacterSet whitespaceAndNewlineCharacterSet] characterIsMember:lastCharacter] ||
-            [[NSCharacterSet punctuationCharacterSet] characterIsMember:lastCharacter]) {
-            [self resetKeyboardTextField:textField];
-        }
-    }
-#endif
+    [IMEHelper handleEditingChanged:textField];
 }
 
 - (void)specialCharPressed:(UIKeyCommand *)cmd {
@@ -2133,25 +1943,7 @@ static NSArray<NSString*>* composedCharacters(NSString* string) {
 }
 
 - (void)sendLowLevelEvent:(struct KeyEvent)event {
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^{
-        [self sendLowLevelEventNow:event];
-    });
-}
-
-// Sends the key event synchronously on the calling thread
-- (void)sendLowLevelEventNow:(struct KeyEvent)event {
-    // When we want to send a modified key (like uppercase letters) we need to send the
-    // modifier ("shift") seperately from the key itself.
-    if (event.modifier != 0) {
-        LiSendKeyboardEvent(event.modifierKeycode, KEY_ACTION_DOWN, event.modifier);
-    }
-    // Let the host know these are not (necessarily) normalized to US English scancodes
-    LiSendKeyboardEvent2(event.keycode, KEY_ACTION_DOWN, event.modifier, SS_KBE_FLAG_NON_NORMALIZED);
-    usleep(50 * 1000);
-    LiSendKeyboardEvent2(event.keycode, KEY_ACTION_UP, event.modifier, SS_KBE_FLAG_NON_NORMALIZED);
-    if (event.modifier != 0) {
-        LiSendKeyboardEvent(event.modifierKeycode, KEY_ACTION_UP, event.modifier);
-    }
+    [IMEHelper sendKeyWithCode:event.keycode modifierCode:event.modifierKeycode modifiers:event.modifier];
 }
 
 - (BOOL)canBecomeFirstResponder {
