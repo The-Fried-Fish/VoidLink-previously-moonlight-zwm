@@ -1927,19 +1927,29 @@ static CGFloat previousRollAngle = 0;
         return false;
     }
 
-    // Commit any in-progress IME composition and send it before the Return key
-    if (textField.markedTextRange != nil) {
-        [textField unmarkText];
+#if !TARGET_OS_TV
+    if ([self shouldUseKoreanTextInput:textField]) {
+        // Commit any in-progress Hangul composition and send it before the Return key
+        if (textField.markedTextRange != nil) {
+            [textField unmarkText];
+        }
+        [self onKoreanKeyboardPressed:textField];
+
+        dispatch_async(keyboardTextQueue, ^{
+            LiSendKeyboardEvent(0x0d, KEY_ACTION_DOWN, 0);
+            usleep(50 * 1000);
+            LiSendKeyboardEvent(0x0d, KEY_ACTION_UP, 0);
+        });
+
+        [self resetKeyboardTextField:textField];
+        return NO;
     }
-    [self onKeyboardPressed:textField];
+#endif
 
-    dispatch_async(keyboardTextQueue, ^{
-        LiSendKeyboardEvent(0x0d, KEY_ACTION_DOWN, 0);
-        usleep(50 * 1000);
-        LiSendKeyboardEvent(0x0d, KEY_ACTION_UP, 0);
-    });
+    LiSendKeyboardEvent(0x0d, KEY_ACTION_DOWN, 0);
+    usleep(50 * 1000);
+    LiSendKeyboardEvent(0x0d, KEY_ACTION_UP, 0);
 
-    [self resetKeyboardTextField:textField];
     return NO;
 }
 
@@ -2037,12 +2047,17 @@ static NSArray<NSString*>* composedCharacters(NSString* string) {
     }
 }
 
-- (void)onKeyboardPressed:(UITextField *)textField {
+#if !TARGET_OS_TV
+// The Korean keyboard composes a syllable by rewriting it in place (ㅎ -> 하 -> 한),
+// which the default path below can't handle. Only the Korean keyboard uses the
+// diff-based path so input from every other keyboard (Chinese, Japanese, ...) is
+// handled exactly as before. Text already sent through the Korean path keeps using
+// it until the field is reset, so switching keyboards mid-word doesn't resend it.
+- (BOOL)shouldUseKoreanTextInput:(UITextField *)textField {
+    return sentKeyboardText.length > 0 || [textField.textInputMode.primaryLanguage hasPrefix:@"ko"];
+}
 
-#if TARGET_OS_TV
-    return;
-#else
-
+- (void)onKoreanKeyboardPressed:(UITextField *)textField {
     NSString* inputText = textField.text ?: @"";
 
     // While an IME is composing, the marked text isn't final yet. For most IMEs
@@ -2118,6 +2133,68 @@ static NSArray<NSString*>* composedCharacters(NSString* string) {
             [self resetKeyboardTextField:textField];
         }
     }
+}
+#endif
+
+- (void)onKeyboardPressed:(UITextField *)textField {
+
+#if !TARGET_OS_TV
+    if ([self shouldUseKoreanTextInput:textField]) {
+        [self onKoreanKeyboardPressed:textField];
+        return;
+    }
+#endif
+
+    if (textField.markedTextRange) return;
+
+#if TARGET_OS_TV
+    return;
+#else
+
+    NSString* inputText = textField.text;
+    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^{
+        // If the text became empty, we know the user pressed the backspace key.
+        if ([inputText isEqual:@""]) {
+#if TARGET_OS_TV
+            // tvOS can emit an empty editing change when it ends or starts an
+            // iPhone Remote text-input session. Backspace is handled by the
+            // delegate method above, where an actual deletion is explicit.
+            return;
+#else
+            LiSendKeyboardEvent(0x08, KEY_ACTION_DOWN, 0);
+            usleep(50 * 1000);
+            LiSendKeyboardEvent(0x08, KEY_ACTION_UP, 0);
+#endif
+        } else {
+            NSUInteger sentinelLength = KeyboardInputSentinel.length;
+            
+            // Check if any characters exist which can't be represented in a basic key event
+            for (NSUInteger i = sentinelLength; i < inputText.length; i++) {
+                struct KeyEvent event = [KeyboardSupport translateKeyEvent:[inputText characterAtIndex:i] withModifierFlags:0];
+                if (event.keycode == 0) {
+                    // We found an unknown key, so send the entire string as UTF-8
+                    NSString *textToSend = [inputText substringFromIndex:sentinelLength];
+                    const char* utf8String = textToSend.UTF8String;
+                    LiSendUtf8TextEvent(utf8String, (int)strlen(utf8String));
+                    return;
+                }
+            }
+            
+            // We didn't find any unknown characters, so send them all as basic key events
+            for (NSUInteger i = sentinelLength; i < inputText.length; i++) {
+                struct KeyEvent event = [KeyboardSupport translateKeyEvent:[inputText characterAtIndex:i] withModifierFlags:0];
+                assert(event.keycode != 0);
+                [self sendLowLevelEvent:event];
+            }
+        }
+    });
+    
+    // Reset text field back to known state
+    textField.text = KeyboardInputSentinel;
+    
+    // Move the insertion point back to the end of the text box
+    UITextRange *textRange = [textField textRangeFromPosition:textField.endOfDocument toPosition:textField.endOfDocument];
+    [textField setSelectedTextRange:textRange];
 #endif
 }
 
