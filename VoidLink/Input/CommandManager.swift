@@ -171,6 +171,7 @@ import UIKit
         "SOFTKEYBOARD",
         "ABSTCHDRAG",
         "FOLDER",
+        "TYPE2FOLDER",
         "LABELEDFOLDER",
         "PRESSURECURVE",
         "PENCILHOVER",
@@ -206,6 +207,7 @@ import UIKit
         "BRUSH": 0xFF,
         "ERASER": 0xFF,
         "FOLDER": 0xFF,
+        "TYPE2FOLDER": 0xFF,
         "LABELEDFOLDER": 0xFF,
     ]
     

@@ -1728,25 +1728,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Folder"
+            "value" : "Standard Folder"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "控件夹"
+            "value" : "标准控件夹"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "控制項夾"
+            "state" : "translated",
+            "value" : "標準控制項夾"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "控制項夾"
+            "value" : "標準控制項夾"
           }
         }
       }
@@ -4299,6 +4299,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "編輯佈局"
+          }
+        }
+      }
+    },
+    "=type2Folder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type 2 Folder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2型控件夹"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2型控制項夾"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2型控制項夾"
           }
         }
       }
@@ -25130,6 +25159,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enter text from iPhone/iPad · ❮ New line · ⏯︎ End text input"
+          }
+        }
+      }
+    },
+    "TYPE2FOLDER" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A folder that limits slide activation to its child widgets, suitable for compact layouts where sliding should avoid triggering surrounding widgets."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑动触发限制在子控件范围内的控件夹，适用于紧凑布局且应避免滑动触发周围控件的场景"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑動觸發限制在子控制項範圍內的控制項夾，適用於緊湊佈局且應避免滑動觸發周圍控制項的場景"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑動觸發限制在子控制項範圍內的控制項夾，適用於緊湊佈局且應避免滑動觸發周圍控制項的場景"
           }
         }
       }

@@ -631,6 +631,16 @@ struct WidgetPickerView: View {
             forcedComboMode: nil
         ),
         FunctionalButtonOption(
+            localizationKey: "=type2Folder",
+            cmd: "TYPE2FOLDER",
+            tip: LocalizationHelper.localizedString(forKey: "TYPE2FOLDER"),
+            allowsKeyboardCombination: true,
+            allowsGamepadCombination: true,
+            allowsSkillCombo: true,
+            allowsShortcutCombo: true,
+            forcedComboMode: nil
+        ),
+        FunctionalButtonOption(
             localizationKey: "=labeledFolder",
             cmd: "LABELEDFOLDER",
             tip: LocalizationHelper.localizedString(forKey: "A folder whose collected buttons show command labels."),

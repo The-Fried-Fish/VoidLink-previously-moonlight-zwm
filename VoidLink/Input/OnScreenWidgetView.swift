@@ -99,7 +99,7 @@ import ObjectiveC.runtime
     @objc public var cmdString: String
     @objc public var showCmdStringLabel: Bool {
         if let parent = OnScreenWidgetView.mapping[self.parentSequence] {
-            return parent.cmdString.contains("LABELEDFOLDER")
+            return parent.isFolder && parent.folderType == .labeled
         }
         return false
     }
@@ -277,7 +277,15 @@ import ObjectiveC.runtime
     @objc public var hasL3R3Indicator: Bool = false
     
     @objc public var isStickWheel: Bool = false
+    
     @objc public var isFolder: Bool = false
+    private var folderType: FolderType = .standard
+    enum FolderType {
+        case standard
+        case type2SlideRestricted
+        case labeled
+    }
+
     @objc public var containsShortcutAction: Bool = false
     @objc public var hasNonEditableLabel: Bool = false
     @objc public var hasTemporaryLabel: Bool = false
@@ -575,8 +583,10 @@ import ObjectiveC.runtime
             if self.cmdString.contains("ERASER"){
                 self.functionalButtonString = "ERASER"
             }
-            if self.cmdString.contains("FOLDER") || self.cmdString.contains("LABELEDFOLDER") {
+            if self.cmdString.contains("FOLDER") {
                 self.functionalButtonString = "FOLDER"
+                if self.cmdString.contains("TYPE2FOLDER") {self.folderType = .type2SlideRestricted}
+                if self.cmdString.contains("LABELEDFOLDER") {self.folderType = .labeled}
             }
             if self.isRegularFunctionalButton {
                 self.buttonMode = .movable
@@ -2839,22 +2849,33 @@ import ObjectiveC.runtime
     }
 
     private func handleButtonSliding(touches: Set<UITouch>) {
+        let slideStarter = self
         for touch in touches {
             let locationInSuperView = touch.location(in: self.superview)
             for widget in OnScreenWidgetView.mapping.values {
-                let parentFolder = OnScreenWidgetView.mapping[widget.parentSequence]
+                let currentWidgetParentFolder = OnScreenWidgetView.mapping[widget.parentSequence]
                 if widget.widgetType != WidgetTypeEnum.button {continue}
-                var isSlidableButton = (widget.buttonMode == .slideToToggle
+                let isSlidableButton = (widget.buttonMode == .slideToToggle
                                         || widget.buttonMode == .slideAndHold
                                         || (widget.buttonMode == .movable && widget != self)
-                                        || (widget.buttonMode == .regular && parentFolder?.isFolder == true && parentFolder?.buttonMode == .slideAndHold)
+                                        || (widget.buttonMode == .regular && currentWidgetParentFolder?.isFolder == true && currentWidgetParentFolder?.buttonMode == .slideAndHold)
                 )
-                isSlidableButton = isSlidableButton && !widget.autoDockIsDocked
+                
+                
+                var isSlidableNow = (isSlidableButton
+                                     && !widget.autoDockIsDocked)
+                
+                if slideStarter.isFolder
+                    , slideStarter.folderType == .type2SlideRestricted
+                    , currentWidgetParentFolder != slideStarter  {
+                    isSlidableNow = false
+                }
+                
                 if isLocation(locationInSuperView, in: widget){
                     setLock.lock()
                     let captured = widget.capturedTouches.contains(touch)
                     setLock.unlock()
-                    if captured || !isSlidableButton
+                    if captured || !isSlidableNow
                         {continue}
                     setLock.lock()
                     widget.capturedTouches.add(touch)
@@ -2866,7 +2887,7 @@ import ObjectiveC.runtime
                     setLock.lock()
                     let captured = widget.capturedTouches.contains(touch)
                     setLock.unlock()
-                    if !captured || !isSlidableButton {continue}
+                    if !captured || !isSlidableNow {continue}
                     // print("UIButton: \(widget.buttonLabel) out test, \(widget.touchPadString), \(CACurrentMediaTime())")
                     if(widget.buttonMode == .slideToToggle || widget.buttonMode == .movable || widget.buttonMode == .regular){
                         widget.handleFingerUpOrSlideout(leaveNonSkillButtonAlone: widget.isRegularFunctionalButton || widget.containsShortcutAction)
