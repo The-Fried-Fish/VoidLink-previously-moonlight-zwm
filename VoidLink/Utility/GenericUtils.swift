@@ -796,7 +796,7 @@ import UIKit
         AlertControllerUtil.showAlert(
             in: vc,
             title: "Tips".localized,
-            message: "wiredStreamingTip".localized,
+            message: (PublicUtils.isRunningOnMacAsiPadApp ? "wiredStreamingTipMac" : "wiredStreamingTip").localized,
             withCancel: true,
             buttonTitle: "This tip won't be shown again".localized,
             countdown: 6,

@@ -26483,6 +26483,35 @@
         }
       }
     },
+    "wiredStreamingTipMac" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Mac cannot be used as a client for USB wired streaming. Only VoidLink running on an iPhone or iPad supports USB wired streaming."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 电脑不能作为 USB 有线串流的客户端。仅在 iPhone 或 iPad 上运行的 VoidLink 支持 USB 有线串流。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 電腦無法作為 USB 有線串流的用戶端。只有在 iPhone 或 iPad 上執行的 VoidLink 支援 USB 有線串流。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 電腦無法作為 USB 有線串流的用戶端。只有在 iPhone 或 iPad 上執行的 VoidLink 支援 USB 有線串流。"
+          }
+        }
+      }
+    },
     "X Offset" : {
       "extractionState" : "manual",
       "localizations" : {
