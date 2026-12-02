@@ -39,6 +39,7 @@
     char _rtspSessionUrl[128];
 #if !TARGET_OS_TV
     USBStreamVideoChannel *_directUSBVideoChannel;
+    FoundationClipboardSession *_clipboardSession;
 #endif
 #if TARGET_OS_TV
     BOOL _audioPlaybackTerminated;
@@ -46,6 +47,15 @@
 }
 
 static NSLock* initLock;
+#if !TARGET_OS_TV
+static FoundationClipboardSession *activeClipboardSession;
+
+static void ClClipboardData(const unsigned char *data, int length) {
+    @autoreleasepool {
+        [activeClipboardSession receiveData:[NSData dataWithBytes:data length:(NSUInteger)length]];
+    }
+}
+#endif
 static OpusMSDecoder* opusDecoder;
 static id<ConnectionCallbacks> _callbacks;
 static int lastFrameNumber;
@@ -730,11 +740,17 @@ void ClStageFailed(int stage, int errorCode)
 
 void ClConnectionStarted(void)
 {
+#if !TARGET_OS_TV
+    [activeClipboardSession start];
+#endif
     [_callbacks connectionStarted];
 }
 
 void ClConnectionTerminated(int errorCode)
 {
+#if !TARGET_OS_TV
+    [activeClipboardSession stop];
+#endif
     [_callbacks connectionTerminated: errorCode];
 }
 
@@ -831,6 +847,9 @@ void ClDs5HapticsIrV2(const LI_DS5_HAPTICS_IR_FRAME_V2* frame)
 
 -(void) terminate
 {
+#if !TARGET_OS_TV
+    [_clipboardSession stop];
+#endif
 #if TARGET_OS_TV
     _audioPlaybackTerminated = YES;
 #endif
@@ -923,6 +942,7 @@ void ClDs5HapticsIrV2(const LI_DS5_HAPTICS_IR_FRAME_V2* frame)
     self = [super init];
 #if !TARGET_OS_TV
     _directUSBVideoChannel = config.directUSBVideoChannel;
+    _clipboardSession = [[FoundationClipboardSession alloc] initWithConfig:config];
 #endif
 
     // Use a lock to ensure that only one thread is initializing
@@ -1035,6 +1055,9 @@ void ClDs5HapticsIrV2(const LI_DS5_HAPTICS_IR_FRAME_V2* frame)
     _clCallbacks.stageComplete = ClStageComplete;
     _clCallbacks.stageFailed = ClStageFailed;
     _clCallbacks.connectionStarted = ClConnectionStarted;
+#if !TARGET_OS_TV
+    _clCallbacks.clipboardData = ClClipboardData;
+#endif
     _clCallbacks.connectionTerminated = ClConnectionTerminated;
 #ifdef DEBUG
     _clCallbacks.logMessage = ClLogMessage;
@@ -1070,6 +1093,7 @@ void ClDs5HapticsIrV2(const LI_DS5_HAPTICS_IR_FRAME_V2* frame)
 {
     [initLock lock];
 #if !TARGET_OS_TV
+    activeClipboardSession = _clipboardSession;
     if (_directUSBVideoChannel) {
         LI_VIDEO_TRANSPORT transport = [_directUSBVideoChannel videoTransport];
         if (self.cancelled ||

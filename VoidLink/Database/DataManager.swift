@@ -243,6 +243,41 @@ final class DataManager: NSObject {
         }
     }
 
+#if !os(tvOS)
+    func hostClipboardPreferences(forHostUUID hostUUID: String) -> FSClipboardHostPreferences {
+        var preferences = FSClipboardHostPreferences()
+        guard !hostUUID.isEmpty else { return preferences }
+        managedObjectContext.performAndWait {
+            let records: [Host] = fetchRecords("Host")
+            guard let record = records.first(where: { $0.uuid == hostUUID }) else { return }
+            preferences.textImagesEnabled = record.clipboardTextImagesEnabled?.boolValue ?? preferences.textImagesEnabled
+            preferences.filesEnabled = record.clipboardHostFileCopyEnabled?.boolValue ?? preferences.filesEnabled
+            preferences.largeTransferLimitMBps = FSClipboardHostPreferences.clampedRate(
+                record.clipboardTransferLimitMBps?.doubleValue ?? preferences.largeTransferLimitMBps)
+        }
+        return preferences
+    }
+
+    func saveHostClipboardPreferences(_ preferences: FSClipboardHostPreferences, for host: TemporaryHost) {
+        guard !host.uuid.isEmpty else { return }
+        managedObjectContext.performAndWait {
+            let record: Host
+            if let existing = findHost(host) {
+                record = existing
+            } else {
+                record = Host(
+                    entity: NSEntityDescription.entity(forEntityName: "Host", in: managedObjectContext)!,
+                    insertInto: managedObjectContext)
+                host.propagateChanges(toParent: record)
+            }
+            record.clipboardTextImagesEnabled = NSNumber(value: preferences.textImagesEnabled)
+            record.clipboardHostFileCopyEnabled = NSNumber(value: preferences.filesEnabled)
+            record.clipboardTransferLimitMBps = NSNumber(value: FSClipboardHostPreferences.clampedRate(preferences.largeTransferLimitMBps))
+            saveDataSynchronously()
+        }
+    }
+#endif
+
     func hostDisplayPreferences(for host: TemporaryHost) -> HostDisplayPreferences {
         var preferences = HostDisplayPreferences()
         managedObjectContext.performAndWait {

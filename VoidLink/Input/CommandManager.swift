@@ -180,6 +180,8 @@ import UIKit
         "NOSINGLETOUCH",
         "DISABLETILT",
         "DISABLETOUCH",
+        "HOSTFILECOPY",
+        "SENDFILES",
         "GAMEPADOVERLAY",
         "PUSHTOTALK"
     ]

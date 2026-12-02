@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		F5C11000000000000000000D /* ClipboardHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5C110000000000000000003 /* ClipboardHelper.swift */; };
+		F5C11000000000000000000C /* FoundationClipboardHTTP.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5C110000000000000000002 /* FoundationClipboardHTTP.swift */; };
+		F5C11000000000000000000B /* FoundationClipboardProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5C110000000000000000001 /* FoundationClipboardProtocol.swift */; };
 		C0DE12380000000000000002 /* IMEHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE12380000000000000001 /* IMEHelper.swift */; };
 		C0DE12380000000000000003 /* IMEHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE12380000000000000001 /* IMEHelper.swift */; };
 		C0DE10000000000000000001 /* HostCardOnboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE10000000000000000003 /* HostCardOnboarding.swift */; };
@@ -371,6 +374,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		F5C110000000000000000003 /* ClipboardHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardHelper.swift; sourceTree = "<group>"; };
+		F5C110000000000000000002 /* FoundationClipboardHTTP.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoundationClipboardHTTP.swift; sourceTree = "<group>"; };
+		F5C110000000000000000001 /* FoundationClipboardProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoundationClipboardProtocol.swift; sourceTree = "<group>"; };
 		C0DE12380000000000000001 /* IMEHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IMEHelper.swift; sourceTree = "<group>"; };
 		C0DE10000000000000000003 /* HostCardOnboarding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostCardOnboarding.swift; sourceTree = "<group>"; };
 		E82000000000000000000003 /* FoundationSunUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoundationSunUtils.swift; sourceTree = "<group>"; };
@@ -399,6 +405,7 @@
 		18A765BC2ECD51FB004784AA /* ControllerUtil.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllerUtil.swift; sourceTree = "<group>"; };
 		18B317022EE67A39009B62C2 /* InertialScroller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InertialScroller.swift; sourceTree = "<group>"; };
 		18BF141D2E0D7A00009DEE4F /* VoidLink v1.0.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "VoidLink v1.0.xcdatamodel"; sourceTree = "<group>"; };
+		F5C110000000000000000030 /* VoidLink v1.1.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "VoidLink v1.1.xcdatamodel"; sourceTree = "<group>"; };
 		18D43D7E2F050240008C326F /* PressureCurve.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PressureCurve.swift; sourceTree = "<group>"; };
 		18D43D802F050240008C326F /* PencilTipOffsetCalibrationViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PencilTipOffsetCalibrationViewController.swift; sourceTree = "<group>"; };
 		18E4BCE92E891895000A8657 /* MotionHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionHandler.swift; sourceTree = "<group>"; };
@@ -1185,6 +1192,9 @@
 		FB9AFD2F1A7C979700872C98 /* Http */ = {
 			isa = PBXGroup;
 			children = (
+				F5C110000000000000000001 /* FoundationClipboardProtocol.swift */,
+				F5C110000000000000000002 /* FoundationClipboardHTTP.swift */,
+				F5C110000000000000000003 /* ClipboardHelper.swift */,
 				E82000000000000000000003 /* FoundationSunUtils.swift */,
 				FB89460F19F646E200339C8A /* HttpManager.h */,
 				FB89461019F646E200339C8A /* HttpManager.m */,
@@ -1584,6 +1594,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				C0DE12380000000000000002 /* IMEHelper.swift in Sources */,
+				F5C11000000000000000000B /* FoundationClipboardProtocol.swift in Sources */,
+				F5C11000000000000000000C /* FoundationClipboardHTTP.swift in Sources */,
+				F5C11000000000000000000D /* ClipboardHelper.swift in Sources */,
 				E82000000000000000000004 /* FoundationSunUtils.swift in Sources */,
 				D7319C4B31AF000100000002 /* HostSettingsSwiftUI.swift in Sources */,
 				A5E771022FFF100100000002 /* SettingsSwiftUI.swift in Sources */,
@@ -2431,10 +2444,11 @@
 		FB290D0519B2C406004C83CF /* Limelight.xcdatamodeld */ = {
 			isa = XCVersionGroup;
 			children = (
+				F5C110000000000000000030 /* VoidLink v1.1.xcdatamodel */,
 				18BF141D2E0D7A00009DEE4F /* VoidLink v1.0.xcdatamodel */,
 				FB290D0619B2C406004C83CF /* Limelight.xcdatamodel */,
 			);
-			currentVersion = 18BF141D2E0D7A00009DEE4F /* VoidLink v1.0.xcdatamodel */;
+			currentVersion = F5C110000000000000000030 /* VoidLink v1.1.xcdatamodel */;
 			path = Limelight.xcdatamodeld;
 			sourceTree = "<group>";
 			versionGroupType = wrapper.xcdatamodel;

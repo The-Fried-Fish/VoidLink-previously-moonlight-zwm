@@ -814,7 +814,50 @@ import UIKit
             })
     }
 
-    
+    private static let clipboardReadAuthorizationTipKey = "hasShownClipboardReadAuthorizationTip"
+    private static weak var clipboardReadAuthorizationAlert: UIAlertController?
+
+    @objc public static func hasShownClipboardReadAuthorizationTip() -> Bool {
+        UserDefaults.standard.bool(forKey: clipboardReadAuthorizationTipKey)
+    }
+
+    /// The first clipboard change shows guidance without reading its contents.
+    /// The caller consumes that change and waits for the user to copy again.
+    @objc public static func canReadSystemClipboard(in vc: UIViewController?) -> Bool {
+#if os(tvOS)
+        return false
+#else
+        if let alert = clipboardReadAuthorizationAlert,
+           alert.presentingViewController != nil || alert.isBeingPresented || alert.isBeingDismissed {
+            return false
+        }
+        guard !hasShownClipboardReadAuthorizationTip() else { return true }
+        guard let vc, vc.viewIfLoaded?.window != nil, vc.presentedViewController == nil else { return false }
+        UserDefaults.standard.set(true, forKey: clipboardReadAuthorizationTipKey)
+        AlertControllerUtil.autoCompletion = false
+        AlertControllerUtil.cancelButtonString = "Cancel"
+        AlertControllerUtil.showAlert(
+            in: vc,
+            title: "Tips".localized,
+            message: "clipboardReadAuthorizationTip".localized,
+            withCancel: true,
+            buttonTitle: "clipboardReadAuthorizationOpenSettings".localized,
+            countdown: 0,
+            completion: {
+                guard !AlertControllerUtil.actionCancelled else { return }
+                let alert = clipboardReadAuthorizationAlert
+                DispatchQueue.main.async {
+                    AlertControllerUtil.afterActionDismissal(of: alert) {
+                        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+                        UIApplication.shared.open(url, options: [:], completionHandler: nil)
+                    }
+                }
+            })
+        clipboardReadAuthorizationAlert = AlertControllerUtil.alertController
+        return false
+#endif
+    }
+
     /// Returns false when external audio requires enabling redirection first.
     @objc public static func canActivatePushToTalk(in vc: UIViewController?, redirectMic: Bool) -> Bool {
 #if !os(tvOS)

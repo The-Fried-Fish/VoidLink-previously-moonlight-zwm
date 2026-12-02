@@ -1891,6 +1891,9 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
         // [self->_streamView showOnScreenControls];
         
         [self->_controllerSupport connectionEstablished];
+#if !TARGET_OS_TV
+        [FoundationClipboardUI attachToStreamViewController:self];
+#endif
         
         if (self->_settings.statsOverlayEnabled) {
             self->_statsUpdateTimer = [NSTimer scheduledTimerWithTimeInterval:1.0f

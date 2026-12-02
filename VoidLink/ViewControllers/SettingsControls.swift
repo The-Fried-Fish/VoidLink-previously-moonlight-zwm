@@ -236,6 +236,12 @@ struct SettingsPicker<Value: Hashable>: View {
 /// SwiftUI body. tvOS keeps a read-only system ProgressView.
 @available(iOS 14.0, tvOS 14.0, *)
 struct SettingsSlider: View {
+    /// Same 2% range step for controller input in Settings Menu and Host Settings.
+    static func controllerValue(_ value: Double, in range: ClosedRange<Double>, forward: Bool) -> Double {
+        let delta = (range.upperBound - range.lowerBound) * 0.02
+        return min(range.upperBound, max(range.lowerBound, value + (forward ? delta : -delta)))
+    }
+
     @Binding var value: Double
     let range: ClosedRange<Double>
     var isEnabled: Bool

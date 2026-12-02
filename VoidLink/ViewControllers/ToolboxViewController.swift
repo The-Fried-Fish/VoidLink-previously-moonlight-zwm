@@ -73,12 +73,14 @@ private typealias ToolboxWidgetPickerDelegateConformance = WidgetPickerViewContr
     private var toolbarButtonConstraints: [NSLayoutConstraint] = []
     private var pendingTransitionSize: CGSize?
 
-    @objc public var specialEntries: NSMutableArray = ["widgetSwitchTool", "widgetLayoutTool", "bringUpSoftKeyboard", "enterPip", "toggleStatsOverlay", "disconnectAndQuitApp"]
+    @objc public var specialEntries: NSMutableArray = ["widgetSwitchTool", "widgetLayoutTool", "bringUpSoftKeyboard", "enterPip", "sendClipboardFiles", "toggleClipboardFileSync", "toggleStatsOverlay", "disconnectAndQuitApp"]
     private let specialEntryAliasDic: [String: String] = [
         "widgetSwitchTool": "=toolboxSwitchProfile",
         "widgetLayoutTool": "=toolboxWidgetLayout",
         "bringUpSoftKeyboard": "=toolboxSoftKeyboard",
         "enterPip": "=enterPiP",
+        "sendClipboardFiles": "Send Files",
+        "toggleClipboardFileSync": "Respond to Host File Copy Requests",
         "toggleStatsOverlay": "=toolboxStatsOverlay",
         "disconnectAndQuitApp": "=toolboxDisconnectQuit"
     ]
@@ -113,6 +115,10 @@ private typealias ToolboxWidgetPickerDelegateConformance = WidgetPickerViewContr
     public override func viewDidLoad() {
         super.viewDidLoad()
 
+        #if os(tvOS)
+        specialEntries.remove("sendClipboardFiles")
+        specialEntries.remove("toggleClipboardFileSync")
+        #endif
         setupViews()
         setupConstraints()
         reloadTableView()
@@ -130,6 +136,7 @@ private typealias ToolboxWidgetPickerDelegateConformance = WidgetPickerViewContr
 
     public override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        collectionView?.reloadData()
 
         if #available(iOS 13.0, *), ControllerUtil.primaryGCController != nil {
             ControllerNavigator.setUINavigationDelegate(self)
@@ -394,10 +401,14 @@ private typealias ToolboxWidgetPickerDelegateConformance = WidgetPickerViewContr
         #endif
     }
 
+    private func specialTitle(for id: String) -> String {
+        return specialEntryAliasDic[id] ?? id
+    }
+
     private func makeEntries() -> [ToolboxEntry] {
         let specialEntries = specialEntries.compactMap { value -> ToolboxEntry? in
             guard let id = value as? String else { return nil }
-            let title = specialEntryAliasDic[id] ?? id
+            let title = specialTitle(for: id)
             return .special(id: id, title: title)
         }
 
@@ -435,7 +446,7 @@ private typealias ToolboxWidgetPickerDelegateConformance = WidgetPickerViewContr
         let currentOrder = entries.map(\.orderIdentifier)
         let specialEntries = specialEntries.compactMap { value -> ToolboxEntry? in
             guard let id = value as? String else { return nil }
-            let title = specialEntryAliasDic[id] ?? id
+            let title = specialTitle(for: id)
             return .special(id: id, title: title)
         }
         let commandEntries = CommandManager.shared.getAllCommands().enumerated().map {
@@ -632,7 +643,7 @@ private typealias ToolboxWidgetPickerDelegateConformance = WidgetPickerViewContr
                 title: title.localized,
                 subtitle: specialSubtitle(for: id),
                 symbolName: specialSymbolName(for: id),
-                kind: .special,
+                kind: (id == "sendClipboardFiles" || id == "toggleClipboardFileSync") ? .reorderOnly : .special,
                 selectedForEditing: false,
                 editing: isEditingMode
             )
@@ -839,6 +850,14 @@ private typealias ToolboxWidgetPickerDelegateConformance = WidgetPickerViewContr
             return "Keyboard".localized
         case "enterPip":
             return "PiP".localized
+        case "toggleClipboardFileSync":
+#if !os(tvOS)
+            return (FoundationClipboardUI.fileSyncEnabled ? "clipboardFileCopyEnabledState" : "clipboardFileCopyDisabledState").localized
+#else
+            return "clipboardFileCopyDisabledState".localized
+#endif
+        case "sendClipboardFiles":
+            return "Files".localized
         case "toggleStatsOverlay":
             return "Stats".localized
         case "disconnectAndQuitApp":
@@ -858,6 +877,8 @@ private typealias ToolboxWidgetPickerDelegateConformance = WidgetPickerViewContr
             return "keyboard"
         case "enterPip":
             return "pip.enter"
+        case "toggleClipboardFileSync", "sendClipboardFiles":
+            return "doc.on.clipboard"
         case "toggleStatsOverlay":
             return "chart.bar"
         case "disconnectAndQuitApp":
@@ -873,6 +894,15 @@ private typealias ToolboxWidgetPickerDelegateConformance = WidgetPickerViewContr
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
             guard self.pendingSpecialEntryToken == token else { return }
+#if !os(tvOS)
+            if id == "sendClipboardFiles" || id == "toggleClipboardFileSync" {
+                self.dismiss(animated: false) {
+                    if id == "sendClipboardFiles" { FoundationClipboardUI.sendFiles() }
+                    else { FoundationClipboardUI.toggleFileSyncForSession() }
+                }
+                return
+            }
+#endif
             self.dismiss(animated: false)
 
             switch id {
@@ -1383,6 +1413,7 @@ extension ToolboxViewController: ControllerCollectionNavigationDelegate {
 private final class ToolboxCardCell: UICollectionViewCell, ControllerNavigationHighlightTargetProviding {
     enum Kind {
         case special
+        case reorderOnly // Fixed clipboard entry: movable without deletion selection.
         case command
     }
 
@@ -1453,7 +1484,7 @@ private final class ToolboxCardCell: UICollectionViewCell, ControllerNavigationH
 
     func applyTheme() {
         let darkMode = traitCollection.userInterfaceStyle == .dark
-        let special = kind == .special
+        let special = kind != .command
 
         if selectedForEditing {
             contentView.backgroundColor = UIColor.systemOrange.withAlphaComponent(darkMode ? 0.34 : 0.24)
@@ -1484,7 +1515,7 @@ private final class ToolboxCardCell: UICollectionViewCell, ControllerNavigationH
     }
 
     func controllerNavigationHighlightDidApply() {
-        guard kind == .special else { return }
+        guard kind != .command else { return }
         contentView.layer.borderWidth = 0
         contentView.layer.borderColor = nil
     }

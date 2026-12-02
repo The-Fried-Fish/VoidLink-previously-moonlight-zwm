@@ -621,6 +621,26 @@ struct WidgetPickerView: View {
             forcedComboMode: nil
         ),
         FunctionalButtonOption(
+            localizationKey: "Respond to Host File Copy Requests",
+            cmd: "HOSTFILECOPY",
+            tip: "Toggle responses to host file copy requests for this session. Sending files is unaffected.".localized,
+            allowsKeyboardCombination: false,
+            allowsGamepadCombination: false,
+            allowsSkillCombo: false,
+            allowsShortcutCombo: false,
+            forcedComboMode: nil
+        ),
+        FunctionalButtonOption(
+            localizationKey: "Send Files",
+            cmd: "SENDFILES",
+            tip: "Choose files to send, then paste in the host's File Explorer to start transferring.".localized,
+            allowsKeyboardCombination: false,
+            allowsGamepadCombination: false,
+            allowsSkillCombo: false,
+            allowsShortcutCombo: false,
+            forcedComboMode: nil
+        ),
+        FunctionalButtonOption(
             localizationKey: "=Folder",
             cmd: "FOLDER",
             tip: LocalizationHelper.localizedString(forKey: "Collect other widgets or subfolders. Button-combo available."),

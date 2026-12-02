@@ -713,6 +713,7 @@ import ObjectiveC.runtime
          && (buttonMode == .slideAndHold || buttonMode == .slideToToggle)))*/
         self.hasTrackPoint = true
         self.hasNonEditableLabel = (self.cmdString == "DISABLETOUCH"
+                                    || self.cmdString == "HOSTFILECOPY"
                                     || self.cmdString == "GAMEPADOVERLAY"
                                     || self.cmdString == "DISABLETILT"
                                     || self.cmdString == "NOSINGLETOUCH")
@@ -1358,6 +1359,8 @@ import ObjectiveC.runtime
             switch cmdString {
             case "GAMEPADOVERLAY":
                 self.nonEditableWidgetLabel =  OnScreenWidgetView.gamepadOverlayFLag ? "=GamepadOverlayOn".localized : "=GamepadOverlayOff".localized
+            case "HOSTFILECOPY":
+                self.nonEditableWidgetLabel = (FoundationClipboardUI.fileSyncEnabled ? "=DisableHostFileCopy" : "=EnableHostFileCopy").localized
             case "DISABLETOUCH":
                 if let vc = StreamFrameViewController.sharedInstance() {
                     self.nonEditableWidgetLabel = vc.touchDisabled ? "=EnableTouch".localized : "=DisableTouch".localized
@@ -3419,6 +3422,13 @@ import ObjectiveC.runtime
         case "PENCILHOVER":
             if !self.isPencilProEnabled() {break}
             self.functionalWidgetDelegate?.disablePencilHover()
+        case "HOSTFILECOPY":
+            FoundationClipboardUI.toggleFileSyncForSession()
+        case "SENDFILES":
+            temporaryDisableFolderButtonAnimation()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                FoundationClipboardUI.sendFiles()
+            }
         case "DISABLETOUCH":
             if let streamFrameVC = StreamFrameViewController.sharedInstance() {
                 streamFrameVC.touchDisabled = !streamFrameVC.touchDisabled

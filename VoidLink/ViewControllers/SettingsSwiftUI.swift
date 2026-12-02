@@ -4316,7 +4316,7 @@ final class SettingsSession: NSObject, ObservableObject {
     private func stepBitrate(forward: Bool) {
         let upperBound = Double(settingsBitrateTable.count - 1)
         setBitrateSliderPosition(
-            stepped(itemRegistry.bitrateSliderPosition.value, in: 0...upperBound, forward: forward, ratio: 0.02)
+            SettingsSlider.controllerValue(itemRegistry.bitrateSliderPosition.value, in: 0...upperBound, forward: forward)
         )
     }
 
@@ -6317,7 +6317,7 @@ final class SettingsSession: NSObject, ObservableObject {
             if let onNavigate = item.onNavigate {
                 onNavigate(self, forward)
             } else {
-                setValue(self, stepped(value(self), in: range, forward: forward, ratio: 0.02))
+                setValue(self, SettingsSlider.controllerValue(value(self), in: range, forward: forward))
             }
             markGameProfileItemChanged(item)
             item.onValueChanged?(self)
@@ -6384,10 +6384,6 @@ final class SettingsSession: NSObject, ObservableObject {
         let currentIndex = enabled.firstIndex { $0.value == current } ?? 0
         let next = (currentIndex + (forward ? 1 : -1) + enabled.count) % enabled.count
         apply(enabled[next].value)
-    }
-
-    private func stepped(_ value: Double, in range: ClosedRange<Double>, forward: Bool, ratio: Double) -> Double {
-        min(range.upperBound, max(range.lowerBound, value + (forward ? 1 : -1) * (range.upperBound - range.lowerBound) * ratio))
     }
 
     func performReadTip() {
