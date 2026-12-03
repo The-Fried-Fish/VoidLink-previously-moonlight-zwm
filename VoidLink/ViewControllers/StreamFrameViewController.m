@@ -862,7 +862,9 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
                                                  name:@"SettingsOverlayButtonPressedNotification"
                                                object:nil];
 
-    if(ControllerUtil.primaryGCController && _settings.framePacingMode.intValue != FramePacingModeInterpolation){
+    if(ControllerUtil.primaryGCController
+       && _settings.framePacingMode.intValue != FramePacingModeInterpolation
+       && _settings.enableControllerNavigation){
         NSString* radialMenuButton = [ControllerUtil stringFor:_settings.streamingRadialMenuButton.intValue];
         [self updateTransientHUDText:[LocalizationHelper localizedStringForKey:@"Long press [%@] to activate controller menu", radialMenuButton]];
         __weak StreamFrameViewController *weakSelf = self;
