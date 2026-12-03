@@ -641,7 +641,7 @@ class HostCardView: UIView {
                 if let transport = EasyTierNetworkManager.shared.directTransport(forAddress: host.activeAddress) {
                     text = "P2P \(transport)"
                 } else { text = "P2P" }
-            case .relayed?: text = LocalizationHelper.localizedString(forKey: "Relayed · Connecting directly...")
+            case .relayed?: text = LocalizationHelper.localizedString(forKey: "hostRelayedStatus")
             default: break
             }
         }
