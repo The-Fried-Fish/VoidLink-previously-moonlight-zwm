@@ -8,6 +8,9 @@
         <relationship name="host" maxCount="1" deletionRule="Nullify" destinationEntity="Host" inverseName="appList" inverseEntity="Host" syncable="YES"/>
     </entity>
     <entity name="Host" representedClassName="Host" syncable="YES" codeGenerationType="class">
+        <attribute name="clipboardTextImagesEnabled" optional="YES" attributeType="Boolean" defaultValueString="YES" usesScalarValueType="NO" syncable="YES"/>
+        <attribute name="clipboardHostFileCopyEnabled" optional="YES" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="NO" syncable="YES"/>
+        <attribute name="clipboardTransferLimitMBps" optional="YES" attributeType="Double" defaultValueString="10" usesScalarValueType="NO" syncable="YES"/>
         <attribute name="isFs" optional="YES" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="NO" syncable="YES"/>
         <attribute name="customResolutions" optional="YES" attributeType="Binary" syncable="YES"/>
         <attribute name="selectedResolutionIndex" optional="YES" attributeType="Integer 64" defaultValueString="-1" usesScalarValueType="NO" syncable="YES"/>
@@ -20,6 +23,7 @@
         <attribute name="controllerNavigationHighlightedAppID" optional="YES" attributeType="String" syncable="YES"/>
         <attribute name="externalAddress" optional="YES" attributeType="String" syncable="YES"/>
         <attribute name="ipv6Address" optional="YES" attributeType="String" syncable="YES"/>
+        <attribute name="virtualIP" optional="YES" attributeType="String" syncable="YES"/>
         <attribute name="localAddress" optional="YES" attributeType="String" syncable="YES"/>
         <attribute name="mac" optional="YES" attributeType="String" syncable="YES"/>
         <attribute name="name" attributeType="String" syncable="YES"/>

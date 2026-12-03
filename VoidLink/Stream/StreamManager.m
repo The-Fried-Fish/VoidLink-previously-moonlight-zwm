@@ -35,11 +35,23 @@
     id<ConnectionCallbacks> _callbacks;
     Connection* _connection;
     VideoDecoderRenderer* _videoRenderer;
+#if !TARGET_OS_TV
+    NSUUID *_etRecoveryActivity;
+#endif
 }
 
 - (id) initWithConfig:(StreamConfiguration*)config renderView:(UIView*)view connectionCallbacks:(id<ConnectionCallbacks>)callbacks {
     self = [super init];
+#if !TARGET_OS_TV
+    _etRecoveryActivity = [[EasyTierNetworkManager shared] beginCriticalActivity:@"stream_launch"];
+#endif
     _config = config;
+#if !TARGET_OS_TV
+/* Diagnostics disabled:     _config.diagnosticSessionID = [VLEasyTierStabilityLog beginSession:[NSString stringWithFormat:
+        @"host_uuid=%@ route=%@ endpoint=%@ width=%d height=%d fps=%d bitrate_kbps=%d hdr=%@",
+        config.hostUUID, config.easyTierEndpoint.length ? @"easytier" : config.usesUSBStreamTunnel ? @"usb" : @"physical",
+        config.host, config.width, config.height, config.frameRate, config.bitRate, config.enableHdr ? @"true" : @"false"]] */;
+#endif
     _renderView = view;
     _callbacks = callbacks;
     _config.riKey = [Utils randomBytes:16];
@@ -51,6 +63,7 @@
     if (![self startSession]) {
 #if !TARGET_OS_TV
         [_config.directUSBVideoChannel close];
+        /* Diagnostics disabled: [VLEasyTierStabilityLog endSession:_config.diagnosticSessionID reason:@"launch_failed"] */;
 #endif
     }
 }
@@ -61,7 +74,7 @@
 
     HttpManager *hMan = [[HttpManager alloc] initWithAddress:_config.host httpsPort:_config.httpsPort serverCert:_config.serverCert];
     ServerInfoResponse *serverInfoResp = [[ServerInfoResponse alloc] init];
-    if (_config.usesUSBStreamTunnel) {
+    if (_config.usesUSBStreamTunnel || _config.easyTierEndpoint.length) {
         hMan.requiresPinnedServer = YES;
         [hMan executeRequestSynchronously:[HttpRequest requestForResponse:serverInfoResp withUrlRequest:[hMan newServerInfoRequest:false]]];
     } else {
@@ -85,6 +98,10 @@
     if (![pairStatus isEqualToString:@"1"]) {
         // Not paired
         [_callbacks launchFailed:@"Device not paired to PC"];
+        return NO;
+    }
+    if (_config.easyTierEndpoint.length && ![[serverInfoResp getStringTag:@"uniqueid"] isEqualToString:_config.hostUUID]) {
+        [_callbacks launchFailed:@"The ET host identity changed."];
         return NO;
     }
     if (_config.usesUSBStreamTunnel) {
@@ -138,6 +155,15 @@
         components.host = @"127.0.0.1";
         sessionUrl = components.URL.absoluteString;
     }
+#if !TARGET_OS_TV
+    if (_config.easyTierEndpoint.length) {
+        sessionUrl = [[EasyTierNetworkManager shared] prepareRTSPForAddress:_config.easyTierEndpoint sessionURL:sessionUrl];
+        if (!sessionUrl) {
+            [_callbacks launchFailed:@"Could not map the ET RTSP channel."];
+            return NO;
+        }
+    }
+#endif
     _config.rtspSessionUrl = sessionUrl;
     
     // Initializing the renderer must be done on the main thread
@@ -169,9 +195,15 @@
 #if !TARGET_OS_TV
         else {
             [_config.directUSBVideoChannel close];
+            /* Diagnostics disabled: [VLEasyTierStabilityLog endSession:_config.diagnosticSessionID reason:@"stopped_before_connection"] */;
         }
+        /* Diagnostics disabled: [VLEasyTierStabilityLog recordEvent:@"STOP_REQUEST" details:@"auto_resume=false"] */;
 #endif
         _callbacks = nil;
+#if !TARGET_OS_TV
+        [[EasyTierNetworkManager shared] endCriticalActivity:_etRecoveryActivity];
+        _etRecoveryActivity = nil;
+#endif
     }
 }
 
@@ -355,6 +387,13 @@
                      stats.decodeMetrics.min, stats.decodeMetrics.max, stats.decodeMetrics.avg, PublicUtils.onScreenRuntimeStats];
         }
     }
+}
+
+- (void)dealloc {
+#if !TARGET_OS_TV
+    [[EasyTierNetworkManager shared] endCriticalActivity:_etRecoveryActivity];
+    if (!_connection) /* Diagnostics disabled: [VLEasyTierStabilityLog endSession:_config.diagnosticSessionID reason:@"stream_owner_released"] */;
+#endif
 }
 
 @end

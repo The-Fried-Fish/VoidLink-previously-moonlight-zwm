@@ -20,6 +20,7 @@
     TemporaryHost* _host;
     NSString* _uniqueId;
     void (^_onHostChanged)(TemporaryHost*);
+    VLDiscoveryProbeRace *_activeRace;
 }
 
 static const float POLL_RATE = 2.0f; // Poll every 2 seconds
@@ -48,6 +49,13 @@ static const NSUInteger DISCOVERY_BATCH_SIZE = 3;
     }
 }
 
+- (void)cancel {
+    [super cancel];
+    VLDiscoveryProbeRace *race;
+    @synchronized (self) { race = _activeRace; }
+    [race cancel];
+}
+
 - (NSArray<NSString *> *)getHostAddressList {
     NSMutableArray<NSString *> *addresses = [NSMutableArray array];
     NSMutableSet<NSString *> *seenEndpoints = [NSMutableSet set];
@@ -58,6 +66,9 @@ static const NSUInteger DISCOVERY_BATCH_SIZE = 3;
                                        _host.address ?: @"", _host.externalAddress ?: @"",
                                        _host.ipv6Address ?: @""];
     for (NSString *address in [preferred arrayByAddingObjectsFromArray:history.allObjects]) {
+#if !TARGET_OS_TV
+        if ([[EasyTierNetworkManager shared] isEasyTierAddress:address]) continue;
+#endif
         if (address.length == 0) {
             continue;
         }
@@ -77,11 +88,31 @@ static const NSUInteger DISCOVERY_BATCH_SIZE = 3;
 
 - (ServerInfoResponse *)firstResponseInBatch:(NSArray<NSString *> *)addresses
                                        cert:(NSData *)cert
-                                    address:(NSString **)workingAddress {
+                                    address:(NSString **)workingAddress
+                                       race:(VLDiscoveryProbeRace *)race
+                                   physical:(BOOL)physical {
     NSMutableArray<HttpManager *> *managers = [NSMutableArray arrayWithCapacity:addresses.count];
     for (NSString *address in addresses) {
         [managers addObject:[[HttpManager alloc] initWithAddress:address httpsPort:0 serverCert:cert]];
     }
+
+    dispatch_block_t cancelRequests = ^{
+        for (HttpManager *manager in managers) [manager cancelRequests];
+    };
+    NSUUID *roundToken = [race addCancellation:cancelRequests physical:physical];
+    if (!roundToken || self.cancelled) {
+        cancelRequests();
+        if (roundToken) [race removeCancellation:roundToken];
+        return nil;
+    }
+#if !TARGET_OS_TV
+    VLDiscoveryProbeGate *gate = [[EasyTierNetworkManager shared] discoveryProbeGate];
+    NSUUID *gateToken = physical ? nil : [gate beginProbeForHostUUID:_host.uuid cancellation:cancelRequests];
+    if (!physical && !gateToken) {
+        [race removeCancellation:roundToken];
+        return nil;
+    }
+#endif
 
     NSObject *lock = [[NSObject alloc] init];
     dispatch_semaphore_t batchFinished = dispatch_semaphore_create(0);
@@ -93,10 +124,10 @@ static const NSUInteger DISCOVERY_BATCH_SIZE = 3;
     [managers enumerateObjectsUsingBlock:^(HttpManager *manager, NSUInteger index, BOOL *stop) {
         dispatch_async(queue, ^{
             ServerInfoResponse *response = nil;
-            if (!self.cancelled) {
+            if (!self.cancelled && [race canProbePhysical:physical]) {
                 response = [self requestInfoWithManager:manager];
             }
-            BOOL valid = response && [self checkResponse:response];
+            BOOL valid = !self.cancelled && [race canProbePhysical:physical] && response && [self checkResponse:response];
             @synchronized (lock) {
                 pending--;
                 if (!firstResponse && valid) {
@@ -115,69 +146,161 @@ static const NSUInteger DISCOVERY_BATCH_SIZE = 3;
     for (HttpManager *manager in managers) {
         [manager cancelRequests];
     }
-    *workingAddress = firstAddress;
-    return firstResponse;
+    [race removeCancellation:roundToken];
+    ServerInfoResponse *result;
+    NSString *resultAddress;
+    @synchronized (lock) {
+        result = firstResponse;
+        resultAddress = firstAddress;
+    }
+#if !TARGET_OS_TV
+    if (gateToken && ![gate finishProbe:gateToken]) return nil;
+#endif
+    *workingAddress = resultAddress;
+    return result;
 }
 
-- (void) discoverHost {
-    NSArray<NSString *> *addresses = [self getHostAddressList];
-    NSData *cert = _host.serverCert;
-    NSString *workingAddress = nil;
-    ServerInfoResponse *workingResponse = nil;
-
-    Log(LOG_D, @"%@ has %lu unique addresses", _host.name, (unsigned long)addresses.count);
-
-    // Give known hosts a second full pass before declaring them offline.
-    int attempts = _host.state == StateUnknown ? 1 : 2;
-    for (int attempt = 0; attempt < attempts && !workingResponse; attempt++) {
+// Each lane retains the existing batching, retry count and HttpManager timeouts.
+// An early ET result does not restart or cancel the physical lane's deadline.
+- (void)probeAddresses:(NSArray<NSString *> *)addresses physical:(BOOL)physical
+             attempts:(int)attempts race:(VLDiscoveryProbeRace *)race {
+    for (int attempt = 0; attempt < attempts && !self.cancelled; attempt++) {
         for (NSUInteger index = 0; index < addresses.count; index += DISCOVERY_BATCH_SIZE) {
-            if (self.cancelled) {
-                return;
-            }
+            if (self.cancelled || ![race canProbePhysical:physical]) return;
+#if !TARGET_OS_TV
+            if (!physical && ![[[EasyTierNetworkManager shared] discoveryProbeGate] shouldProbeHostUUID:_host.uuid]) return;
+#endif
             NSRange range = NSMakeRange(index, MIN(DISCOVERY_BATCH_SIZE, addresses.count - index));
-            NSArray<NSString *> *batch = [addresses subarrayWithRange:range];
-            workingResponse = [self firstResponseInBatch:batch cert:cert address:&workingAddress];
-            if (self.cancelled) {
+            NSString *address = nil;
+            ServerInfoResponse *response = [self firstResponseInBatch:[addresses subarrayWithRange:range]
+                cert:_host.serverCert address:&address race:race physical:physical];
+            if (response && !self.cancelled) {
+                [race submitResponse:response address:address physical:physical];
                 return;
-            }
-            if (workingResponse) {
-                break;
             }
         }
     }
-    if (self.cancelled) {
-        return;
-    }
+}
 
-    BOOL receivedResponse = workingResponse != nil;
-    BOOL cardContentsChanged = NO;
-    if (receivedResponse) {
-        NSString *previousName = _host.name;
-        NSString *previousMac = _host.mac;
-        PairState previousPairState = _host.pairState;
-        BOOL previousIsFs = _host.isFs;
-        _host.activeAddress = workingAddress;
-        [_host rememberAddress:workingAddress];
-        [workingResponse populateHost:_host];
-        cardContentsChanged = previousPairState != _host.pairState || previousIsFs != _host.isFs ||
-            (previousName != _host.name && ![previousName isEqualToString:_host.name]) ||
-            (previousMac != _host.mac && ![previousMac isEqualToString:_host.mac]);
+- (BOOL)runProbeWithPhysical:(NSArray<NSString *> *)physicalAddresses
+                    overlay:(NSArray<NSString *> *)overlayAddresses attempts:(int)attempts {
+    VLDiscoveryProbeRace *race = [VLDiscoveryProbeRace new];
+    @synchronized (self) { _activeRace = race; }
+    if (self.cancelled) [race cancel];
+    dispatch_group_t lanes = dispatch_group_create();
+    dispatch_queue_t queue = dispatch_get_global_queue(QOS_CLASS_UTILITY, 0);
+    dispatch_group_async(lanes, queue, ^{
+        @autoreleasepool {
+            [self probeAddresses:physicalAddresses physical:YES attempts:attempts race:race];
+            [race finishPhysical:YES];
+        }
+    });
+    dispatch_group_async(lanes, queue, ^{
+        @autoreleasepool {
+            [self probeAddresses:overlayAddresses physical:NO attempts:attempts race:race];
+            [race finishPhysical:NO];
+        }
+    });
+    BOOL received = NO;
+    VLDiscoveryProbeResult *result;
+    while (!self.cancelled && (result = [race nextResult])) {
+#if !TARGET_OS_TV
+        // Another mDNS/host worker may already have confirmed a physical route.
+        if (!result.physical && [[[EasyTierNetworkManager shared] discoveryProbeGate] isPhysicalOnlineForHostUUID:_host.uuid]) continue;
+#endif
+        [self applyResponse:result.response address:result.address physical:result.physical];
+        received = YES;
+        if (result.physical) break;
+    }
+    [race cancel];
+    dispatch_group_wait(lanes, DISPATCH_TIME_FOREVER);
+    @synchronized (self) { if (_activeRace == race) _activeRace = nil; }
+    return received;
+}
 
-        DataManager *dataManager = [[DataManager alloc] init];
-        [dataManager updateHost:_host];
+- (void)discoverHost {
+    NSArray<NSString *> *physicalAddresses = [self getHostAddressList];
+    NSArray<NSString *> *overlayAddresses = @[];
+    int attempts = _host.state == StateUnknown ? 1 : 2;
+#if !TARGET_OS_TV
+    EasyTierNetworkManager *et = [EasyTierNetworkManager shared];
+    if ([et.discoveryProbeGate isPhysicalOnlineForHostUUID:_host.uuid]) {
+        if ([self runProbeWithPhysical:physicalAddresses overlay:@[] attempts:attempts] || self.cancelled) return;
+        // A complete physical-only check failed. Reopen both lanes immediately.
+        [et setPhysicalOnline:NO forHostUUID:_host.uuid];
     }
+    overlayAddresses = [et addressesForHostUUID:_host.uuid];
+#endif
+    BOOL received = [self runProbeWithPhysical:physicalAddresses overlay:overlayAddresses attempts:attempts];
+    if (self.cancelled || received) return;
+#if !TARGET_OS_TV
+    if ([et.discoveryProbeGate isPhysicalOnlineForHostUUID:_host.uuid]) return;
+#endif
+    if (_host.state != StateOffline) {
+        _host.state = StateOffline;
+        if (_onHostChanged) _onHostChanged(_host);
+    }
+}
 
-    State state = receivedResponse ? StateOnline : StateOffline;
-    if (_host.state != state) {
-        _host.state = state;
-        cardContentsChanged = YES;
+- (void)applyResponse:(ServerInfoResponse *)workingResponse address:(NSString *)workingAddress physical:(BOOL)physical {
+    if (self.cancelled) return;
+#if !TARGET_OS_TV
+    if (physical && !_host.usesUSBStreamTunnel) {
+        [[EasyTierNetworkManager shared] setPhysicalOnline:YES forHostUUID:[[workingResponse getStringTag:TAG_UNIQUE_ID] trim]];
     }
-    if (cardContentsChanged && _onHostChanged) {
-        _onHostChanged(_host);
-    }
-    if (receivedResponse) {
-        Log(LOG_D, @"Received response from: %@\n{\n\t address:%@ \n\t localAddress:%@ \n\t externalAddress:%@ \n\t ipv6Address:%@ \n\t uuid:%@ \n\t mac:%@ \n\t pairState:%d \n\t online:%d \n\t activeAddress:%@ \n}", _host.name, _host.address, _host.localAddress, _host.externalAddress, _host.ipv6Address, _host.uuid, _host.mac, _host.pairState, _host.state, _host.activeAddress);
-    }
+#endif
+    @synchronized (_host) {
+#if !TARGET_OS_TV
+    if (!physical && ![[[EasyTierNetworkManager shared] discoveryProbeGate] shouldProbeHostUUID:_host.uuid]) return;
+#endif
+        BOOL receivedResponse = workingResponse != nil;
+        BOOL cardContentsChanged = NO;
+        if (receivedResponse) {
+            NSString *previousAddress = _host.activeAddress;
+            NSString *previousName = _host.name;
+            NSString *previousMac = _host.mac;
+            PairState previousPairState = _host.pairState;
+            BOOL previousIsFs = _host.isFs;
+#if !TARGET_OS_TV
+            if (![previousAddress isEqualToString:workingAddress]) {
+                Log(LOG_I, @"[ETDiscovery] event=ROUTE uuid=%@ name=%@ transport=%@ address=%@",
+                    _host.uuid, _host.name, [[EasyTierNetworkManager shared] isEasyTierAddress:workingAddress] ? @"easytier" : @"physical", workingAddress);
+            }
+#endif
+            _host.activeAddress = workingAddress;
+            [_host rememberAddress:workingAddress];
+            [workingResponse populateHost:_host];
+#if !TARGET_OS_TV
+            if (!physical) {
+                NSString *virtualIP = [[EasyTierNetworkManager shared] virtualIPForAddress:workingAddress];
+                if (virtualIP.length > 0) _host.virtualIP = virtualIP;
+            }
+#endif
+#if !TARGET_OS_TV
+            if ([[EasyTierNetworkManager shared] isEasyTierAddress:workingAddress] && _host.serverCert.length == 0) {
+                _host.pairState = PairStateUnpaired;
+            }
+#endif
+            cardContentsChanged = ![previousAddress isEqualToString:workingAddress] || previousPairState != _host.pairState || previousIsFs != _host.isFs ||
+                (previousName != _host.name && ![previousName isEqualToString:_host.name]) ||
+                (previousMac != _host.mac && ![previousMac isEqualToString:_host.mac]);
+
+            DataManager *dataManager = [[DataManager alloc] init];
+            [dataManager updateHost:_host];
+        }
+
+        State state = receivedResponse ? StateOnline : StateOffline;
+        if (_host.state != state) {
+            _host.state = state;
+            cardContentsChanged = YES;
+        }
+        if (cardContentsChanged && _onHostChanged) {
+            _onHostChanged(_host);
+        }
+        if (receivedResponse) {
+            Log(LOG_D, @"Received response from: %@\n{\n\t address:%@ \n\t localAddress:%@ \n\t externalAddress:%@ \n\t ipv6Address:%@ \n\t uuid:%@ \n\t mac:%@ \n\t pairState:%d \n\t online:%d \n\t activeAddress:%@ \n}", _host.name, _host.address, _host.localAddress, _host.externalAddress, _host.ipv6Address, _host.uuid, _host.mac, _host.pairState, _host.state, _host.activeAddress);
+        }
+    } // synchronized host publication
 }
 
 - (ServerInfoResponse *)requestInfoWithManager:(HttpManager *)manager {
@@ -191,7 +314,8 @@ static const NSUInteger DISCOVERY_BATCH_SIZE = 3;
 - (BOOL) checkResponse:(ServerInfoResponse*)response {
     if ([response isStatusOk]) {
         // If the response is from a different host then do not update this host
-        if ((_host.uuid == nil || [[response getStringTag:TAG_UNIQUE_ID] isEqualToString:_host.uuid])) {
+        NSString *uuid = [[response getStringTag:TAG_UNIQUE_ID] trim];
+        if (uuid.length && (!_host.uuid.length || [uuid caseInsensitiveCompare:_host.uuid] == NSOrderedSame)) {
             return YES;
         } else {
             Log(LOG_I, @"Received response from incorrect host: %@ expected: %@", [response getStringTag:TAG_UNIQUE_ID], _host.uuid);

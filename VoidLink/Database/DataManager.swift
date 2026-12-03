@@ -217,6 +217,7 @@ final class DataManager: NSObject {
                     for record in matches {
                         record.serverCert = host.serverCert
                         record.pairState = NSNumber(value: host.pairState.rawValue)
+                        if let virtualIP = host.virtualIP, !virtualIP.isEmpty { record.virtualIP = virtualIP }
                     }
                     saveData()
                     return
@@ -450,13 +451,24 @@ final class DataManager: NSObject {
         // Recognize historical 1.0 schemas without introducing a new model version.
         let identityAttributes: Set<String> = ["isFs"]
         let resolutionAttributes = identityAttributes.union(["customResolutions", "selectedResolutionIndex"])
+        let clipboardAttributes: Set<String> = [
+            "clipboardTextImagesEnabled", "clipboardHostFileCopyEnabled", "clipboardTransferLimitMBps"
+        ]
         let historicalAttributes: [Set<String>] = [
+            [],
             identityAttributes,
             resolutionAttributes,
             resolutionAttributes.union(["displayStrategy"]),
             resolutionAttributes.union(["displayStrategy", "targetDisplay", "physicalDisplayID", "physicalDisplayName"])
         ]
-        let source = historicalAttributes.lazy.compactMap { removed -> NSManagedObjectModel? in
+        // Recognize stores created before optional Host metadata additions too.
+        // Model names stay at 1.0; these source schemas exist only in memory.
+        let virtualIPAttribute: Set<String> = ["virtualIP"]
+        let removedAttributes = historicalAttributes.flatMap { attributes in
+            [attributes, attributes.union(clipboardAttributes), attributes.union(virtualIPAttribute),
+             attributes.union(clipboardAttributes).union(virtualIPAttribute)]
+        }
+        let source = removedAttributes.lazy.compactMap { removed -> NSManagedObjectModel? in
             let candidate = model.copy() as! NSManagedObjectModel
             guard let host = candidate.entitiesByName["Host"] else { return nil }
             host.properties.removeAll { removed.contains($0.name) }

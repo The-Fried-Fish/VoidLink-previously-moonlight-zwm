@@ -1,0 +1,86 @@
+{
+  "abi_version": 1,
+  "release_profile": {
+    "opt-level": "z",
+    "lto": "fat",
+    "codegen-units": 1,
+    "debug": 0,
+    "strip": "debuginfo"
+  },
+  "archive_strip_flags": [
+    "-S",
+    "-x"
+  ],
+  "archive_compaction": "ld -r, normalize zstd marker, C ABI export list, strip -S -x, libtool -static",
+  "public_exports": [
+    "vl_et_abi_version",
+    "vl_et_start",
+    "vl_et_status",
+    "vl_et_stop",
+    "vl_et_free_string",
+    "vl_et_import_config",
+    "vl_et_set_forwards"
+  ],
+  "source_tree_sha256": "03ff5d9d64ebddc09798e386ddc8554fdc2345e69e2cdcc1e316ec1a98fa3b6e",
+  "easytier_version": "2.6.4",
+  "easytier_commit": "8428a89d2dabc94c97d370ec607c6ca142473626",
+  "easytier_patched_version": "2.6.4-voidlink-no-tun-qos",
+  "easytier_local_commit": "8af252570708b9c5775588693b3f9567e82e4f32",
+  "native_diagnostics_enabled": false,
+  "apple_instance_thread_qos": {
+    "class": "userInitiated",
+    "relative_priority": 0
+  },
+  "patched_files_sha256": {
+    "VOIDLINK-PATCHES.txt": "1b90c045277df27b9b50864d1762ec49b25a3e2a79ee6e1eac431ca3b3e11773",
+    "easytier/src/common/constants.rs": "0543a914ac67454dfb6ef9be5328f9e0340bbc4907686263ca4a37045fa14952",
+    "easytier/src/gateway/socks5.rs": "1ab32cacf218988ca231dedbd760fb0f04971385971fdcfe5ec99102ca04b52f",
+    "easytier/src/instance/instance.rs": "b1a211d14cc4791ff9707d29c58dcbab9e872d415cad8fb3700aea366c314562",
+    "easytier/src/launcher.rs": "907c6fdbe0eaa48aa3a55a5b9ec8b391017233650f29f50e90286e9f63b631bf",
+    "easytier/src/tunnel/udp.rs": "13791f21877e58fd65d2af63cf8b00e6307c2e6c5df6afab09eef5a16a446183",
+    "easytier/tests/no_tun_receive_queue.rs": "4bd3361cdae7ea7394ee0d65bc3b610fa9c38c18590b4b8ea8514b8aba347680"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "targets": [
+    "aarch64-apple-ios",
+    "aarch64-apple-ios-sim"
+  ],
+  "features": [
+    "wireguard",
+    "websocket",
+    "smoltcp",
+    "socks5",
+    "kcp",
+    "quic",
+    "faketcp",
+    "magic-dns",
+    "zstd",
+    "aes-gcm"
+  ],
+  "minimum_ios": "14.0",
+  "libc_version": "0.2.189",
+  "upstream_patches": [
+    "mobile TUN code is gated on the tun feature",
+    "stable vendored version string",
+    "media-sized UDP forwarding queues",
+    "instance-owned no-TUN NIC queue consumer",
+    "added diagnostic log calls and packet samples commented out",
+    "complete upstream TOML passthrough and preservation of imported forward rules",
+    "upstream default features except tun plus aes-gcm"
+  ],
+  "cargo_lock_sha256": "99c652648f0472aad8f95a21c6e55f13e6011f85e45acb889a73863c0af8d06c",
+  "default_features": false,
+  "library_bytes": {
+    "VoidLinkEasyTier.xcframework/ios-arm64/libvoidlink_easytier.a": 44583384,
+    "VoidLinkEasyTier.xcframework/ios-arm64-simulator/libvoidlink_easytier.a": 44538960
+  },
+  "sha256": {
+    "VoidLinkEasyTier.xcframework/Info.plist": "ec256aa7cd8b93ef594b00938bcfc03f1122a93a8ec385745a74e191213c0b29",
+    "VoidLinkEasyTier.xcframework/ios-arm64/Headers/VoidLinkEasyTier.h": "f9c5233612fc65f6c57a40f21e154f431f574fdec80ea6004a1be092705d8d97",
+    "VoidLinkEasyTier.xcframework/ios-arm64/Headers/module.modulemap": "338359644177ecdd6fbd34bb08d89c31ce789f98988d52e5b2b3b3694a027d4b",
+    "VoidLinkEasyTier.xcframework/ios-arm64/libvoidlink_easytier.a": "b6609f7e2bc3db2a41feb7e570eb90c27f22488f8b8dedd33bbc7afba106443a",
+    "VoidLinkEasyTier.xcframework/ios-arm64-simulator/Headers/VoidLinkEasyTier.h": "f9c5233612fc65f6c57a40f21e154f431f574fdec80ea6004a1be092705d8d97",
+    "VoidLinkEasyTier.xcframework/ios-arm64-simulator/Headers/module.modulemap": "338359644177ecdd6fbd34bb08d89c31ce789f98988d52e5b2b3b3694a027d4b",
+    "VoidLinkEasyTier.xcframework/ios-arm64-simulator/libvoidlink_easytier.a": "5f7d762035da0c312f6960fa794cbfe375e7b23bc564417fffdb2a9df1e47df5"
+  }
+}

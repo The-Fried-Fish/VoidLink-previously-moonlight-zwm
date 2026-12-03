@@ -1,0 +1,4 @@
+module VoidLinkEasyTier {
+    header "VoidLinkEasyTier.h"
+    export *
+}

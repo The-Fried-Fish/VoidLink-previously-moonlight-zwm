@@ -8,6 +8,7 @@
 
 #import "ServerInfoResponse.h"
 #import <libxml2/libxml/xmlreader.h>
+#import "VoidLink-Swift.h"
 
 @implementation ServerInfoResponse
 @synthesize data, statusCode, statusMessage;
@@ -38,6 +39,11 @@
         host.httpsPort = 47984;
     }
     
+#if !TARGET_OS_TV
+    unsigned short mappedPort = [[EasyTierNetworkManager shared] httpsPortForAddress:host.activeAddress];
+    if (mappedPort) host.httpsPort = mappedPort;
+#endif
+
     // We might get an IPv4 loopback address if we're using GS IPv6 Forwarder
     NSString *lanAddr = [[self getStringTag:TAG_LOCAL_IP] trim];
     if (![lanAddr hasPrefix:@"127."]) {

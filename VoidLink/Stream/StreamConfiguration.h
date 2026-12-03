@@ -18,7 +18,9 @@
 @property NSInteger displayStrategy;
 @property (copy) NSString *physicalDisplayID;
 @property (copy) NSString *hostUUID;
+@property (copy) NSString *diagnosticSessionID;
 @property BOOL usesUSBStreamTunnel;
+@property (copy) NSString *easyTierEndpoint;
 @property (copy) NSString *usbTunnelSessionID;
 @property (strong) USBStreamVideoChannel *directUSBVideoChannel;
 @property unsigned short httpsPort;

@@ -1336,6 +1336,16 @@ private struct FoundationHostDisplay: Identifiable {
     func openWebConsole() {
         guard host.state == .online,
               let address = host.activeAddress, !address.isEmpty else { return }
+#if !os(tvOS)
+        if EasyTierNetworkManager.shared.isEasyTierAddress(address) {
+            DispatchQueue.global(qos: .userInitiated).async {
+                let port = EasyTierNetworkManager.shared.mapPort(forAddress: address, remotePort: 47990, tcp: true)
+                guard port != 0 else { return }
+                DispatchQueue.main.async { PublicUtils.openUrl("https://127.0.0.1:\(port)") }
+            }
+            return
+        }
+#endif
         // activeAddress contains the GameStream HTTP port; Sunshine's web port is +1.
         let authority = address.filter { $0 == ":" }.count > 1 && !address.hasPrefix("[")
             ? "[\(address)]" : address
