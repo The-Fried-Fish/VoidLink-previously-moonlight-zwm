@@ -9,6 +9,8 @@
 #import "Utils.h"
 #import "Host+CoreDataClass.h"
 
+@class HostCustomResolution;
+
 @interface TemporaryHost : NSObject
 
 @property (atomic) State state;
@@ -17,6 +19,7 @@
 @property (atomic, nullable, retain) NSString * currentGame;
 @property (atomic) unsigned short httpsPort;
 @property (atomic) BOOL isNvidiaServerSoftware;
+@property (atomic) BOOL isFs;
 @property (atomic) BOOL usesUSBStreamTunnel;
 @property (atomic, copy) NSString *usbTunnelSessionID;
 
@@ -31,11 +34,17 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@property (atomic, copy) NSArray<HostCustomResolution *> *customResolutions;
+@property (atomic) NSInteger selectedResolutionIndex;
+
 @property (atomic, retain) NSString *name;
 @property (atomic, retain) NSString *uuid;
 @property (atomic, retain) NSSet *appList;
 - (void)rememberAddress:(nullable NSString *)address;
 - (NSSet<NSString *> *)addressPoolSnapshot;
+- (NSSet<NSString *> *)addressPoolDisplaySnapshot;
+- (BOOL)isActiveAddress:(NSString *)address NS_SWIFT_NAME(isActiveAddress(_:));
+- (void)updateAddressPoolAdding:(NSSet<NSString *> *)added removing:(NSSet<NSString *> *)removed NS_SWIFT_NAME(updateAddressPool(adding:removing:));
 
 - (id) initFromHost:(Host*)host;
 

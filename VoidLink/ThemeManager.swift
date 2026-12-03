@@ -371,6 +371,10 @@ class ThemeManager: NSObject {
         ) // #0A84FF
     }
     
+    @objc static var appGreenColor: UIColor {
+        UIColor(red: 52 / 255, green: 199 / 255, blue: 89 / 255, alpha: 1)
+    }
+
     @objc static var appSecondaryColor: UIColor {
         
         let originalColor = appPrimaryColor
@@ -405,6 +409,12 @@ class ThemeManager: NSObject {
         return appPrimaryColor.withAlphaComponent(0.24)
     }
     
+    /// Host Settings controller-navigation fill; tune independently of other menus and icons.
+    static var hostSettingsNavigationHighlightColor: UIColor {
+        guard userInterfaceStyle() == .dark else { return appPrimaryColorWithAlpha }
+        return appPrimaryColor.withAlphaComponent(PublicUtils.isTVOS ? 0.125 : 0.1625)
+    }
+
     @objc static var textTintColorWithAlpha: UIColor {
         return appPrimaryColor.withAlphaComponent(0.24)
     }

@@ -45,6 +45,7 @@ extern int ff_isom_write_av1c(AVIOContext *pb, const uint8_t *buf, int size,
                               int write_seq_header);
 
 @interface VideoDecoderRenderer ()
+@property (atomic, readwrite) VideoDecoderOutputFormat decoderOutputFormat;
 - (void)startOrRestartFrameInterpolation;
 - (void)stopFrameInterpolation;
 - (NSInteger)displayLinkFrameRateForInterpolationEnabled:(BOOL)enabled;
@@ -63,7 +64,9 @@ extern int ff_isom_write_av1c(AVIOContext *pb, const uint8_t *buf, int size,
     int _videoFormat;
     int _frameRate;
     BOOL _fullRange;
+    BOOL _configuredFullRange;
     BOOL _request10BitCodec;
+    BOOL _requestYUV444;
 
     NSMutableArray *_parameterSetBuffers;
     NSData *_masteringDisplayColorVolume;
@@ -332,12 +335,19 @@ extern int ff_isom_write_av1c(AVIOContext *pb, const uint8_t *buf, int size,
 
 # pragma mark DisplayLink vsync callback
 
-- (void)setupWithVideoFormat:(int)videoFormat width:(int)videoWidth height:(int)videoHeight frameRate:(int)frameRate fullRange:(BOOL)fullRange request10BitCodec:(BOOL)request10BitCodec
+- (void)setupWithVideoFormat:(int)videoFormat width:(int)videoWidth height:(int)videoHeight frameRate:(int)frameRate fullRange:(BOOL)fullRange
 {
     self->_videoFormat = videoFormat;
     self->_frameRate = frameRate;
     self->_fullRange = fullRange;
-    self->_request10BitCodec = request10BitCodec;
+    self->_configuredFullRange = fullRange;
+    self->_request10BitCodec = (videoFormat & VIDEO_FORMAT_MASK_10BIT) != 0;
+    self->_requestYUV444 = (videoFormat & VIDEO_FORMAT_MASK_YUV444) != 0;
+    self.decoderOutputFormat = (VideoDecoderOutputFormat){
+        .bitDepth = _request10BitCodec ? 10 : 8,
+        .yuv444 = _requestYUV444,
+        .fullRange = _fullRange,
+    };
 
     // reset plot data in case we've already used it for a previous renderer
     [[ImGuiPlots sharedInstance] clearData];
@@ -407,6 +417,39 @@ extern int ff_isom_write_av1c(AVIOContext *pb, const uint8_t *buf, int size,
 }
 
 - (void)setupDecompressionSessionForFormatDescription:(CMVideoFormatDescriptionRef)formatDescription {
+    // Negotiation is only a fallback
+    VideoBitstreamFormat *streamFormat = [VideoBitstreamFormatProbe probeFormatDescription:formatDescription];
+    _request10BitCodec = (_videoFormat & VIDEO_FORMAT_MASK_10BIT) != 0;
+    _requestYUV444 = (_videoFormat & VIDEO_FORMAT_MASK_YUV444) != 0;
+    _fullRange = _configuredFullRange;
+    if (streamFormat != nil) {
+        BOOL actual10Bit = streamFormat.bitDepth == 10;
+        BOOL actualYUV444 = streamFormat.chromaFormat == 3;
+        if (actual10Bit != _request10BitCodec || actualYUV444 != _requestYUV444) {
+            Log(LOG_W, @"Bitstream layout differs from negotiation: negotiated %d-bit %@, actual %ld-bit %@; using actual layout for VT output",
+                _request10BitCodec ? 10 : 8, _requestYUV444 ? @"4:4:4" : @"4:2:0",
+                (long)streamFormat.bitDepth, actualYUV444 ? @"4:4:4" : @"4:2:0");
+        }
+        _request10BitCodec = actual10Bit;
+        _requestYUV444 = actualYUV444;
+        if (streamFormat.fullRange != nil) {
+            _fullRange = streamFormat.fullRange.boolValue;
+            if (_fullRange != _configuredFullRange) {
+                Log(LOG_W, @"Bitstream color range differs from configuration: configured %@, actual %@; using actual range for VT output",
+                    _configuredFullRange ? @"Full" : @"Limited", _fullRange ? @"Full" : @"Limited");
+            }
+        }
+    } else {
+        Log(LOG_W, @"Could not probe a supported bitstream layout; using negotiated %d-bit %@ for VT output",
+            _request10BitCodec ? 10 : 8, _requestYUV444 ? @"4:4:4" : @"4:2:0");
+    }
+    // Publish both values together, after probe/fallback selection. Do not
+    // overwrite _videoFormat: it still describes the connection negotiation.
+    self.decoderOutputFormat = (VideoDecoderOutputFormat){
+        .bitDepth = _request10BitCodec ? 10 : 8,
+        .yuv444 = _requestYUV444,
+        .fullRange = _fullRange,
+    };
 #if TARGET_OS_SIMULATOR
     NSNumber *pixelFormat = @(kCVPixelFormatType_32BGRA);
     NSMutableDictionary *destinationPixelBufferAttributes = [@{
@@ -417,7 +460,7 @@ extern int ff_isom_write_av1c(AVIOContext *pb, const uint8_t *buf, int size,
     } mutableCopy];
 #else
     NSNumber *nativePixelFormat = nil;
-    if (self->_videoFormat & VIDEO_FORMAT_MASK_YUV444) {
+    if (_requestYUV444) {
         NSNumber *frFormat = _request10BitCodec ? @(kCVPixelFormatType_444YpCbCr10BiPlanarFullRange) : @(kCVPixelFormatType_444YpCbCr8BiPlanarFullRange);
         NSNumber *vrFormat = _request10BitCodec ? @(kCVPixelFormatType_444YpCbCr10BiPlanarVideoRange) : @(kCVPixelFormatType_444YpCbCr8BiPlanarVideoRange);
         nativePixelFormat = self->_fullRange ? frFormat : vrFormat;
@@ -1554,6 +1597,7 @@ int DrSubmitDecodeUnit(PDECODE_UNIT decodeUnit);
 }
 
 - (void)getAllStats:(video_stats_t *)stats {
+    stats->fullColorRange = self.decoderOutputFormat.fullRange;
     if (_renderingBackend == RENDER_METAL) {
         stats->renderingBackendString = [NSString stringWithFormat:@"Metal, colorspace: %@", [MetalVideoRenderer currentColorSpace]];
     } else {

@@ -31,6 +31,15 @@
 }
 
 - (NSComparisonResult)compareName:(TemporaryApp *)other {
+    // Keep desktop entries ahead of all other apps, regardless of their names.
+    BOOL isDesktop = [[self.name lowercaseString] isEqualToString:@"desktop"] ||
+        [self.name isEqualToString:@"桌面"] || [self.name isEqualToString:@"桌麵"];
+    BOOL otherIsDesktop = [[other.name lowercaseString] isEqualToString:@"desktop"] ||
+        [other.name isEqualToString:@"桌面"] || [other.name isEqualToString:@"桌麵"];
+    if (isDesktop != otherIsDesktop) {
+        return isDesktop ? NSOrderedAscending : NSOrderedDescending;
+    }
+
     return [self.name caseInsensitiveCompare:other.name];
 }
 

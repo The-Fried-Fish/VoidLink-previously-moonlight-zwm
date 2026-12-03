@@ -112,6 +112,7 @@ static NSString* DB_NAME = @"Limelight_iOS.sqlite";
     [PublicUtils installTextFieldControllerUserInteractionTracking];
     [PublicUtils changeDefaultSettingsForView:nil];
     [PublicUtils updatePartialSettings];
+    [PublicUtils updateSpecificSetting];
     [IAPManager shared];
     [IAPManager refreshPurchaseCache];
 
@@ -257,6 +258,15 @@ static NSString* DB_NAME = @"Limelight_iOS.sqlite";
     
     // We must ensure the persistent store is ready to opened
     [self preparePersistentStore];
+
+    if (![HostDisplayStoreCompatibility prepareStoreAtURL:[self getStoreURL]
+                                                    type:storeType
+                                                   model:[self managedObjectModel]
+                                                   error:&error]) {
+        Log(LOG_E, @"Unable to upgrade host display settings: %@", error);
+        _persistentStoreCoordinator = nil;
+        return nil;
+    }
     
     NSPersistentStore *store =
     [_persistentStoreCoordinator addPersistentStoreWithType:storeType

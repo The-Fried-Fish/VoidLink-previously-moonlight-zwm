@@ -10,6 +10,9 @@ import Foundation
 import GameController
 import ObjectiveC
 import UIKit
+import SwiftUI
+
+// MARK: - Controller Navigation
 
 final class ControllerNavigationElement: NSObject {
     var control:ControllerElement
@@ -172,6 +175,13 @@ private final class ControllerMouseCurvePreviewView: UIView {
     func persistControllerNavigationHighlight()
     func restoreControllerNavigationHighlight()
     func restoreControllerNavigationHighlightAfterSettingsModeSwitch()
+}
+
+/// SwiftUI menus whose available button actions change as navigation moves between rows/layers.
+@available(iOS 13.0, tvOS 13.0, *)
+protocol ControllerMenuNavigationDelegate: ControllerUINavigationDelegate {
+    var allControllerNavigationButtonElements: [ControllerNavigationElement] { get }
+    func clearMenuControllerNavigationHighlight()
 }
 
 protocol ControllerNavigationHighlightTargetProviding: AnyObject {
@@ -559,6 +569,7 @@ final class ControllerNavigator: NSObject {
                 (uiNavigationDelegate as? ControllerCollectionNavigationDelegate)?.clearCollectionControllerNavigationHighlightForControllerNavigator()
             }
 
+            (uiNavigationDelegate as? ControllerMenuNavigationDelegate)?.clearMenuControllerNavigationHighlight()
             controllerNavigationHighlightedView = nil
         }
     }
@@ -801,7 +812,7 @@ final class ControllerNavigator: NSObject {
         let leftNavButton: ControllerElement = ControllerNavigator.radialMenuButtonPosition == .right ? .dpadLeft : .x
         let rightNavButton: ControllerElement = ControllerNavigator.radialMenuButtonPosition == .right ? .dpadRight : .b
 
-        if let uiNavigationDelegate = uiNavigationDelegate, !mainFrameVC.isStreaming() || mainFrameVC.settingsExpandedInStreamView || uiNavigationDelegate is ToolboxViewController || isProfileSelectorNavigationDelegate(uiNavigationDelegate) {
+        if let uiNavigationDelegate = uiNavigationDelegate, !mainFrameVC.isStreaming() || mainFrameVC.settingsExpandedInStreamView || uiNavigationDelegate is ToolboxViewController || isProfileSelectorNavigationDelegate(uiNavigationDelegate) || uiNavigationDelegate is ControllerMenuNavigationDelegate {
             let verticalNavigationAxis: ControllerElement = ControllerNavigator.radialMenuButtonPosition == .right ? .leftStickY : .rightStickY
             ControllerUtil.listenPrimaryControllerStickAxis(verticalNavigationAxis, threshold: 0.6) {state in
                 GamepadNavigationIllustrationHud.updateActionState(for: verticalNavigationAxis, isInAction: state != .orderedSame)
@@ -816,7 +827,7 @@ final class ControllerNavigator: NSObject {
                 switch state {
                 case .orderedAscending:
                     if navigationTimer?.isRunning() != true {
-                        if uiNavigationDelegate is SettingsViewController {
+                        if uiNavigationDelegate is SettingsViewController || uiNavigationDelegate is ControllerMenuNavigationDelegate {
                             navigateContinuously(downward: true)
                         }
                         if uiNavigationDelegate is ControllerCollectionNavigationDelegate {
@@ -825,7 +836,7 @@ final class ControllerNavigator: NSObject {
                     }
                 case .orderedDescending:
                     if navigationTimer?.isRunning() != true {
-                        if uiNavigationDelegate is SettingsViewController {
+                        if uiNavigationDelegate is SettingsViewController || uiNavigationDelegate is ControllerMenuNavigationDelegate {
                             navigateContinuously(downward: false)
                         }
                         if uiNavigationDelegate is ControllerCollectionNavigationDelegate {
@@ -852,7 +863,7 @@ final class ControllerNavigator: NSObject {
             }
         }
                 
-        if let uiNavigationDelegate = uiNavigationDelegate, !mainFrameVC.isStreaming() || uiNavigationDelegate is ToolboxViewController || isProfileSelectorNavigationDelegate(uiNavigationDelegate) {
+        if let uiNavigationDelegate = uiNavigationDelegate, !mainFrameVC.isStreaming() || uiNavigationDelegate is ToolboxViewController || isProfileSelectorNavigationDelegate(uiNavigationDelegate) || uiNavigationDelegate is ControllerMenuNavigationDelegate {
             let horizontalNavigationAxis: ControllerElement = ControllerNavigator.radialMenuButtonPosition == .right ? .leftStickX : .rightStickX
             ControllerUtil.listenPrimaryControllerStickAxis(horizontalNavigationAxis, threshold: 0.6) {state in
                 GamepadNavigationIllustrationHud.updateActionState(for: horizontalNavigationAxis, isInAction: state != .orderedSame)
@@ -993,12 +1004,13 @@ final class ControllerNavigator: NSObject {
         }
          */
 
-        if let uiNavigationDelegate = uiNavigationDelegate, !mainFrameVC.isStreaming() || mainFrameVC.settingsExpandedInStreamView || uiNavigationDelegate is UIAlertController || isProfileSelectorNavigationDelegate(uiNavigationDelegate) || uiNavigationDelegate is ToolboxViewController {
+        if let uiNavigationDelegate = uiNavigationDelegate, !mainFrameVC.isStreaming() || mainFrameVC.settingsExpandedInStreamView || uiNavigationDelegate is UIAlertController || isProfileSelectorNavigationDelegate(uiNavigationDelegate) || uiNavigationDelegate is ToolboxViewController || uiNavigationDelegate is ControllerMenuNavigationDelegate {
             // Register every possible host-card button once. The active card resolves
             // its current action when the button is pressed, even if its state changed.
             let navigations = uiNavigationDelegate is HostCollectionViewController
                 ? HostCardNavigationAction.allCases.map(\.element)
-                : uiNavigationDelegate.getNavigationElements()
+                : (uiNavigationDelegate as? ControllerMenuNavigationDelegate)?.allControllerNavigationButtonElements
+                    ?? uiNavigationDelegate.getNavigationElements()
             let buttonNavigations = navigations.filter({$0.control.type == .button})
             // let stickNavigations = navigations.filter({$0.control.type == .stick || $0.control.type == .stickAxis})
             
@@ -1037,6 +1049,478 @@ final class ControllerNavigator: NSObject {
     
     
 }
+
+// MARK: - Hosting Controller Focus Policy
+
+/// Hosting controllers must participate in the focus policy themselves: a full-screen
+/// presentation can become the focus system's locked environment, bypassing root preferences.
+@available(iOS 13.0, tvOS 13.0, *)
+class ControllerNavigationHostingController<Content: View>: UIHostingController<Content> {
+#if os(tvOS)
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        ControllerFocusSinkCoordinator.refresh(for: self)
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        ControllerFocusSinkCoordinator.refresh(for: self)
+    }
+
+    override var preferredFocusEnvironments: [UIFocusEnvironment] {
+        if let sink = ControllerFocusSinkCoordinator.preferredFocusSink(for: self) {
+            return [sink]
+        }
+        return super.preferredFocusEnvironments
+    }
+
+    override func shouldUpdateFocus(in context: UIFocusUpdateContext) -> Bool {
+        ControllerFocusSinkCoordinator.shouldUpdateFocus(context, in: viewIfLoaded?.window)
+    }
+#endif
+}
+
+#if os(tvOS)
+// MARK: - Focus Sink Coordination
+
+/// One sink per app window, hosted outside scrolling content in the current presentation root.
+@available(tvOS 13.0, *)
+@MainActor
+@objc(ControllerFocusSinkCoordinator)
+final class ControllerFocusSinkCoordinator: NSObject {
+    private final class FocusSinkView: UIView {
+        override var canBecomeFocused: Bool { true }
+    }
+
+    @MainActor private final class WindowSession {
+        weak var window: UIWindow?
+        let sink = FocusSinkView(frame: CGRect(x: 1, y: 1, width: 2, height: 2))
+        var refreshScheduled = false
+        var isRefreshing = false
+
+        init(window: UIWindow) {
+            self.window = window
+            sink.backgroundColor = .clear
+            sink.accessibilityIdentifier = "VoidLinkFocusSink"
+        }
+
+        var systemInteractionEnabled: Bool {
+            (window?.rootViewController as? GCEventViewController)?.controllerUserInteractionEnabled == true
+        }
+
+        func refresh() {
+            guard !isRefreshing, let window, let root = window.rootViewController else { return }
+            isRefreshing = true
+            defer { isRefreshing = false }
+            // Leave the sink attached and eligible while the keyboard owns focus.
+            // Hiding it would invalidate the application's remembered focus target.
+            guard !systemInteractionEnabled else { return }
+
+            // Follow only presentation roots, never a child whose view may itself be a ScrollView.
+            var owner = root
+            while let presented = owner.presentedViewController, !presented.isBeingDismissed {
+                owner = presented
+            }
+            guard let hostView = owner.viewIfLoaded else { return }
+            if sink.superview !== hostView {
+                sink.removeFromSuperview()
+                hostView.addSubview(sink)
+            }
+            hostView.bringSubviewToFront(sink)
+            guard sink.window === window, !window.isHidden else { return }
+            if #available(tvOS 15.0, *), let system = UIFocusSystem.focusSystem(for: sink) {
+                guard system.focusedItem !== sink else { return }
+                system.requestFocusUpdate(to: sink)
+                system.updateFocusIfNeeded()
+            } else {
+                owner.setNeedsFocusUpdate()
+                owner.updateFocusIfNeeded()
+            }
+        }
+    }
+
+    private static let sessions = NSMapTable<UIWindow, WindowSession>.weakToStrongObjects()
+    // Dismissed alerts can lose both view.window and presentingViewController before
+    // viewDidDisappear. Keep their session until the controller itself is released.
+    private static let controllerSessions = NSMapTable<UIViewController, WindowSession>.weakToStrongObjects()
+
+    @objc static func install() {
+        _ = lifecycleHooksInstalled
+    }
+
+    @objc(registerWindow:)
+    static func register(window: UIWindow) {
+        install()
+        if sessions.object(forKey: window) == nil {
+            sessions.setObject(WindowSession(window: window), forKey: window)
+        }
+        refresh(window: window)
+    }
+
+    @objc(refreshForController:)
+    static func refresh(for controller: UIViewController) {
+        guard let session = session(for: controller), let window = session.window else { return }
+        controllerSessions.setObject(session, forKey: controller)
+        refresh(window: window)
+    }
+
+    private static func refresh(window: UIWindow) {
+        guard let session = sessions.object(forKey: window) else { return }
+        session.refresh()
+        // A presentation/dismissal can finish attaching its view after the lifecycle callback.
+        guard !session.refreshScheduled else { return }
+        session.refreshScheduled = true
+        DispatchQueue.main.async { [weak session] in
+            guard let session else { return }
+            session.refreshScheduled = false
+            session.refresh()
+        }
+    }
+
+    @objc(preferredFocusSinkForWindow:)
+    static func preferredFocusSink(for window: UIWindow) -> UIView? {
+        guard let session = sessions.object(forKey: window), !session.systemInteractionEnabled,
+              session.sink.window === window else { return nil }
+        return session.sink
+    }
+
+    @objc(preferredFocusSinkForController:)
+    static func preferredFocusSink(for controller: UIViewController) -> UIView? {
+        guard let window = session(for: controller)?.window else { return nil }
+        return preferredFocusSink(for: window)
+    }
+
+    @objc(shouldUpdateFocus:inWindow:)
+    static func shouldUpdateFocus(_ context: UIFocusUpdateContext, in window: UIWindow?) -> Bool {
+        let window = window ?? context.nextFocusedView?.window ?? context.previouslyFocusedView?.window
+        if let root = window?.rootViewController as? GCEventViewController,
+           root.controllerUserInteractionEnabled { return true }
+        return context.nextFocusedItem == nil || context.nextFocusedItem is FocusSinkView
+    }
+
+    private static func session(for controller: UIViewController) -> WindowSession? {
+        var candidate: UIViewController? = controller
+        var visited = Set<ObjectIdentifier>()
+        while let current = candidate, visited.insert(ObjectIdentifier(current)).inserted {
+            if let window = current.viewIfLoaded?.window, let session = sessions.object(forKey: window) {
+                return session
+            }
+            if let session = controllerSessions.object(forKey: current), session.window != nil {
+                return session
+            }
+            // A presenting root can have view.window == nil during a full-screen modal.
+            let known = sessions.objectEnumerator()?.allObjects as? [WindowSession] ?? []
+            if let session = known.first(where: { $0.window?.rootViewController === current }) {
+                return session
+            }
+            candidate = current.parent ?? current.presentingViewController
+        }
+        return nil
+    }
+
+    private static let lifecycleHooksInstalled: Void = {
+        let selectors: [(Selector, Selector)] = [
+            (#selector(UIViewController.viewWillAppear(_:)), #selector(UIViewController.vl_focusSinkViewWillAppear(_:))),
+            (#selector(UIViewController.viewDidAppear(_:)), #selector(UIViewController.vl_focusSinkViewDidAppear(_:))),
+            (#selector(UIViewController.viewDidDisappear(_:)), #selector(UIViewController.vl_focusSinkViewDidDisappear(_:)))
+        ]
+        for (original, replacement) in selectors {
+            guard let originalMethod = class_getInstanceMethod(UIViewController.self, original),
+                  let replacementMethod = class_getInstanceMethod(UIViewController.self, replacement) else { continue }
+            method_exchangeImplementations(originalMethod, replacementMethod)
+        }
+    }()
+}
+
+
+#endif
+
+// MARK: - Navigation Scroll Coordinator
+
+/// Per-scroll-container geometry and scrolling. Navigation order and actions stay with the page.
+final class ControllerNavigationScrollCoordinator {
+    static let usesSwiftUIScroll = PublicUtils.iOS18Available && PublicUtils.isIPhone
+
+    let coordinateSpaceName = "ControllerNavigationContent-" + UUID().uuidString
+    private(set) weak var scrollView: UIScrollView?
+    private(set) var anchorRects: [String: CGRect] = [:]
+    var pendingTargetID: String?
+
+    func register(scrollView: UIScrollView?) {
+        self.scrollView = scrollView
+    }
+
+    /// Geometry is registered by the SwiftUI rows in this container's named coordinate space.
+    @discardableResult
+    func updateAnchorRects(_ anchors: [String: CGRect]) -> Bool {
+        guard !Self.usesSwiftUIScroll, !rectMapsApproximatelyEqual(anchorRects, anchors) else { return false }
+        anchorRects = anchors
+        return true
+    }
+
+    func consumePendingTargetIfReady() -> String? {
+        guard scrollView != nil, let id = pendingTargetID, anchorRects[id] != nil else { return nil }
+        pendingTargetID = nil
+        return id
+    }
+
+    func stopScrolling() {
+        guard let scrollView else { return }
+        let offset = scrollView.contentOffset
+        scrollView.layer.removeAllAnimations()
+        scrollView.setContentOffset(offset, animated: false)
+    }
+
+    static func verticalOffsetRange(in scrollView: UIScrollView) -> ClosedRange<CGFloat> {
+        let minimum = -scrollView.adjustedContentInset.top
+        let maximum = max(minimum, scrollView.contentSize.height - scrollView.bounds.height + scrollView.adjustedContentInset.bottom)
+        return minimum...maximum
+    }
+
+    static func enclosingScrollView(for attachmentView: UIView?) -> UIScrollView? {
+        var ancestor = attachmentView?.superview
+        while let view = ancestor {
+            if let scrollView = view as? UIScrollView { return scrollView }
+            ancestor = view.superview
+        }
+        return nil
+    }
+
+    /// Centers the target and clamps the offset to the scrollable range.
+    /// Callbacks let pages cancel their own interactions and refresh hit testing.
+    func scrollTo(
+        _ id: String, animated: Bool = true,
+        willScroll: () -> Void = {},
+        didScroll: @escaping (UIScrollView) -> Void = { _ in }
+    ) {
+        guard !Self.usesSwiftUIScroll, let scrollView, let rect = anchorRects[id] else { return }
+        let range = Self.verticalOffsetRange(in: scrollView)
+        let targetY = min(max(rect.midY - scrollView.bounds.height / 2, range.lowerBound), range.upperBound)
+        guard abs(scrollView.contentOffset.y - targetY) > 0.5 else {
+            didScroll(scrollView)
+            return
+        }
+        willScroll()
+        scrollView.layer.removeAllAnimations()
+        let targetOffset = CGPoint(x: scrollView.contentOffset.x, y: targetY)
+        guard animated else {
+            scrollView.setContentOffset(targetOffset, animated: false)
+            didScroll(scrollView)
+            return
+        }
+        UIView.animate(
+            withDuration: 0.1, delay: 0,
+            options: [.beginFromCurrentState, .allowUserInteraction, .curveEaseOut],
+            animations: { scrollView.contentOffset = targetOffset },
+            completion: { _ in didScroll(scrollView) }
+        )
+    }
+
+    /// The native SwiftUI path remains available as an explicit override for highlight restoration.
+    @available(iOS 14.0, tvOS 14.0, *)
+    @MainActor
+    func scrollTo(
+        _ id: String, using proxy: ScrollViewProxy, forceSwiftUI: Bool = false,
+        willScroll: () -> Void = {}, didScroll: @escaping () -> Void = {}
+    ) {
+        if Self.usesSwiftUIScroll || forceSwiftUI {
+            withAnimation(.easeOut(duration: 0.1)) { proxy.scrollTo(id, anchor: .center) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: didScroll)
+        } else {
+            scrollTo(id, willScroll: willScroll, didScroll: { _ in didScroll() })
+        }
+    }
+
+    private func rectMapsApproximatelyEqual(_ lhs: [String: CGRect], _ rhs: [String: CGRect]) -> Bool {
+        guard lhs.count == rhs.count, Set(lhs.keys) == Set(rhs.keys) else { return false }
+        return lhs.allSatisfy { id, rect in
+            guard let other = rhs[id] else { return false }
+            return abs(rect.minX - other.minX) <= 0.5 && abs(rect.minY - other.minY) <= 0.5
+                && abs(rect.width - other.width) <= 0.5 && abs(rect.height - other.height) <= 0.5
+        }
+    }
+}
+
+// MARK: - Controller Navigation Highlight
+
+@available(iOS 13.0, tvOS 13.0, *)
+private struct ControllerNavigationHighlightFillColorKey: EnvironmentKey {
+    static let defaultValue: Color? = nil
+}
+
+@available(iOS 13.0, tvOS 13.0, *)
+extension EnvironmentValues {
+    var controllerNavigationHighlightFillColor: Color? {
+        get { self[ControllerNavigationHighlightFillColorKey.self] }
+        set { self[ControllerNavigationHighlightFillColorKey.self] = newValue }
+    }
+}
+
+struct ControllerNavigationHighlightStyle {
+    var cornerRadius: CGFloat = 8
+    var outwardInset: CGFloat = 0
+    var legacyOutwardInset: CGFloat = 0
+    var legacyExpandsHorizontally: Bool = false
+    var legacyExpandsVertically: Bool = false
+    var legacyLineWidth: CGFloat = 4
+
+    fileprivate static var usesLegacyTVOSBorder: Bool {
+        PublicUtils.isTVOS && !PublicUtils.tvOS26Aavailable
+    }
+}
+
+@available(iOS 13.0, tvOS 13.0, *)
+private struct ControllerNavigationHighlightBackground: View {
+    @Environment(\.controllerNavigationHighlightFillColor) private var fillColor
+    let isHighlighted: Bool
+    let style: ControllerNavigationHighlightStyle
+
+    private var borderColor: Color {
+        let alpha: CGFloat = ThemeManager.userInterfaceStyle() == .dark ? 0.85 : 0.93
+        return Color(ThemeManager.appPrimaryColor.withAlphaComponent(alpha))
+    }
+
+    var body: some View {
+        Group {
+            if ControllerNavigationHighlightStyle.usesLegacyTVOSBorder {
+                GeometryReader { geometry in
+                    let leftOutset = style.legacyExpandsHorizontally ? style.legacyOutwardInset : 0
+                    let verticalOutset = style.legacyExpandsVertically ? style.legacyOutwardInset : 0
+                    Group {
+                        if style.legacyExpandsHorizontally {
+                            RoundedRectangle(cornerRadius: style.cornerRadius + style.legacyOutwardInset)
+                                .stroke(isHighlighted ? borderColor : .clear, lineWidth: style.legacyLineWidth)
+                        } else {
+                            RoundedRectangle(cornerRadius: style.cornerRadius + style.legacyOutwardInset)
+                                .strokeBorder(isHighlighted ? borderColor : .clear, lineWidth: style.legacyLineWidth)
+                        }
+                    }
+                    .frame(
+                        width: geometry.size.width + leftOutset,
+                        height: geometry.size.height + verticalOutset * 2
+                    )
+                    .position(x: geometry.size.width / 2 - leftOutset / 2, y: geometry.size.height / 2)
+                }
+            } else {
+                RoundedRectangle(cornerRadius: style.cornerRadius)
+                    .fill(isHighlighted ? (fillColor ?? Color(ThemeManager.appPrimaryColorWithAlpha)) : .clear)
+            }
+        }
+        .padding(-style.outwardInset)
+        .allowsHitTesting(false)
+    }
+}
+
+@available(iOS 13.0, tvOS 13.0, *)
+private struct ControllerNavigationHighlightModifier: ViewModifier {
+    let isHighlighted: Bool
+    let isEnabled: Bool
+    let style: ControllerNavigationHighlightStyle
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isEnabled {
+            // Legacy tvOS strokes extend beyond the row and must render above sibling rows.
+            if ControllerNavigationHighlightStyle.usesLegacyTVOSBorder {
+                content.overlay(ControllerNavigationHighlightBackground(isHighlighted: isHighlighted, style: style))
+                    .zIndex(isHighlighted ? 1 : 0)
+            } else {
+                content.background(ControllerNavigationHighlightBackground(isHighlighted: isHighlighted, style: style))
+            }
+        } else {
+            content
+        }
+    }
+}
+
+@available(iOS 13.0, tvOS 13.0, *)
+extension View {
+    func controllerNavigationHighlight(
+        isHighlighted: Bool,
+        isEnabled: Bool = true,
+        style: ControllerNavigationHighlightStyle = .init()
+    ) -> some View {
+        modifier(ControllerNavigationHighlightModifier(isHighlighted: isHighlighted, isEnabled: isEnabled, style: style))
+    }
+}
+
+@available(iOS 13.0, tvOS 13.0, *)
+struct ControllerNavigationAnchorPreferenceKey: PreferenceKey {
+    static var defaultValue: [String: CGRect] = [:]
+
+    static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) {
+        value.merge(nextValue(), uniquingKeysWith: { _, latest in latest })
+    }
+}
+
+@available(iOS 13.0, tvOS 13.0, *)
+private struct ControllerNavigationCoordinateSpaceKey: EnvironmentKey {
+    static let defaultValue = "ControllerNavigationContent"
+}
+
+@available(iOS 13.0, tvOS 13.0, *)
+extension EnvironmentValues {
+    var controllerNavigationCoordinateSpaceName: String {
+        get { self[ControllerNavigationCoordinateSpaceKey.self] }
+        set { self[ControllerNavigationCoordinateSpaceKey.self] = newValue }
+    }
+}
+
+@available(iOS 13.0, tvOS 13.0, *)
+private struct ControllerNavigationAnchorRegistration: ViewModifier {
+    let id: String
+    let isHidden: Bool
+    let registersAnchor: Bool
+    @Environment(\.controllerNavigationCoordinateSpaceName) private var coordinateSpaceName
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if registersAnchor && !ControllerNavigationScrollCoordinator.usesSwiftUIScroll {
+            content.background(GeometryReader { geometry in
+                Color.clear.preference(
+                    key: ControllerNavigationAnchorPreferenceKey.self,
+                    value: isHidden ? [:] : [id: geometry.frame(in: .named(coordinateSpaceName))]
+                )
+            })
+        } else {
+            content
+        }
+    }
+}
+
+@available(iOS 13.0, tvOS 13.0, *)
+extension View {
+    func controllerNavigationAnchor(
+        id: String, isHidden: Bool = false, registersAnchor: Bool = true
+    ) -> some View {
+        modifier(ControllerNavigationAnchorRegistration(id: id, isHidden: isHidden, registersAnchor: registersAnchor))
+    }
+
+    func controllerNavigationScrollSpace(_ coordinator: ControllerNavigationScrollCoordinator) -> some View {
+        coordinateSpace(name: coordinator.coordinateSpaceName)
+            .environment(\.controllerNavigationCoordinateSpaceName, coordinator.coordinateSpaceName)
+    }
+}
+
+#if os(tvOS)
+@available(tvOS 13.0, *)
+extension UIViewController {
+    @objc fileprivate func vl_focusSinkViewWillAppear(_ animated: Bool) {
+        vl_focusSinkViewWillAppear(animated)
+        ControllerFocusSinkCoordinator.refresh(for: self)
+    }
+
+    @objc fileprivate func vl_focusSinkViewDidAppear(_ animated: Bool) {
+        vl_focusSinkViewDidAppear(animated)
+        ControllerFocusSinkCoordinator.refresh(for: self)
+    }
+
+    @objc fileprivate func vl_focusSinkViewDidDisappear(_ animated: Bool) {
+        vl_focusSinkViewDidDisappear(animated)
+        ControllerFocusSinkCoordinator.refresh(for: self)
+    }
+}
+#endif
 
 @available(iOS 13.0, *)
 extension SettingsViewController: ControllerUINavigationDelegate {
@@ -2324,7 +2808,7 @@ extension ControllerCollectionNavigationDelegate {
                DeeplinkCoordinator.isOnTopShelf(host: host, app: app) {
                 action = .removeFromTopShelf
             }
-            elements.append(action.element)
+            elements.append(ControllerNavigationElement(control: isLeft ? .dpadDown : .y, action: action.rawValue))
 #endif
         } else if let card = currentControllerNavigationHostCard() {
             elements.append(contentsOf: card.getNavElements())
@@ -2724,6 +3208,10 @@ private var alertControllerNavigationHookInstalledKey: UInt8 = 0
 @available(iOS 13.0, *)
 extension UIAlertController: ControllerUINavigationDelegate {
     static func installControllerNavigationDelegateHook() {
+#if os(tvOS)
+        // Install the base lifecycle hook before UIAlertController captures its inherited IMPs.
+        ControllerFocusSinkCoordinator.install()
+#endif
         guard objc_getAssociatedObject(self, &alertControllerNavigationHookInstalledKey) == nil else { return }
         objc_setAssociatedObject(self, &alertControllerNavigationHookInstalledKey, true, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
 
@@ -2765,11 +3253,17 @@ extension UIAlertController: ControllerUINavigationDelegate {
     @objc private func vl_controllerNavigationViewDidAppear(_ animated: Bool) {
         vl_controllerNavigationViewDidAppear(animated)
         ControllerNavigator.setUINavigationDelegate(self)
+#if os(tvOS)
+        ControllerFocusSinkCoordinator.refresh(for: self)
+#endif
     }
 
     @objc private func vl_controllerNavigationViewDidDisappear(_ animated: Bool) {
         vl_controllerNavigationViewDidDisappear(animated)
         ControllerNavigator.restorePreviousUINavigationDelegate(ifCurrentDelegateIs: self)
+#if os(tvOS)
+        ControllerFocusSinkCoordinator.refresh(for: self)
+#endif
     }
 
     func getNavigationElements() -> [ControllerNavigationElement] {

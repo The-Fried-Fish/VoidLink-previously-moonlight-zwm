@@ -8,6 +8,13 @@
         <relationship name="host" maxCount="1" deletionRule="Nullify" destinationEntity="Host" inverseName="appList" inverseEntity="Host" syncable="YES"/>
     </entity>
     <entity name="Host" representedClassName="Host" syncable="YES" codeGenerationType="class">
+        <attribute name="isFs" optional="YES" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="NO" syncable="YES"/>
+        <attribute name="customResolutions" optional="YES" attributeType="Binary" syncable="YES"/>
+        <attribute name="selectedResolutionIndex" optional="YES" attributeType="Integer 64" defaultValueString="-1" usesScalarValueType="NO" syncable="YES"/>
+        <attribute name="displayStrategy" optional="YES" attributeType="Integer 16" defaultValueString="2" usesScalarValueType="NO" syncable="YES"/>
+        <attribute name="targetDisplay" optional="YES" attributeType="Integer 16" defaultValueString="1" usesScalarValueType="NO" syncable="YES"/>
+        <attribute name="physicalDisplayID" optional="YES" attributeType="String" syncable="YES"/>
+        <attribute name="physicalDisplayName" optional="YES" attributeType="String" syncable="YES"/>
         <attribute name="activeAddressPool" optional="YES" attributeType="Binary" syncable="YES"/>
         <attribute name="address" optional="YES" attributeType="String" syncable="YES"/>
         <attribute name="controllerNavigationHighlightedAppID" optional="YES" attributeType="String" syncable="YES"/>

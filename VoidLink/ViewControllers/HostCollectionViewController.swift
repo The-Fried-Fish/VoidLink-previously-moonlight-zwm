@@ -50,6 +50,15 @@ class HostCell: UICollectionViewCell {
 
     @objc(configureWithHost:)
     func configure(with host: TemporaryHost) {
+        if let cardView {
+            if cardView.host?.uuid == host.uuid {
+                cardView.refreshHostContents(for: host)
+                assignDelegateForHostCard()
+                return
+            }
+            cardView.removeFromSuperview()
+            self.cardView = nil
+        }
         if cardView == nil {
             cardView = HostCardView(host: host, andSizeFactor: getHostCardSizeFactor())
             assignDelegateForHostCard()
@@ -169,9 +178,14 @@ class HostCollectionViewController: UICollectionViewController, UICollectionView
     }
 
     func addHost(_ host: TemporaryHost) {
-        if !items.contains(host) {
+        let index = items.index(of: host)
+        if index == NSNotFound {
             items.add(host)
             collectionView.reloadData()
+        } else {
+            // A rediscovered host may be a newer instance with the same UUID.
+            items.replaceObject(at: index, with: host)
+            refreshHostCard(for: host)
         }
         deeplinkCoordinator?.reportOnlineHost(host)
     }

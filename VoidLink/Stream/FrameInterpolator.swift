@@ -390,9 +390,8 @@ final class FrameInterpolator: NSObject {
                 .rounded()
         )
 
-        return videoDimensions(
-            width: max(4, width & ~3),
-            height: max(4, height & ~3)
+        return PublicUtils.videoDimensions(
+            width: max(4, width), height: max(4, height), alignment: 4
         )
     }
 
@@ -608,16 +607,7 @@ final class FrameInterpolator: NSObject {
     }
 
     private static func videoDimensions(width: Int, height: Int) -> CMVideoDimensions {
-        guard
-            width > 0,
-            height > 0,
-            width <= Int(Int32.max),
-            height <= Int(Int32.max)
-        else {
-            return CMVideoDimensions(width: 0, height: 0)
-        }
-
-        return CMVideoDimensions(width: Int32(width), height: Int32(height))
+        PublicUtils.videoDimensions(width: width, height: height)
     }
 
     var isAvailable: Bool {

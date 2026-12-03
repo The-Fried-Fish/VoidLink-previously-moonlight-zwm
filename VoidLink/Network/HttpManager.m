@@ -7,6 +7,7 @@
 //
 
 #import "HttpManager.h"
+#import "VoidLink-Swift.h"
 #import "HttpRequest.h"
 #import "CryptoManager.h"
 #import "TemporaryApp.h"
@@ -106,6 +107,17 @@
     }
     
     return YES;
+}
+
+- (NSURLRequest *)newHttpsRequestForPath:(NSString *)path queryItems:(NSArray<NSURLQueryItem *> *)queryItems timeout:(int)timeout {
+    if (![self ensureHttpsUrlPopulated:NO]) {
+        return nil;
+    }
+    NSURLComponents *components = [NSURLComponents componentsWithString:[_baseHTTPSURL stringByAppendingString:path]];
+    components.queryItems = [@[[NSURLQueryItem queryItemWithName:@"uniqueid" value:_uniqueId]] arrayByAddingObjectsFromArray:queryItems];
+    NSString *encoded = [components.percentEncodedQuery stringByReplacingOccurrencesOfString:@"+" withString:@"%2B"];
+    components.percentEncodedQuery = encoded;
+    return [self createRequestFromString:components.string timeout:timeout];
 }
 
 - (void)cancelRequests {
@@ -324,6 +336,13 @@
                            config.gamepadMask, config.gamepadMask,
                            !config.multiController ? 1 : 0,
                            LiGetLaunchUrlQueryParameters()];
+    NSArray<NSURLQueryItem *> *displayItems = [FoundationSunUtils targetDisplayQueryItemsForConfig:config];
+    if (displayItems.count) {
+        NSURLComponents *displayQuery = [[NSURLComponents alloc] init];
+        displayQuery.queryItems = displayItems;
+        NSString *encoded = [displayQuery.percentEncodedQuery stringByReplacingOccurrencesOfString:@"+" withString:@"%2B"];
+        urlString = [urlString stringByAppendingFormat:@"&%@", encoded];
+    }
     Log(LOG_I, @"Requesting: %@", urlString);
     // This blocks while the app is launching
     return [self createRequestFromString:urlString timeout:LONG_TIMEOUT_SEC];
@@ -338,18 +357,6 @@
     NSLog(@"urlString print: %@", urlString);
     return [self createRequestFromString:urlString timeout:LONG_TIMEOUT_SEC];
 }
-
-- (NSURLRequest*)newBirateRequest:(NSInteger)bitrateKbps forClient:(NSString* )clientName {
-    if (![self ensureHttpsUrlPopulated:NO]) {
-        return nil;
-    }
-    
-    NSString* urlString = [NSString stringWithFormat:@"%@/bitrate?clientname=%@&bitrate=%@&uniqueid=%@", _baseHTTPSURL, clientName, [NSString stringWithFormat:@"%ld", (long)bitrateKbps], _uniqueId];
-
-    NSLog(@"bitrate urlString print: %@", urlString);
-    return [self createRequestFromString:urlString timeout:LONG_TIMEOUT_SEC];
-}
-
 
 - (NSURLRequest*) newAppAssetRequestWithAppId:(NSString *)appId {
     if (![self ensureHttpsUrlPopulated:NO]) {

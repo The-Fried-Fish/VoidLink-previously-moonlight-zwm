@@ -155,10 +155,11 @@ static const NSUInteger DISCOVERY_BATCH_SIZE = 3;
         NSString *previousName = _host.name;
         NSString *previousMac = _host.mac;
         PairState previousPairState = _host.pairState;
+        BOOL previousIsFs = _host.isFs;
         _host.activeAddress = workingAddress;
         [_host rememberAddress:workingAddress];
         [workingResponse populateHost:_host];
-        cardContentsChanged = previousPairState != _host.pairState ||
+        cardContentsChanged = previousPairState != _host.pairState || previousIsFs != _host.isFs ||
             (previousName != _host.name && ![previousName isEqualToString:_host.name]) ||
             (previousMac != _host.mac && ![previousMac isEqualToString:_host.mac]);
 

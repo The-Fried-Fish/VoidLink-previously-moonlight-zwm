@@ -43,9 +43,6 @@
 
 
 static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
-// Keeps the input field nonempty so we can distinguish Backspace from ordinary input
-// without showing a character in the tvOS system keyboard.
-static NSString * const KeyboardInputSentinel = @"\u200B";
 
 /*
  Stream Video has been moved out of this class to _renderView in StreamFrameViewController.
@@ -64,7 +61,7 @@ static NSString * const KeyboardInputSentinel = @"\u200B";
     
     bool isPencilHovering;
     NSMutableSet* keysDown;
-    
+
     // iOS 13.4 mouse support
     NSInteger lastMouseButtonMask;
     float lastMouseX;
@@ -171,11 +168,7 @@ static NSString * const KeyboardInputSentinel = @"\u200B";
     localMousePointerMode = streamConfig.localMousePointerMode;
     
     keysDown = [[NSMutableSet alloc] init];
-    keyInputField = [[KeyboardInputField alloc] initWithFrame:CGRectZero];
-    [keyInputField setKeyboardType:UIKeyboardTypeDefault];
-    [keyInputField setAutocorrectionType:UITextAutocorrectionTypeNo];
-    [keyInputField setAutocapitalizationType:UITextAutocapitalizationTypeNone];
-    [keyInputField setSpellCheckingType:UITextSpellCheckingTypeNo];
+    keyInputField = [IMEHelper makeInputField];
     [self addSubview:keyInputField];
     
     isInputingText = false;
@@ -729,7 +722,7 @@ static NSString * const KeyboardInputSentinel = @"\u200B";
         [self addSubview:keyInputField];
         // Prepare the textbox used to capture keyboard events.
         keyInputField.delegate = self;
-        keyInputField.text = KeyboardInputSentinel;
+        [IMEHelper resetTextField:keyInputField];
     #if !TARGET_OS_TV
     // Prepare the toolbar above the keyboard for more options
         if(settings.showKeyboardToolbar){
@@ -1914,36 +1907,13 @@ static CGFloat previousRollAngle = 0;
 }
 
 - (BOOL)textFieldShouldReturn:(UITextField *)textField {
-    // This method is called when the "Return" key is pressed.
-    
-    if(PublicUtils.isTVOS) {
-        [keyInputField resignFirstResponder];
-        [keyInputField removeFromSuperview];
-        return false;
-    }
-    
-    LiSendKeyboardEvent(0x0d, KEY_ACTION_DOWN, 0);
-    usleep(50 * 1000);
-    LiSendKeyboardEvent(0x0d, KEY_ACTION_UP, 0);
-    
-    return NO;
+    return [IMEHelper handleReturn:textField];
 }
 
 - (void)textFieldDidEndEditing:(UITextField *)textField {
-#if TARGET_OS_TV
     if (textField == keyInputField) {
-        NSString *inputText = textField.text ?: @"";
-        NSString *textToSend = [inputText stringByReplacingOccurrencesOfString:KeyboardInputSentinel withString:@""];
-        textField.text = @"";
-
-        if (textToSend.length > 0) {
-            dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^{
-                const char *utf8String = textToSend.UTF8String;
-                LiSendUtf8TextEvent(utf8String, (int)strlen(utf8String));
-            });
-        }
+        [IMEHelper didEndEditing:textField];
     }
-#endif
     for (NSNumber* keyCode in keysDown) {
         LiSendKeyboardEvent([keyCode shortValue], KEY_ACTION_UP, 0);
     }
@@ -1958,58 +1928,7 @@ static CGFloat previousRollAngle = 0;
 #endif
 
 - (void)onKeyboardPressed:(UITextField *)textField {
-
-    if (textField.markedTextRange) return;
-
-#if TARGET_OS_TV
-    return;
-#else
-
-    NSString* inputText = textField.text;
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^{
-        // If the text became empty, we know the user pressed the backspace key.
-        if ([inputText isEqual:@""]) {
-#if TARGET_OS_TV
-            // tvOS can emit an empty editing change when it ends or starts an
-            // iPhone Remote text-input session. Backspace is handled by the
-            // delegate method above, where an actual deletion is explicit.
-            return;
-#else
-            LiSendKeyboardEvent(0x08, KEY_ACTION_DOWN, 0);
-            usleep(50 * 1000);
-            LiSendKeyboardEvent(0x08, KEY_ACTION_UP, 0);
-#endif
-        } else {
-            NSUInteger sentinelLength = KeyboardInputSentinel.length;
-            
-            // Check if any characters exist which can't be represented in a basic key event
-            for (NSUInteger i = sentinelLength; i < inputText.length; i++) {
-                struct KeyEvent event = [KeyboardSupport translateKeyEvent:[inputText characterAtIndex:i] withModifierFlags:0];
-                if (event.keycode == 0) {
-                    // We found an unknown key, so send the entire string as UTF-8
-                    NSString *textToSend = [inputText substringFromIndex:sentinelLength];
-                    const char* utf8String = textToSend.UTF8String;
-                    LiSendUtf8TextEvent(utf8String, (int)strlen(utf8String));
-                    return;
-                }
-            }
-            
-            // We didn't find any unknown characters, so send them all as basic key events
-            for (NSUInteger i = sentinelLength; i < inputText.length; i++) {
-                struct KeyEvent event = [KeyboardSupport translateKeyEvent:[inputText characterAtIndex:i] withModifierFlags:0];
-                assert(event.keycode != 0);
-                [self sendLowLevelEvent:event];
-            }
-        }
-    });
-    
-    // Reset text field back to known state
-    textField.text = KeyboardInputSentinel;
-    
-    // Move the insertion point back to the end of the text box
-    UITextRange *textRange = [textField textRangeFromPosition:textField.endOfDocument toPosition:textField.endOfDocument];
-    [textField setSelectedTextRange:textRange];
-#endif
+    [IMEHelper handleEditingChanged:textField];
 }
 
 - (void)specialCharPressed:(UIKeyCommand *)cmd {
@@ -2024,20 +1943,7 @@ static CGFloat previousRollAngle = 0;
 }
 
 - (void)sendLowLevelEvent:(struct KeyEvent)event {
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^{
-        // When we want to send a modified key (like uppercase letters) we need to send the
-        // modifier ("shift") seperately from the key itself.
-        if (event.modifier != 0) {
-            LiSendKeyboardEvent(event.modifierKeycode, KEY_ACTION_DOWN, event.modifier);
-        }
-        // Let the host know these are not (necessarily) normalized to US English scancodes
-        LiSendKeyboardEvent2(event.keycode, KEY_ACTION_DOWN, event.modifier, SS_KBE_FLAG_NON_NORMALIZED);
-        usleep(50 * 1000);
-        LiSendKeyboardEvent2(event.keycode, KEY_ACTION_UP, event.modifier, SS_KBE_FLAG_NON_NORMALIZED);
-        if (event.modifier != 0) {
-            LiSendKeyboardEvent(event.modifierKeycode, KEY_ACTION_UP, event.modifier);
-        }
-    });
+    [IMEHelper sendKeyWithCode:event.keycode modifierCode:event.modifierKeycode modifiers:event.modifier];
 }
 
 - (BOOL)canBecomeFirstResponder {

@@ -16,7 +16,7 @@
 @property (nonatomic) NSURLRequest* fallbackRequest;
 
 + (instancetype) requestForResponse:(id<Response>)response withUrlRequest:(NSURLRequest*)req fallbackError:(int)error fallbackRequest:(NSURLRequest*) fallbackReq;
-+ (instancetype) requestForResponse:(id<Response>)response withUrlRequest:(NSURLRequest*)req;
++ (instancetype) requestForResponse:(id<Response>)response withUrlRequest:(NSURLRequest*)req NS_SWIFT_NAME(make(response:request:));
 + (instancetype) requestWithUrlRequest:(NSURLRequest*)req;
 
 @end

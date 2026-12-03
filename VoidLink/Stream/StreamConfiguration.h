@@ -14,6 +14,9 @@
 @interface StreamConfiguration : NSObject
 
 @property NSString* host;
+@property NSInteger targetDisplay;
+@property NSInteger displayStrategy;
+@property (copy) NSString *physicalDisplayID;
 @property (copy) NSString *hostUUID;
 @property BOOL usesUSBStreamTunnel;
 @property (copy) NSString *usbTunnelSessionID;

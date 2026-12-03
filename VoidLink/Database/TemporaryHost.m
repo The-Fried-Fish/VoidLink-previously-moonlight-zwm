@@ -11,6 +11,7 @@
 
 #import "TemporaryHost.h"
 #import "TemporaryApp.h"
+#import "VoidLink-Swift.h"
 
 @implementation TemporaryHost {
     NSMutableSet<NSString *> *_activeAddressPool;
@@ -22,6 +23,8 @@
     _activeAddressPool = [NSMutableSet set];
     self.currentGame = @"0";
     self.state = StateUnknown;
+    self.customResolutions = @[];
+    self.selectedResolutionIndex = -1;
     
     return self;
 }
@@ -51,6 +54,10 @@
     self.controllerNavigationHighlightedAppID = host.controllerNavigationHighlightedAppID;
     self.serverCodecModeSupport = host.serverCodecModeSupport;
     self.serverCert = host.serverCert;
+    self.isFs = host.isFs.boolValue;
+    self.customResolutions = [PublicUtils customResolutionsFromData:host.customResolutions];
+    NSInteger selectedIndex = host.selectedResolutionIndex ? host.selectedResolutionIndex.integerValue : -1;
+    self.selectedResolutionIndex = selectedIndex >= 0 && selectedIndex < self.customResolutions.count ? selectedIndex : -1;
     
     // Older clients stored a non-URL-escaped IPv6 string. Try to detect that and fix it up.
     if (![self.ipv6Address containsString:@"["]) {
@@ -86,7 +93,45 @@
     }
 }
 
+- (void)updateAddressPoolAdding:(NSSet<NSString *> *)added removing:(NSSet<NSString *> *)removed {
+    @synchronized (_activeAddressPool) {
+        NSMutableSet<NSString *> *removedIPs = [NSMutableSet set];
+        for (NSString *address in removed) {
+            NSString *ip = [Utils addressPortStringToAddress:address];
+            if (ip.length > 0) [removedIPs addObject:ip.lowercaseString];
+        }
+        for (NSString *address in [_activeAddressPool copy]) {
+            NSString *ip = [Utils addressPortStringToAddress:address];
+            if (ip.length > 0 && [removedIPs containsObject:ip.lowercaseString] && ![self isActiveAddress:address]) {
+                [_activeAddressPool removeObject:address];
+            }
+        }
+        [_activeAddressPool unionSet:added];
+        if (self.activeAddress.length > 0) [_activeAddressPool addObject:self.activeAddress];
+    }
+}
+
+- (NSSet<NSString *> *)addressPoolDisplaySnapshot {
+    NSSet<NSString *> *pool = [self addressPoolSnapshot];
+    NSMutableSet<NSString *> *visible = [NSMutableSet set];
+    for (NSString *address in pool) {
+        NSString *ip = [Utils addressPortStringToAddress:address];
+        if (ip.length > 0) [visible addObject:ip.lowercaseString];
+    }
+    return [visible copy];
+}
+
+- (BOOL)isActiveAddress:(NSString *)address {
+    NSString *active = self.activeAddress;
+    if (active.length == 0 || address.length == 0) return NO;
+    NSString *activeHost = [Utils addressPortStringToAddress:active];
+    NSString *candidateHost = [Utils addressPortStringToAddress:address];
+    return activeHost.length > 0 && candidateHost.length > 0 &&
+        [activeHost caseInsensitiveCompare:candidateHost] == NSOrderedSame;
+}
+
 - (void) propagateChangesToParent:(Host*)parentHost { // update persisted host data
+    parentHost.isFs = @(self.isFs);
     if (self.usesUSBStreamTunnel) {
         parentHost.name = self.name;
         parentHost.uuid = self.uuid;
@@ -111,7 +156,6 @@
         parentHost.ipv6Address = self.ipv6Address;
     }
     
-    [self rememberAddress:self.activeAddress];
     NSSet<NSString *> *addresses = [self addressPoolSnapshot];
     if (addresses.count > 0) {
         NSError *error;

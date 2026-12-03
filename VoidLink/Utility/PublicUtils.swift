@@ -72,6 +72,10 @@ import VideoToolbox
     @MainActor @objc public private(set) static var isFoldableIPhone: Bool = {
         return cachedFoldableIPhone ?? false
     }()
+
+    @MainActor @objc public static var isNonFoldableIPhone: Bool {
+        isIPhone && !isFoldableIPhone
+    }
     
     private static let foldableRAMCacheLock = NSLock()
     private static var foldableRAMCacheValue: Bool?
@@ -491,12 +495,16 @@ import VideoToolbox
         settings.preferredCodec = Int32(codec.rawValue)
         settings.sdrPerformanceWorkaround = true
         settings.framePacingMode = NSNumber(value: FramePacingMode.queue.rawValue)
+        
+        /*
         if UIDevice.current.userInterfaceIdiom == .phone {
             settings.asyncFrameDequeue = false
             settings.touchMoveEventInterval = 0
         } else if maximumFPS > 110 || maximumFPS < 65 {
             settings.asyncFrameDequeue = false
-        }
+        } */
+        
+        settings.asyncFrameDequeue = true
 
         if maximumFPS > 110 {
             settings.framerate = 120
@@ -526,10 +534,19 @@ import VideoToolbox
         settings.controllerMouseExpo = 1.8
         settings.controllerMousePointerVelocity = 15.0
 
-        settings.asyncFrameDequeue = isTVOS || refreshRate > 100.0
+        // settings.asyncFrameDequeue = isTVOS || refreshRate > 100.0
+        settings.asyncFrameDequeue = true
         if #unavailable(iOS 14.0, tvOS 14.0) {
             settings.appTheme = NSNumber(value: UIUserInterfaceStyle.dark.rawValue)
         }
+        dataManager.saveDataSynchronously()
+    }
+    
+    @objc public static func updateSpecificSetting() {
+        guard GenericUtils.needUpdateSpecificSetting() else { return }
+        let dataManager = DataManager()
+        let settings = dataManager.retrieveSettings()!
+        settings.asyncFrameDequeue = true
         dataManager.saveDataSynchronously()
     }
 
@@ -676,7 +693,87 @@ import VideoToolbox
               UIApplication.shared.canOpenURL(url) else { return }
         UIApplication.shared.open(url, options: [:], completionHandler: nil)
     }
-    
+
+    // MARK: - Resolution
+
+    /// Pixel size for a view/window size, preserving the active orientation.
+    static func nativeResolution(for pointSize: CGSize, on screen: UIScreen) -> CGSize {
+        if pointSize == screen.bounds.size {
+            let nativeSize = screen.nativeBounds.size
+            if (pointSize.width > pointSize.height) != (nativeSize.width > nativeSize.height) {
+                return CGSize(width: nativeSize.height, height: nativeSize.width)
+            }
+            return nativeSize
+        }
+        return CGSize(width: pointSize.width * screen.nativeScale, height: pointSize.height * screen.nativeScale)
+    }
+
+    static func nativeSafeAreaResolution(for window: UIWindow) -> CGSize {
+        let size = nativeResolution(for: window.bounds.size, on: window.screen)
+        let insets = window.safeAreaInsets
+        return CGSize(
+            width: size.width - (insets.left + insets.right) * window.screen.nativeScale,
+            height: size.height
+        )
+    }
+
+    static func windowResolution(for window: UIWindow?) -> CMVideoDimensions {
+        let screen = window?.screen ?? currentScreen
+        let size = nativeResolution(for: window?.bounds.size ?? screen.bounds.size, on: screen)
+        guard size.width.isFinite, size.height.isFinite,
+              size.width > 0, size.height > 0,
+              size.width <= CGFloat(Int32.max), size.height <= CGFloat(Int32.max) else {
+            return CMVideoDimensions(width: 0, height: 0)
+        }
+        return videoDimensions(width: Int(size.width.rounded()), height: Int(size.height.rounded()))
+    }
+
+    /// Shared positive Int32 validation and optional pixel alignment.
+    static func videoDimensions(width: Int, height: Int, alignment: Int = 1) -> CMVideoDimensions {
+        guard width > 0, height > 0,
+              width <= Int(Int32.max), height <= Int(Int32.max), alignment > 0 else {
+            return CMVideoDimensions(width: 0, height: 0)
+        }
+        let alignedWidth = width / alignment * alignment
+        let alignedHeight = height / alignment * alignment
+        guard alignedWidth > 0, alignedHeight > 0 else {
+            return CMVideoDimensions(width: 0, height: 0)
+        }
+        return CMVideoDimensions(width: Int32(alignedWidth), height: Int32(alignedHeight))
+    }
+
+    /// Matches the stream scale slider's four-pixel alignment, with independent axis limits.
+    static func customVideoDimensions(width: Double, height: Double) -> CMVideoDimensions {
+        guard width.isFinite, height.isFinite else { return CMVideoDimensions(width: 0, height: 0) }
+        return videoDimensions(
+            width: Int(min(3840, max(256, width)).rounded()),
+            height: Int(min(3840, max(256, height)).rounded()),
+            alignment: 4
+        )
+    }
+
+    static func scaledCustomVideoDimensions(from basis: CMVideoDimensions, width: Double) -> CMVideoDimensions {
+        guard basis.width > 0, basis.height > 0, width.isFinite else {
+            return CMVideoDimensions(width: 0, height: 0)
+        }
+        let ratio = Double(basis.height) / Double(basis.width)
+        let lowerWidth = max(256, 256 / ratio)
+        let upperWidth = min(3840, 3840 / ratio)
+        let boundedWidth = min(upperWidth, max(lowerWidth, width))
+        return customVideoDimensions(width: boundedWidth, height: boundedWidth * ratio)
+    }
+
+    /// Decodes the persisted numeric resolution entries.
+    @objc(customResolutionsFromData:)
+    static func customResolutions(from data: Data?) -> [HostCustomResolution] {
+        guard let data,
+              let values = try? JSONDecoder().decode([HostCustomResolution].self, from: data),
+              values.allSatisfy({ $0.width > 0 && $0.height > 0 }) else { return [] }
+        return values
+    }
+
+    // MARK: - Runtime State
+
     @objc static var onScreenRuntimeStats: String = ""
     
     @objc static var tvOSSoftkeyboardBeingEnteredByController: Bool = false
@@ -803,3 +900,33 @@ private extension UITextField {
     }
 }
 #endif
+
+// MARK: - Resolution Model
+
+/// Numeric resolution entry that bridges to Objective-C and the stream's CMVideoDimensions.
+@objcMembers
+final class HostCustomResolution: NSObject, Codable {
+    let width: Int32
+    let height: Int32
+
+    var dimensions: CMVideoDimensions { CMVideoDimensions(width: width, height: height) }
+    var title: String { "\(width) × \(height)" }
+
+    init(width: Int32, height: Int32) {
+        self.width = width
+        self.height = height
+        super.init()
+    }
+
+    override func isEqual(_ object: Any?) -> Bool {
+        guard let other = object as? HostCustomResolution else { return false }
+        return width == other.width && height == other.height
+    }
+
+    override var hash: Int {
+        var hasher = Hasher()
+        hasher.combine(width)
+        hasher.combine(height)
+        return hasher.finalize()
+    }
+}

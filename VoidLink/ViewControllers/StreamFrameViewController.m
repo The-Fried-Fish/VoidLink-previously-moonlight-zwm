@@ -692,7 +692,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     [self configZoomGestureAndAddStreamView];
     [self applyRestingStreamViewOffsetIfAtRest];
     [self->_streamView disableOnScreenControls]; //don't know why but this must be called outside the streamview class, just put it here. execute in streamview class cause hang
-    [self.mainFrameViewcontroller reloadStreamConfig]; // reload streamconfig
+    [self.mainFrameViewcontroller reloadStreamConfig:nil]; // reload streamconfig
     
 #if TARGET_OS_TV
     if (_micStreamInitialized && !_tvMicStopped && _settings.redirectMic) [micHandler startTapping];
@@ -1863,11 +1863,9 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 
 - (void)disconnectAndQuitApp{
     [self returnToMainFrame];
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-        sleep(2);
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [self.mainFrameViewcontroller quitLaunchedApp];
-        });
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+        [self.mainFrameViewcontroller quitLaunchedApp];
     });
 }
 

@@ -14,8 +14,16 @@
 
 #include "Limelight.h"
 
+typedef struct {
+    int bitDepth;
+    BOOL yuv444;
+    BOOL fullRange;
+} VideoDecoderOutputFormat;
+
 @interface VideoDecoderRenderer : NSObject
 
+// Atomic snapshot for the stats overlay; independent of the negotiated codec.
+@property (atomic, readonly) VideoDecoderOutputFormat decoderOutputFormat;
 @property (atomic, readonly) PlotMetrics decodeMetrics;
 @property (atomic, readonly) PlotMetrics frameQueueMetrics;
 @property (atomic, assign) bool needRequeuing;
@@ -26,7 +34,7 @@
 
 - (id)initWithView:(UIView*)view callbacks:(id<ConnectionCallbacks>)callbacks streamAspectRatio:(float)aspectRatio;
 
-- (void)setupWithVideoFormat:(int)videoFormat width:(int)videoWidth height:(int)videoHeight frameRate:(int)frameRate fullRange:(BOOL)fullRange request10BitCodec:(BOOL)enableHdr;
+- (void)setupWithVideoFormat:(int)videoFormat width:(int)videoWidth height:(int)videoHeight frameRate:(int)frameRate fullRange:(BOOL)fullRange;
 
 - (void)renderFrame:(Frame *)frame atTime:(CMTime)targetTime;
 - (void)cleanup;
