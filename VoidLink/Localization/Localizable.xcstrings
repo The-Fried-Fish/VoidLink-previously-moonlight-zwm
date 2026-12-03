@@ -4564,6 +4564,35 @@
         }
       }
     },
+    "=vGamepad3Real" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gamepad Layout 3"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "手柄布局3"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "手把配置3"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "手把配置3"
+          }
+        }
+      }
+    },
     "=virtualGamepad" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5043,6 +5072,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "將建立一個帶有觸控板功能的按鍵"
+          }
+        }
+      }
+    },
+    "A D-Pad That Looks Like a D-Pad" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A D-Pad That Looks Like a D-Pad"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "长得像十字键的十字键"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "長得像十字鍵的十字鍵"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "長得像十字鍵的十字鍵"
           }
         }
       }
@@ -6637,6 +6695,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開啟軟鍵盤"
+          }
+        }
+      }
+    },
+    "Broken Ring Joystick" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Broken Ring Joystick"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "断环"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "斷環"
           }
         }
       }
@@ -8747,6 +8828,29 @@
         }
       }
     },
+    "Dark Joystick" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark Joystick"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "深色"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "深色"
+          }
+        }
+      }
+    },
     "Deceleration" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9253,6 +9357,35 @@
         }
       }
     },
+    "Direction Pad Style" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direction Pad Style"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "十字键样式"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "十字鍵樣式"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "十字鍵樣式"
+          }
+        }
+      }
+    },
     "Disable Clipboard File Sync" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9710,6 +9843,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "完成"
+          }
+        }
+      }
+    },
+    "Double-tap button pressing is disabled." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double-tap button pressing is disabled."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已关闭双击按键触发。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已關閉按兩下觸發按鍵。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已關閉按兩下觸發按鍵。"
+          }
+        }
+      }
+    },
+    "Double-tap to press LS/RS" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double-tap to press LS/RS"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "双击按下LS/RS"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按兩下觸發LS/RS"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按兩下觸發LS/RS"
           }
         }
       }
@@ -12282,6 +12473,58 @@
         }
       }
     },
+    "Four rounded arcs with a center thumb." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Four rounded arcs with a center thumb."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "四段圆头断环，搭配中心摇杆。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "四段圓頭斷環，搭配中心搖桿。"
+          }
+        }
+      }
+    },
+    "Four rounded arcs with a center thumb. Supports center and touch-point anchoring." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Four rounded arcs with a center thumb. Supports center and touch-point anchoring."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "四段圆头断环，搭配中心摇杆。支持中心锚定和触点锚定。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "四段圓頭斷環，搭配中心搖桿。支援中心錨定和觸點錨定。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "四段圓頭斷環，搭配中心搖桿。支援中心錨定和觸點錨定。"
+          }
+        }
+      }
+    },
     "Frame Pacing" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12474,6 +12717,35 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "全色彩範圍"
+          }
+        }
+      }
+    },
+    "Full ring with four direction markers. Supports center and touch-point anchoring." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full ring with four direction markers. Very unobtrusive, with opacity adjustable to nearly transparent. Supports center and touch-point anchoring."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完整圆环，搭配四向标记。极低存在感，甚至可以几乎透明。支持中心锚定和触点锚定。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完整圓環，搭配四向標記。極低存在感，甚至可以幾乎透明。支援中心錨定和觸點錨定。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完整圓環，搭配四向標記。極低存在感，甚至可以幾乎透明。支援中心錨定和觸點錨定。"
           }
         }
       }
@@ -13879,6 +14151,35 @@
         }
       }
     },
+    "Highlight Grid" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Highlight Grid"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高亮格子"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高亮格子"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高亮格子"
+          }
+        }
+      }
+    },
     "Highlight opacity" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13973,6 +14274,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "高亮尺寸: %.2f"
+          }
+        }
+      }
+    },
+    "Highlights the pressed cells. Barely visible at rest. Supports center and touch-point anchoring." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Highlights the pressed cells. Barely visible at rest. Supports center and touch-point anchoring."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按压处显示高亮格子。极低存在感。支持中心锚定和触点锚定。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按壓處顯示高亮格子。極低存在感。支援中心錨定和觸點錨定。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按壓處顯示高亮格子。極低存在感。支援中心錨定和觸點錨定。"
           }
         }
       }
@@ -14831,6 +15161,29 @@
         }
       }
     },
+    "Joystick Style" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Joystick Style"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "摇杆样式"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搖桿樣式"
+          }
+        }
+      }
+    },
     "Keyboard / Mouse" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15202,6 +15555,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "啟動/配對/喚醒"
+          }
+        }
+      }
+    },
+    "Layered rings, directional feedback and a recessed thumb with fixed proportions." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layered rings, directional feedback and a recessed thumb with fixed proportions."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多层圆环、方向反馈与固定比例的内凹摇杆。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多層圓環、方向回饋與固定比例的內凹搖桿。"
           }
         }
       }
@@ -16529,6 +16905,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中鍵"
+          }
+        }
+      }
+    },
+    "Minimal Joystick" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minimal Joystick"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "极简"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "極簡"
           }
         }
       }
@@ -23715,6 +24114,35 @@
         }
       }
     },
+    "Since someone insists a D-Pad has to look like a D-Pad..." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Since someone insists a D-Pad has to look like a D-Pad..."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "既然有人非要十字键长得像十字键..."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "既然有人非要十字鍵長得像十字鍵..."
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "既然有人非要十字鍵長得像十字鍵..."
+          }
+        }
+      }
+    },
     "Single Point" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -26835,6 +27263,52 @@
         }
       }
     },
+    "Translucent dark base, gradient arrows and a marked thumb. Center anchor only." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Translucent dark base, gradient arrows and a marked thumb. Center anchor only."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "半透明暗底、渐变方向标与刻度摇杆，仅支持中心锚定。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "半透明暗底、漸變方向標與刻度搖桿，僅支援中心錨定。"
+          }
+        }
+      }
+    },
+    "Transparent rim, four sectors with direction markers and a recessed thumb with highlights. Center anchor only." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transparent rim, four sectors with direction markers and a recessed thumb with highlights. Center anchor only."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "透明环带，四个带方向标的扇区与高光质感的内凹摇杆。仅支持中心锚定"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "透明環帶，四個帶方向標的扇區與高光質感的內凹搖桿。僅支援中心錨定"
+          }
+        }
+      }
+    },
     "Trigger button cannot be combined with trigger pad" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -27044,6 +27518,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "滑動觸發限制在子控制項範圍內的控制項夾，適用於緊湊佈局且應避免滑動觸發周圍控制項的場景"
+          }
+        }
+      }
+    },
+    "typeZ" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "typeZ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Z型摇杆"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Z型搖桿"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Z型搖桿"
           }
         }
       }
@@ -27965,6 +28468,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "聯絡開發者 True砖家"
+          }
+        }
+      }
+    },
+    "Wheel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wheel"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轮盘"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輪盤"
           }
         }
       }

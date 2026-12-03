@@ -26,6 +26,7 @@ public final class WidgetPickerViewController: UIViewController {
     public var isEditMode: Bool = false
     public var initialCmdString: String?
     public var initialButtonLabel: String?
+    @nonobjc var initialAdditionalPayload = WidgetAdditionalPayload()
     public var initialShape: String?
     public var tabIdentifiers: [String] = []
     public var initialTabIdentifier: String?
@@ -49,6 +50,7 @@ public final class WidgetPickerViewController: UIViewController {
             initialCmdString: initialCmdString,
             initialButtonLabel: initialButtonLabel,
             initialShape: initialShape,
+            initialAdditionalPayload: initialAdditionalPayload,
             availableTabs: resolvedTabs(),
             preferredInitialTab: resolvedInitialTab(),
             keyboardPickerMode: keyboardPickerMode,
