@@ -1,6 +1,7 @@
 #if canImport(UIKit) && !os(tvOS)
 import UIKit
 import UniformTypeIdentifiers
+import AVFoundation
 
 @objc(EasyTierNetworksViewController) final class EasyTierNetworksViewController: UITableViewController {
     private var rows: [(id: String, name: String, enabled: Bool, status: String)] = []
@@ -116,7 +117,13 @@ private final class EasyTierImportViewController: UIViewController, UIDocumentPi
         let file = UIButton(type: .system)
         file.setTitle("选择配置文件", for: .normal)
         file.addTarget(self, action: #selector(openFile), for: .touchUpInside)
-        let stack = UIStackView(arrangedSubviews: [file, editor])
+        let scan = UIButton(type: .system)
+        scan.setTitle("扫码添加", for: .normal)
+        scan.addTarget(self, action: #selector(scanCode), for: .touchUpInside)
+        let importActions = UIStackView(arrangedSubviews: [file, scan])
+        importActions.distribution = .fillEqually
+        importActions.spacing = 14
+        let stack = UIStackView(arrangedSubviews: [importActions, editor])
         stack.axis = .vertical; stack.spacing = 14
         stack.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(stack)
@@ -137,10 +144,54 @@ private final class EasyTierImportViewController: UIViewController, UIDocumentPi
         defer { if access { url.stopAccessingSecurityScopedResource() } }
         do {
             let text = try String(contentsOf: url, encoding: .utf8)
-            editor.text = try normalizedDHCPText(text)
-            importedFileName = url.lastPathComponent
-            textViewDidChange(editor)
+            try receiveConfiguration(text, fileName: url.lastPathComponent)
         } catch { showError(error.localizedDescription) }
+    }
+    @objc private func scanCode() {
+        editor.resignFirstResponder()
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized:
+            presentScanner()
+        case .notDetermined:
+            AVCaptureDevice.requestAccess(for: .video) { [weak self] allowed in
+                DispatchQueue.main.async {
+                    guard let self, self.viewIfLoaded?.window != nil else { return }
+                    if allowed { self.presentScanner() }
+                    else { self.showCameraPermissionError() }
+                }
+            }
+        default:
+            showCameraPermissionError()
+        }
+    }
+    private func showCameraPermissionError() {
+        let alert = UIAlertController(title: "无法使用相机", message: "请在系统设置中允许 VoidLink 使用相机，以扫描 ET 配置二维码。", preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+        alert.addAction(UIAlertAction(title: "设置", style: .default) { _ in
+            if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+        })
+        present(alert, animated: true)
+    }
+    private func presentScanner() {
+        guard presentedViewController == nil else { return }
+        let scanner = EasyTierQRScannerViewController()
+        scanner.onResult = { [weak self, weak scanner] result in
+            scanner?.navigationController?.dismiss(animated: true) {
+                guard let self else { return }
+                do {
+                    // File, QR and pasted TOML all use the same native parser;
+                    // its normalized text already overrides DHCP to true.
+                    try self.receiveConfiguration(result.get(), fileName: nil)
+                } catch { self.showError(error.localizedDescription) }
+            }
+        }
+        present(UINavigationController(rootViewController: scanner), animated: true)
+    }
+    private func receiveConfiguration(_ text: String, fileName: String?) throws {
+        let normalized = try normalizedDHCPText(text)
+        editor.text = normalized
+        importedFileName = fileName
+        textViewDidChange(editor)
     }
     @objc private func save() {
         do { editor.text = try normalizedDHCPText(editor.text); textViewDidChange(editor) }
@@ -181,4 +232,127 @@ private final class EasyTierImportViewController: UIViewController, UIDocumentPi
         alert.addAction(UIAlertAction(title: "好", style: .default)); present(alert, animated: true)
     }
 }
+
+/// Camera configuration and start/stop stay off the UI thread. Results are
+/// delivered once on the main thread and never persisted before normal import.
+private final class EasyTierQRScannerViewController: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
+    var onResult: ((Result<String, Error>) -> Void)?
+    private let session = AVCaptureSession()
+    private let sessionQueue = DispatchQueue(label: "com.voidlink.easytier.qr-camera", qos: .userInitiated)
+    private var configured = false // sessionQueue only
+    private var finished = false // main thread only
+    private lazy var preview = AVCaptureVideoPreviewLayer(session: session)
+    private var orientationObservers: [NSObjectProtocol] = []
+
+    deinit {
+        for observer in orientationObservers { NotificationCenter.default.removeObserver(observer) }
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = "扫码添加"
+        view.backgroundColor = .black
+        navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(cancel))
+        preview.videoGravity = .resizeAspectFill
+        view.layer.addSublayer(preview)
+        // Initial layout can finish before the capture connection exists.
+        // Follow the window's interface orientation, including forced landscape.
+        for (name, object) in [(AVCaptureSession.didStartRunningNotification, session as AnyObject?),
+                               (PublicUtils.windowGeometryDidChangeNotification, nil)] {
+            orientationObservers.append(NotificationCenter.default.addObserver(forName: name, object: object, queue: .main) { [weak self] _ in
+                self?.updatePreviewOrientation()
+            })
+        }
+        let hint = UILabel()
+        hint.text = "将 ET 配置二维码放入取景框"
+        hint.textColor = .white
+        hint.backgroundColor = UIColor.black.withAlphaComponent(0.6)
+        hint.textAlignment = .center
+        hint.numberOfLines = 0
+        hint.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(hint)
+        NSLayoutConstraint.activate([
+            hint.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16),
+            hint.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16),
+            hint.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -24)
+        ])
+    }
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        updatePreviewOrientation()
+    }
+    private func updatePreviewOrientation() {
+        guard isViewLoaded else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        preview.frame = view.bounds
+        guard let scene = view.window?.windowScene,
+              let connection = preview.connection, connection.isVideoOrientationSupported else { return }
+        let orientation: UIInterfaceOrientation
+        if #available(iOS 26.0, *) { orientation = scene.effectiveGeometry.interfaceOrientation }
+        else { orientation = scene.interfaceOrientation }
+        switch orientation {
+        case .portrait: connection.videoOrientation = .portrait
+        case .portraitUpsideDown: connection.videoOrientation = .portraitUpsideDown
+        case .landscapeLeft: connection.videoOrientation = .landscapeLeft
+        case .landscapeRight: connection.videoOrientation = .landscapeRight
+        default: break
+        }
+    }
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        sessionQueue.async { [self] in
+            do {
+                if !configured { try configureCamera(); configured = true }
+                if !session.isRunning { session.startRunning() }
+            } catch { DispatchQueue.main.async { self.finish(.failure(error)) } }
+        }
+    }
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        stopCamera()
+    }
+    private func configureCamera() throws {
+        guard let camera = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
+                ?? AVCaptureDevice.default(for: .video) else {
+            throw EasyTierError.invalidConfiguration("此设备没有可用的相机")
+        }
+        let input = try AVCaptureDeviceInput(device: camera)
+        let output = AVCaptureMetadataOutput()
+        session.beginConfiguration()
+        defer { session.commitConfiguration() }
+        guard session.canAddInput(input), session.canAddOutput(output) else {
+            throw EasyTierError.invalidConfiguration("无法启动二维码扫描")
+        }
+        session.addInput(input)
+        session.addOutput(output)
+        guard output.availableMetadataObjectTypes.contains(.qr) else {
+            throw EasyTierError.invalidConfiguration("此设备不支持二维码扫描")
+        }
+        output.setMetadataObjectsDelegate(self, queue: .main)
+        output.metadataObjectTypes = [.qr]
+    }
+    func metadataOutput(_ output: AVCaptureMetadataOutput, didOutput metadataObjects: [AVMetadataObject], from connection: AVCaptureConnection) {
+        guard !finished, viewIfLoaded?.window != nil,
+              let text = metadataObjects.compactMap({ ($0 as? AVMetadataMachineReadableCodeObject)?.stringValue })
+                .first(where: { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) else { return }
+        finish(.success(text))
+    }
+    private func finish(_ result: Result<String, Error>) {
+        guard !finished else { return }
+        finished = true
+        stopCamera()
+        onResult?(result)
+    }
+    private func stopCamera() {
+        sessionQueue.async { [self] in if session.isRunning { session.stopRunning() } }
+    }
+    @objc private func cancel() {
+        finished = true
+        stopCamera()
+        dismiss(animated: true)
+    }
+}
+
 #endif
