@@ -8,6 +8,7 @@ import UniformTypeIdentifiers
     private var pendingNetworks = Set<String>()
 
     @objc(presentFrom:) static func present(from presenter: UIViewController) {
+        guard #available(iOS 15.0, *) else { return }
         let controller = EasyTierNetworksViewController(style: .insetGrouped)
         let nav = UINavigationController(rootViewController: controller)
         presenter.present(nav, animated: true)

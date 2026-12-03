@@ -176,6 +176,7 @@ struct EasyTierNetworkProfile: Codable {
         return discoveryTitleSnapshot
     }
     private func load() {
+        guard #available(iOS 15.0, *) else { return }
         guard !loaded else { return }
         loaded = true
         let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
@@ -220,6 +221,7 @@ struct EasyTierNetworkProfile: Codable {
     }
 
     @objc(attachDiscovery:) func attachDiscovery(_ manager: DiscoveryManager) {
+        guard #available(iOS 15.0, *) else { return }
         queue.async {
             self.discovery = manager
             self.load()
@@ -328,6 +330,10 @@ struct EasyTierNetworkProfile: Codable {
         return rowsSnapshot
     }
     func importNetwork(toml: String, fileName: String?, completion: @escaping (String?) -> Void) {
+        guard #available(iOS 15.0, *) else {
+            DispatchQueue.main.async { completion("ET requires iOS 15 or later.") }
+            return
+        }
         queue.async {
             self.load()
             do {
@@ -348,6 +354,10 @@ struct EasyTierNetworkProfile: Codable {
         }
     }
     func setEnabled(_ enabled: Bool, id: String, completion: @escaping (String?) -> Void) {
+        guard #available(iOS 15.0, *) else {
+            DispatchQueue.main.async { completion("ET requires iOS 15 or later.") }
+            return
+        }
         queue.async {
             self.load()
             guard let index = self.profiles.firstIndex(where: { $0.id == id }) else {
@@ -435,6 +445,7 @@ struct EasyTierNetworkProfile: Codable {
         knownVirtualIPsByHost = addresses
     }
     private func poll() {
+        guard #available(iOS 15.0, *) else { return }
         // Finish releasing old listeners before starting a newly selected profile.
         guard stoppingNetworks.isEmpty else { notify(); return }
         // let now = ProcessInfo.processInfo.systemUptime

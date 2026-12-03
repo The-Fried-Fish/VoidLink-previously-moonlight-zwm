@@ -322,7 +322,6 @@
 		E7A100000000000000000011 /* EasyTierBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A100000000000000000001 /* EasyTierBridge.swift */; };
 		E7A100000000000000000012 /* EasyTierService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A100000000000000000002 /* EasyTierService.swift */; };
 		E7A100000000000000000013 /* EasyTierStreamTunnel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A100000000000000000003 /* EasyTierStreamTunnel.swift */; };
-		E7A100000000000000000014 /* VoidLinkEasyTier.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = E7A100000000000000000004 /* VoidLinkEasyTier.xcframework */; };
 		E7A200000000000000000011 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E7A200000000000000000001 /* Security.framework */; };
 		E7A200000000000000000012 /* SystemConfiguration.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E7A200000000000000000002 /* SystemConfiguration.framework */; };
 		E7A200000000000000000013 /* libresolv.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = E7A200000000000000000003 /* libresolv.tbd */; };
@@ -734,7 +733,6 @@
 				E7A200000000000000000013 /* libresolv.tbd in Frameworks */,
 				E7A200000000000000000012 /* SystemConfiguration.framework in Frameworks */,
 				E7A200000000000000000011 /* Security.framework in Frameworks */,
-				E7A100000000000000000014 /* VoidLinkEasyTier.xcframework in Frameworks */,
 				A76B00052FFCC00100000005 /* ExternalAccessory.framework in Frameworks */,
 				18A0EE272EFB9B5A00BA853A /* SVGKitSwift in Frameworks */,
 				18A0EE252EFB9B5A00BA853A /* SVGKit in Frameworks */,
@@ -1356,6 +1354,7 @@
 				FB290CEA19B2C406004C83CF /* Sources */,
 				FB290CEB19B2C406004C83CF /* Frameworks */,
 				FB290CEC19B2C406004C83CF /* Resources */,
+				E7A600000000000000000001 /* Embed ET Payload */,
 			);
 			buildRules = (
 			);
@@ -1496,6 +1495,24 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		E7A600000000000000000001 /* Embed ET Payload */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = (
+				"$(SRCROOT)/Integrations/EasyTier/Scripts/embed-core-payload.sh",
+				"$(SRCROOT)/Integrations/EasyTier/Artifacts/VoidLinkEasyTier.xcframework",
+			);
+			name = "Embed ET Payload";
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(FRAMEWORKS_FOLDER_PATH)/VoidLinkEasyTierPayload.framework",
+				"$(DERIVED_FILE_DIR)/easytier-payload-exports.txt",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/bash;
+			shellScript = "bash \"$SRCROOT/Integrations/EasyTier/Scripts/embed-core-payload.sh\"\n";
+		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
