@@ -16280,6 +16280,29 @@
         }
       }
     },
+    "[%@] no longer opens controller navigation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[%@]不再打开手柄导航"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[%@]不再開啟手把導覽"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[%@]不再開啟手把導覽"
+          }
+        }
+      }
+    },
     "Long press [%@] to activate controller menu" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21918,6 +21941,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "是否從筆壓範圍測試開始重置筆壓曲線？"
+          }
+        }
+      }
+    },
+    "Respond to Navigation Button While Streaming" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "串流时响应导航键"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "串流時回應導覽鍵"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "串流時回應導覽鍵"
           }
         }
       }

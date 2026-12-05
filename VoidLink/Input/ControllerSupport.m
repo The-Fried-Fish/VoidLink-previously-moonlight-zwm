@@ -1412,7 +1412,11 @@ double rc_expo(double x, double expo) {
             
             if (@available(iOS 13.0, *)){
                 radialMenuButton = ControllerNavigator.radialMenuButton;
-                controllerNavigatorEnabled = ControllerNavigator.enabled;
+#if TARGET_OS_TV
+                controllerNavigatorEnabled = true;
+#else
+                controllerNavigatorEnabled = ControllerNavigator.enabled && ControllerNavigator.enableStreamingControllerNavigation;
+#endif
             }
             
             for(NSNumber* elementFlagId in elementDict){

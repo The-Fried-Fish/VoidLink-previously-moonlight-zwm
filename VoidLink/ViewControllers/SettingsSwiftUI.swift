@@ -343,6 +343,7 @@ enum SettingsItemID: String, Hashable, Identifiable {
     // MARK: Controller
 
     case controllerNavigation = "controllerNavigationStack"
+    case streamingControllerNavigation = "streamingControllerNavigationStack"
     case streamingRadialMenuDelay = "streamingRadialMenuDelayStack"
     case controllerMouseVelocity = "controllerMouseVelocityStack"
     case controllerMouseExpo = "controllerMouseExpoStack"
@@ -475,6 +476,7 @@ enum SettingsItemID: String, Hashable, Identifiable {
         case .buttonVisualFeedback: return "Button Visual Feedback"
         case .trackTouchPoint: return "Touch Point Tracking"
         case .controllerNavigation: return "Controller Navigation"
+        case .streamingControllerNavigation: return "Respond to Navigation Button While Streaming"
         case .streamingRadialMenuDelay: return "Streaming Radial Menu Delay"
         case .controllerMouseVelocity: return "Controller Mouse Velocity"
         case .controllerMouseExpo: return "Curve Exponent"
@@ -736,6 +738,7 @@ struct SettingsSectionDescriptor: Identifiable {
     let iconWeight: UIImage.SymbolWeight
     let iconSizeConstraint: CGFloat
     let itemsParticipateInControllerNavigation: Bool
+    var headerParticipatesInControllerNavigation: Bool { id != .pencil }
     let items: [SettingsItemDescriptor]
 
     init(
@@ -1210,6 +1213,7 @@ final class SettingsItemRegistry: ObservableObject {
     // MARK: Controller
     
     let controllerNavigation = SettingsItemModel<Bool>(id: .controllerNavigation, value: false)
+    let streamingControllerNavigation = SettingsItemModel<Bool>(id: .streamingControllerNavigation, value: true)
     let streamingRadialMenuDelay = SettingsItemModel<Double>(id: .streamingRadialMenuDelay, value: 0)
     let controllerMouseVelocity = SettingsItemModel<Double>(id: .controllerMouseVelocity, value: 0)
     let controllerMouseExpo = SettingsItemModel<Double>(id: .controllerMouseExpo, value: 1)
@@ -1348,6 +1352,7 @@ final class SettingsItemRegistry: ObservableObject {
 
             // Controller
             controllerNavigation.objectWillChange,
+            streamingControllerNavigation.objectWillChange,
             streamingRadialMenuDelay.objectWillChange,
             controllerMouseVelocity.objectWillChange,
             controllerMouseExpo.objectWillChange,
@@ -1920,6 +1925,7 @@ final class SettingsSession: NSObject, ObservableObject {
         // MARK: Controller
 
         itemRegistry.controllerNavigation.value = snapshot.enableControllerNavigation
+        itemRegistry.streamingControllerNavigation.value = snapshot.enableStreamingControllerNavigation
         itemRegistry.streamingRadialMenuDelay.value = snapshot.streamingRadialMenuDelay.doubleValue
         itemRegistry.controllerMouseVelocity.value = snapshot.controllerMousePointerVelocity.doubleValue
         itemRegistry.controllerMouseExpo.value = snapshot.controllerMouseExpo.doubleValue
@@ -2839,6 +2845,10 @@ final class SettingsSession: NSObject, ObservableObject {
                 onValueChanged: { session in
                     session.controllerNavigationValueChanged()
                 }
+            ),
+            toggleItem(
+                \.streamingControllerNavigation,
+                isAvailable: !PublicUtils.isTVOS
             ),
             sliderItem(
                 \.streamingRadialMenuDelay,
@@ -4967,6 +4977,8 @@ final class SettingsSession: NSObject, ObservableObject {
         // MARK: Controller
 
         settings.enableControllerNavigation = itemRegistry.controllerNavigation.value
+        settings.enableStreamingControllerNavigation = itemRegistry.streamingControllerNavigation.value
+        ControllerNavigator.enableStreamingControllerNavigation = settings.enableStreamingControllerNavigation
         settings.streamingRadialMenuDelay = NSNumber(value: itemRegistry.streamingRadialMenuDelay.value)
         settings.controllerMousePointerVelocity = NSNumber(value: itemRegistry.controllerMouseVelocity.value)
         settings.controllerMouseExpo = NSNumber(value: itemRegistry.controllerMouseExpo.value)
@@ -6022,7 +6034,8 @@ final class SettingsSession: NSObject, ObservableObject {
     private var allSettingsNavigationIDs: [String] {
         settingsCatalog.flatMap { descriptor -> [String] in
             guard hasVisibleItems(descriptor) else { return [] }
-            var ids = ["sectionHeader-\(descriptor.id.rawValue)"]
+            var ids = descriptor.headerParticipatesInControllerNavigation
+                ? ["sectionHeader-\(descriptor.id.rawValue)"] : []
             guard isSectionExpanded(descriptor.id.rawValue),
                   descriptor.itemsParticipateInControllerNavigation else {
                 return ids
@@ -6048,7 +6061,8 @@ final class SettingsSession: NSObject, ObservableObject {
     private var sectionHeaderNavigationIDs: [String] {
         guard menuMode == .all else { return [] }
         return settingsCatalog.compactMap { descriptor in
-            hasVisibleItems(descriptor) ? "sectionHeader-\(descriptor.id.rawValue)" : nil
+            hasVisibleItems(descriptor) && descriptor.headerParticipatesInControllerNavigation
+                ? "sectionHeader-\(descriptor.id.rawValue)" : nil
         }
     }
 
@@ -6059,7 +6073,8 @@ final class SettingsSession: NSObject, ObservableObject {
 
         return settingsCatalog.flatMap { descriptor -> [String] in
             guard hasVisibleItems(descriptor) else { return [] }
-            var ids = ["sectionHeader-\(descriptor.id.rawValue)"]
+            var ids = descriptor.headerParticipatesInControllerNavigation
+                ? ["sectionHeader-\(descriptor.id.rawValue)"] : []
             if descriptor.itemsParticipateInControllerNavigation {
                 ids.append(contentsOf: descriptor.items.compactMap { isVisible($0) ? $0.id.rawValue : nil })
             }
@@ -6637,7 +6652,7 @@ private struct SettingsSectionShell<Content: View>: View {
                 .navigationHighlight(
                     identifier: "sectionHeader-\(descriptor.id.rawValue)",
                     state: navigationState,
-                    isEnabled: showsNavigationHighlight,
+                    isEnabled: showsNavigationHighlight && descriptor.headerParticipatesInControllerNavigation,
                     isSectionHeader: true
                 )
             }
@@ -6646,7 +6661,7 @@ private struct SettingsSectionShell<Content: View>: View {
             .id("sectionHeader-\(descriptor.id.rawValue)")
             .settingsNavigationMetadata(
                 id: "sectionHeader-\(descriptor.id.rawValue)",
-                registersAnchor: registersNavigationAnchors
+                registersAnchor: registersNavigationAnchors && descriptor.headerParticipatesInControllerNavigation
             )
             .modifier(SettingsBlockInteractionModifier(
                 state: store.blockInteractionState(for: "sectionHeader-\(descriptor.id.rawValue)"),

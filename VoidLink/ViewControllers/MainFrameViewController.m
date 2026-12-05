@@ -2848,6 +2848,7 @@ static NSMutableSet* hostList;
         ControllerNavigator.localRadialMenuButton = (ControllerElement)settings.localRadialMenuButton.intValue;
         ControllerNavigator.customPositionForLocalRadialMenuButton = (ControllerElementPosition)settings.customLocalRadialMenuButtonPosition.intValue;
         ControllerNavigator.customPositionForStreamingRadialMenuButton = (ControllerElementPosition)settings.customStreamingRadialMenuButtonPosition.intValue;
+        ControllerNavigator.enableStreamingControllerNavigation = settings.enableStreamingControllerNavigation;
         ControllerNavigator.streamingRadialMenuButton = (ControllerElement)settings.streamingRadialMenuButton.intValue;
         ControllerNavigator.streamingRadialMenuDelay = (NSTimeInterval)settings.streamingRadialMenuDelay.floatValue;
         ControllerNavigator.controllerMouseStick = (ControllerElement)settings.controllerMouseStick.intValue;

@@ -794,6 +794,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     
     if (@available(iOS 13.0, *)) {
         ControllerNavigator.localRadialMenuButton = (ControllerElement)_settings.localRadialMenuButton.intValue;
+        ControllerNavigator.enableStreamingControllerNavigation = _settings.enableStreamingControllerNavigation;
         ControllerNavigator.streamingRadialMenuButton = (ControllerElement)_settings.streamingRadialMenuButton.intValue;
         ControllerNavigator.streamingRadialMenuDelay = (NSTimeInterval)_settings.streamingRadialMenuDelay.floatValue;
     }
@@ -866,7 +867,13 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
        && _settings.framePacingMode.intValue != FramePacingModeInterpolation
        && _settings.enableControllerNavigation){
         NSString* radialMenuButton = [ControllerUtil stringFor:_settings.streamingRadialMenuButton.intValue];
-        [self updateTransientHUDText:[LocalizationHelper localizedStringForKey:@"Long press [%@] to activate controller menu", radialMenuButton]];
+        NSString* navigationHintKey = @"Long press [%@] to activate controller menu";
+#if !TARGET_OS_TV
+        if (!_settings.enableStreamingControllerNavigation) {
+            navigationHintKey = @"[%@] no longer opens controller navigation";
+        }
+#endif
+        [self updateTransientHUDText:[LocalizationHelper localizedStringForKey:navigationHintKey, radialMenuButton]];
         __weak StreamFrameViewController *weakSelf = self;
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             [weakSelf updateTransientHUDText:nil];
