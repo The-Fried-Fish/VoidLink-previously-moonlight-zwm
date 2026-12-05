@@ -114,6 +114,13 @@ final class DiscoveryProbeGate: NSObject {
         let pending = removeBlocked(); lock.unlock()
         pending.forEach { $0.cancel() }
     }
+    func cancelProbesForResume() {
+        lock.lock()
+        let pending = Array(requests.values)
+        requests.removeAll()
+        lock.unlock()
+        pending.forEach { $0.cancel() }
+    }
     @objc(setPhysicalOnline:hostUUID:)
     func setPhysicalOnline(_ online: Bool, hostUUID: String?) {
         guard let key = hostUUID?.lowercased(), !key.isEmpty else { return }

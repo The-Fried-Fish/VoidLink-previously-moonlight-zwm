@@ -57,6 +57,7 @@ struct EasyTierNetworkProfile: Codable {
         var directTransport: String?
         var probing = false
         var hasAttemptedProbe = false
+        var lastVerifiedUptime: TimeInterval = 0
         // Probe spacing is elapsed time; avoid wall-clock changes and Date operator back-deployment.
         var nextProbeUptime: TimeInterval = 0
         var media: [String: UInt16] = [:]
@@ -75,6 +76,21 @@ struct EasyTierNetworkProfile: Codable {
     private var recoveryPolicies: [String: EasyTierRecoveryPolicy] = [:]
     private let probes = OperationQueue()
     private var timer: DispatchSourceTimer?
+    private struct ResumeCheck {
+        let hosts: Set<String>
+        let started: TimeInterval
+        var failures: [String: Int] = [:]
+        var lastHealthyUptime: TimeInterval = 0
+        var discoveryReports: [String: (success: Bool, time: TimeInterval)] = [:]
+        var nextLog: TimeInterval = 0
+        var restarted = false
+    }
+    private var resumeChecks: [String: ResumeCheck] = [:]
+    private var sleepingHosts: [String: Set<String>] = [:]
+    private var slept = false
+    private var probeEpoch = UUID()
+    private var lifecycleObservers: [NSObjectProtocol] = []
+
     private var profiles: [EasyTierNetworkProfile] = []
     private var runtimes: [String: Runtime] = [:]
     private var endpoints: [String: Endpoint] = [:]
@@ -111,6 +127,113 @@ struct EasyTierNetworkProfile: Codable {
         queue.setSpecific(key: queueKey, value: true)
         probes.maxConcurrentOperationCount = 4
         probes.qualityOfService = .utility
+        lifecycleObservers.append(NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.queue.async { self?.prepareForSleep() }
+        })
+        lifecycleObservers.append(NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.queue.async { self?.checkAfterSleep() }
+        })
+    }
+    private func prepareForSleep() {
+        let now = ProcessInfo.processInfo.systemUptime
+        slept = true
+        sleepingHosts.removeAll()
+        resumeChecks.removeAll()
+        for endpoint in endpoints.values where endpoint.available && endpoint.lastVerifiedUptime > 0 && now - endpoint.lastVerifiedUptime < 60 {
+            guard let uuid = endpoint.uuid?.lowercased(), !discoveryProbeGate.isPhysicalOnline(hostUUID: uuid) else { continue }
+            sleepingHosts[endpoint.profileID, default: []].insert(uuid)
+        }
+        // etResumeLog("BACKGROUND", "networks=\(sleepingHosts.count) hosts=\(sleepingHosts.values.reduce(0) { $0 + $1.count })")
+    }
+    private func checkAfterSleep() {
+        guard slept else { return }
+        slept = false
+        probeEpoch = UUID()
+        discoveryProbeGate.cancelProbesForResume()
+        probes.cancelAllOperations()
+        let now = ProcessInfo.processInfo.systemUptime
+        for (id, hosts) in sleepingHosts {
+            resumeChecks[id] = ResumeCheck(hosts: hosts, started: now)
+        }
+        sleepingHosts.removeAll()
+        for endpoint in endpoints.values { endpoint.probing = false; endpoint.nextProbeUptime = 0 }
+        // etResumeLog("FOREGROUND", "checks=\(resumeChecks.count)")
+        poll()
+    }
+    private func recordResumeProbe(_ endpoint: Endpoint, success: Bool, status: Int, elapsedMS: Int) {
+        if success { endpoint.lastVerifiedUptime = ProcessInfo.processInfo.systemUptime }
+        guard let uuid = endpoint.uuid?.lowercased(), var check = resumeChecks[endpoint.profileID], check.hosts.contains(uuid) else { return }
+        if success {
+            // etResumeLog("VERIFIED", "network=\(endpoint.profileID) ip=\(endpoint.ipv4) path=\(endpoint.path.rawValue) http=\(status) ms=\(elapsedMS)")
+            check.failures[uuid] = 0
+            check.lastHealthyUptime = ProcessInfo.processInfo.systemUptime
+            resumeChecks[endpoint.profileID] = check
+        } else {
+            check.failures[uuid, default: 0] += 1
+            let count = check.failures[uuid]!
+            if count == 1 || count % 5 == 0 {
+                // etResumeLog("PROBE_FAILED", "network=\(endpoint.profileID) ip=\(endpoint.ipv4) local_port=\(endpoint.http) path=\(endpoint.path.rawValue) http=\(status) ms=\(elapsedMS) count=\(count)")
+            }
+            resumeChecks[endpoint.profileID] = check
+        }
+    }
+    @objc(reportDiscoveryProbeForAddress:success:status:scheme:elapsedMS:)
+    func reportDiscoveryProbe(forAddress address: String, success: Bool, status: Int, scheme: String, elapsedMS: Int) {
+        queue.async {
+            guard let endpoint = self.endpoints.values.first(where: { $0.address == address }),
+                  let uuid = endpoint.uuid?.lowercased(), var check = self.resumeChecks[endpoint.profileID],
+                  check.hosts.contains(uuid) else { return }
+            let now = ProcessInfo.processInfo.systemUptime
+            let previous = check.discoveryReports[uuid]
+            if success {
+                endpoint.lastVerifiedUptime = now
+                check.lastHealthyUptime = now
+                check.failures[uuid] = 0
+            }
+            if previous == nil || previous?.success != success || now - (previous?.time ?? 0) >= 10 {
+                // etResumeLog("DISCOVERY_PROBE", "network=\(endpoint.profileID) ip=\(endpoint.ipv4) success=\(success) scheme=\(scheme) http=\(status) ms=\(elapsedMS) path=\(endpoint.path.rawValue) https_port=\(endpoint.https)")
+                check.discoveryReports[uuid] = (success, now)
+            }
+            self.resumeChecks[endpoint.profileID] = check
+        }
+    }
+    private func considerResumeRecovery(_ id: String, runtime: Runtime) {
+        guard !slept, runtimes[id] === runtime, var check = resumeChecks[id] else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        // A physical route already working is sufficient; never disrupt it.
+        if check.hosts.contains(where: { discoveryProbeGate.isPhysicalOnline(hostUUID: $0) }) {
+            resumeChecks.removeValue(forKey: id)
+            // etResumeLog("PHYSICAL_AVAILABLE", "network=\(id)")
+            return
+        }
+        let targets = endpoints.values.filter { $0.profileID == id && $0.uuid.map { check.hosts.contains($0.lowercased()) } == true }
+        let reachable = targets.filter { $0.available }
+        let allFailed = check.hosts.allSatisfy { (check.failures[$0] ?? 0) >= 6 }
+        // If other peers work but the host route is gone, treat it as a remote
+        // offline host, not evidence that this instance requires a restart.
+        let suspect = !runtime.hasPeers || (!reachable.isEmpty && allFailed)
+        if now >= check.nextLog {
+            check.nextLog = now + 10
+            resumeChecks[id] = check
+            // etResumeLog("CHECK", "network=\(id) age_s=\(Int(now-check.started)) silence_s=\(Int(now - max(check.started, check.lastHealthyUptime))) peers=\(runtime.hasPeers) targets=\(targets.count) reachable=\(reachable.count) all_failed=\(allFailed) suspect=\(suspect) gate=\(recoveryGate.blockingReason())")
+        }
+        if now - check.started >= 180 {
+            resumeChecks.removeValue(forKey: id)
+            // etResumeLog("EXPIRED", "network=\(id)")
+            return
+        }
+        guard !check.restarted, now - max(check.started, check.lastHealthyUptime) >= 60, suspect, !stoppingNetworks.contains(id) else { return }
+        recoveryGate.performIfIdle {
+            // Continue observing the result, but never restart twice within
+            // the same foreground check.
+            check.restarted = true
+            resumeChecks[id] = check
+            // etResumeLog("RESTART", "network=\(id) reason=\(runtime.hasPeers ? "forwarding_unverified" : "no_peers")")
+            stop(id, preserveRecovery: true)
+            let replacement = Runtime()
+            replacement.reconnecting = true
+            runtimes[id] = replacement
+        }
     }
     private func sync<T>(_ work: () -> T) -> T {
         DispatchQueue.getSpecific(key: queueKey) == true ? work() : queue.sync(execute: work)
@@ -313,6 +436,7 @@ struct EasyTierNetworkProfile: Codable {
             // let fault = policy.fault?.rawValue ?? "unknown"
             guard policy.commitRestart(now: ProcessInfo.processInfo.systemUptime) else { return }
             recoveryPolicies[id] = policy
+            // etResumeLog("POLICY_RESTART", "network=\(id) \(policy.diagnosticDetails(now: now))")
             /* Diagnostics disabled: easyTierLog("[ETRecovery] event=RESTART reason=%@ attempt=%d network_id=%@", fault, policy.attempts, id) */
             stop(id, preserveRecovery: true)
         }
@@ -409,6 +533,7 @@ struct EasyTierNetworkProfile: Codable {
             // let began = ProcessInfo.processInfo.systemUptime
             /* Diagnostics disabled: easyTierLog("[ETDiscovery] event=NETWORK_STOP_BEGIN network_id=%@ automatic=%@", id, preserveRecovery ? "true" : "false") */
             runtime.core.stop()
+            // etResumeLog("CORE_STOPPED", "network=\(id)")
             /* Diagnostics disabled: easyTierLog("[ETDiscovery] event=NETWORK_STOP_END network_id=%@ elapsed_ms=%.1f", id, (ProcessInfo.processInfo.systemUptime - began) * 1000) */
             self.queue.async {
                 self.stoppingNetworks.remove(id)
@@ -456,7 +581,10 @@ struct EasyTierNetworkProfile: Codable {
             guard !stoppingNetworks.contains(profile.id) else { continue }
             let runtime = runtimes[profile.id] ?? Runtime()
             runtimes[profile.id] = runtime
-            defer { considerRecovery(profile.id, runtime: runtime) }
+            defer {
+                considerRecovery(profile.id, runtime: runtime)
+                considerResumeRecovery(profile.id, runtime: runtime)
+            }
             if !runtime.startAttempted {
                 if recoveryPolicies[profile.id]?.awaitingStart == true {
                     runtime.reconnecting = true
@@ -475,6 +603,7 @@ struct EasyTierNetworkProfile: Codable {
                         recoveryPolicies[profile.id]?.didStart()
                     } else { try runtime.core.start(profile.configuration) }
                     runtime.running = true
+                    // etResumeLog("CORE_STARTED", "network=\(profile.id)")
                     /* Diagnostics disabled: easyTierLog("[ETDiscovery] event=CORE_STARTED network_id=%@ recovery_attempt=%d", profile.id, recoveryPolicies[profile.id]?.attempts ?? 0) */
                 } catch {
                     runtime.failed = true
@@ -497,6 +626,9 @@ struct EasyTierNetworkProfile: Codable {
                     // A delayed management RPC does not prove the data tunnel
                     // has failed. Preserve live peers, port forwards and media.
                     runtime.statusTimeouts += 1
+                    if resumeChecks[profile.id] != nil && (runtime.statusTimeouts == 1 || runtime.statusTimeouts % 5 == 0) {
+                        // etResumeLog("STATUS_TIMEOUT", "network=\(profile.id) count=\(runtime.statusTimeouts)")
+                    }
                     recordRecoveryFault(.unresponsive, id: profile.id)
                     /* Diagnostics disabled: easyTierLog("[ETDiscovery] event=STATUS_TIMEOUT network=%@ count=%d core_preserved=true", profile.configuration.networkName, runtime.statusTimeouts) */
                     continue
@@ -621,8 +753,9 @@ struct EasyTierNetworkProfile: Codable {
     private func scheduleProbe(_ endpoint: Endpoint, delay: TimeInterval, preferred: Bool) {
         guard !endpoint.probing else { return }
         endpoint.probing = true
+        let epoch = probeEpoch
         queue.asyncAfter(deadline: .now() + delay) { [weak self, weak endpoint] in
-            guard let self, let endpoint else { return }
+            guard let self, let endpoint, self.probeEpoch == epoch else { return }
             guard self.endpoints.values.contains(where: { $0 === endpoint }), endpoint.available,
                   self.discoveryProbeGate.shouldProbe(hostUUID: endpoint.uuid) else {
                 endpoint.probing = false
@@ -645,22 +778,24 @@ struct EasyTierNetworkProfile: Codable {
         let address = endpoint.address
         let knownUUID = endpoint.uuid
         let httpsPort = endpoint.https
+        let epoch = probeEpoch
         let operation = BlockOperation { [weak self, weak endpoint] in
             guard let self, let endpoint else { return }
             let http = HttpManager(address: address, httpsPort: httpsPort, serverCert: nil)!
             guard let token = self.discoveryProbeGate.beginProbe(hostUUID: knownUUID, cancellation: { http.cancelRequests() }) else {
-                self.queue.async { endpoint.probing = false }
+                self.queue.async { if self.probeEpoch == epoch { endpoint.probing = false } }
                 return
             }
+            let began = ProcessInfo.processInfo.systemUptime
             let response = ServerInfoResponse()
             http.executeRequestSynchronously(HttpRequest.make(response: response, request: http.newHttpServerInfoRequest(true)))
             guard self.discoveryProbeGate.finishProbe(token) else {
-                self.queue.async { endpoint.probing = false }
+                self.queue.async { if self.probeEpoch == epoch { endpoint.probing = false } }
                 return
             }
             if response.isStatusOk() {
                 self.queue.async {
-                    guard self.endpoints.values.contains(where: { $0 === endpoint }) else { return }
+                    guard self.probeEpoch == epoch, self.endpoints.values.contains(where: { $0 === endpoint }) else { return }
                     self.recoveryPolicies[endpoint.profileID]?.recordTraffic(now: ProcessInfo.processInfo.systemUptime)
                 }
             }
@@ -680,6 +815,7 @@ struct EasyTierNetworkProfile: Codable {
                 // A discovered HTTPS port can differ from the Sunshine default.
                 let remoteHTTPS = Int(response.getStringTag("HttpsPort") ?? "47984") ?? 47984
                 self.queue.async {
+                    guard self.probeEpoch == epoch else { return }
                     var completed = false
                     defer {
                         if completed {
@@ -711,6 +847,7 @@ struct EasyTierNetworkProfile: Codable {
                     }
                     completed = true
                     endpoint.uuid = uuid
+                    self.recordResumeProbe(endpoint, success: true, status: Int(response.statusCode), elapsedMS: Int((ProcessInfo.processInfo.systemUptime - began) * 1000))
                     self.knownVirtualIPsByHost[uuid.lowercased()] = endpoint.ipv4
                     self.publishRegistry()
                     host.httpsPort = endpoint.https
@@ -723,7 +860,13 @@ struct EasyTierNetworkProfile: Codable {
                     let discovery = self.discovery
                     DispatchQueue.global(qos: .utility).async { discovery?.ingestEasyTierHost(host) }
                 }
-            } else { self.queue.async { self.retryProbe(endpoint) } }
+            } else {
+                self.queue.async {
+                    guard self.probeEpoch == epoch else { return }
+                    self.recordResumeProbe(endpoint, success: false, status: Int(response.statusCode), elapsedMS: Int((ProcessInfo.processInfo.systemUptime - began) * 1000))
+                    self.retryProbe(endpoint)
+                }
+            }
         }
         operation.queuePriority = preferred ? .high : .normal
         probes.addOperation(operation)

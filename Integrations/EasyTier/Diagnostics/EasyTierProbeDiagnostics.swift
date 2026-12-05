@@ -240,3 +240,9 @@ import UIKit
     }
 }
 #endif
+
+/// Temporary, console-only foreground recovery diagnostics. Never log raw TOML,
+/// secrets, certificates or key material; no persistent file logger is enabled.
+func etResumeLog(_ event: String, _ details: String) {
+    // NSLog("[ETResume] event=%@ %@", event, details)
+}

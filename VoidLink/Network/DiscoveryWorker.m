@@ -125,7 +125,7 @@ static const NSUInteger DISCOVERY_BATCH_SIZE = 3;
         dispatch_async(queue, ^{
             ServerInfoResponse *response = nil;
             if (!self.cancelled && [race canProbePhysical:physical]) {
-                response = [self requestInfoWithManager:manager];
+                response = [self requestInfoWithManager:manager address:addresses[index]];
             }
             BOOL valid = !self.cancelled && [race canProbePhysical:physical] && response && [self checkResponse:response];
             @synchronized (lock) {
@@ -303,11 +303,21 @@ static const NSUInteger DISCOVERY_BATCH_SIZE = 3;
     } // synchronized host publication
 }
 
-- (ServerInfoResponse *)requestInfoWithManager:(HttpManager *)manager {
+- (ServerInfoResponse *)requestInfoWithManager:(HttpManager *)manager address:(NSString *)address {
     ServerInfoResponse *response = [[ServerInfoResponse alloc] init];
-    [manager executeRequestSynchronously:[HttpRequest requestForResponse:response
-                                                         withUrlRequest:[manager newServerInfoRequest:true]
-                                          fallbackError:401 fallbackRequest:[manager newHttpServerInfoRequest]]];
+    HttpRequest *request = [HttpRequest requestForResponse:response
+                                          withUrlRequest:[manager newServerInfoRequest:true]
+                                           fallbackError:401 fallbackRequest:[manager newHttpServerInfoRequest]];
+    NSTimeInterval began = NSProcessInfo.processInfo.systemUptime;
+    [manager executeRequestSynchronously:request];
+#if !TARGET_OS_TV
+    if (!self.cancelled && [[EasyTierNetworkManager shared] isEasyTierAddress:address]) {
+        [[EasyTierNetworkManager shared] reportDiscoveryProbeForAddress:address
+            success:[self checkResponse:response] status:response.statusCode
+            scheme:request.request.URL.scheme ?: @"unknown"
+            elapsedMS:(NSInteger)((NSProcessInfo.processInfo.systemUptime - began) * 1000)];
+    }
+#endif
     return response;
 }
 
