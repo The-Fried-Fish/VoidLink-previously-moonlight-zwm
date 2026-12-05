@@ -1355,7 +1355,7 @@ double rc_expo(double x, double expo) {
     if (@available(iOS 13.0, *)) radialMenuButton = ControllerNavigator.radialMenuButton;
     [self setButtonFlag:voidController flags:(int)radialMenuButton];
     [self updateFinished:voidController];
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 0.03*NSEC_PER_SEC), dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 0.09*NSEC_PER_SEC), dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
         [self clearButtonFlag:voidController flags:radialMenuButton];
         [self updateFinished:voidController];
     });

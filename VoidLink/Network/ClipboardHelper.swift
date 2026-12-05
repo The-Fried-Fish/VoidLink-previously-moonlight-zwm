@@ -631,6 +631,8 @@ import ImageIO
         let picker = UIDocumentPickerViewController(forOpeningContentTypes: folders ? [.folder] : [.item], asCopy: false)
         picker.allowsMultipleSelection = true
         picker.delegate = delegate; picker.modalPresentationStyle = .formSheet
+        // Clear the HUD and pending button highlights before the system picker takes focus.
+        GamepadNavigationIllustrationHud.finishHudDetach()
         presenter.present(picker, animated: true)
         return picker
     }
