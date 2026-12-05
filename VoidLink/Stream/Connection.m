@@ -779,7 +779,8 @@ void ClConnectionStarted(void)
 void ClConnectionTerminated(int errorCode)
 {
 #if !TARGET_OS_TV
-    [activeClipboardSession stop];
+    // Queue clipboard/UI cleanup without delaying the stream's termination callback.
+    [activeClipboardSession stopWithCompletion:nil];
     /* Diagnostics disabled: [VLEasyTierStabilityLog recordEvent:@"TERMINATED" details:[NSString stringWithFormat:@"error=%d auto_resume=false", errorCode]] */;
 
 #endif
@@ -896,9 +897,6 @@ void ClDs5HapticsIrV2(const LI_DS5_HAPTICS_IR_FRAME_V2* frame)
     if (_diagnosticTimer) { dispatch_source_cancel(_diagnosticTimer); _diagnosticTimer = nil; }
     /* Diagnostics disabled: [VLEasyTierStabilityLog recordEvent:@"CLEANUP_BEGIN" details:@"waiting_for=LiStopConnection"] */;
 #endif
-#if !TARGET_OS_TV
-    [_clipboardSession stop];
-#endif
 #if TARGET_OS_TV
     _audioPlaybackTerminated = YES;
 #endif
@@ -924,22 +922,35 @@ void ClDs5HapticsIrV2(const LI_DS5_HAPTICS_IR_FRAME_V2* frame)
     // We dispatch this async to get out because this can be invoked
     // on a thread inside common and we don't want to deadlock. It also avoids
     // blocking on the caller's thread waiting to acquire initLock.
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^{
-        [initLock lock];
+    dispatch_block_t finishNativeTeardown = ^{
+        dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^{
+            [initLock lock];
 #if !TARGET_OS_TV
-        self->_diagnosticRunning = NO;
+            self->_diagnosticRunning = NO;
 #endif
-        LiStopConnection();
+            LiStopConnection();
 #if !TARGET_OS_TV
-        // The read callback borrows its Swift context until common-c joins the receive thread.
-        [self->_directUSBVideoChannel close];
-        [[EasyTierNetworkManager shared] endCriticalActivity:self->_etRecoveryActivity];
-        self->_etRecoveryActivity = nil;
-        /* Diagnostics disabled: [VLEasyTierStabilityLog recordEvent:@"CLEANUP_COMPLETE" details:@"source=LiStopConnection"] */;
-        /* Diagnostics disabled: [VLEasyTierStabilityLog endSession:self->_diagnosticSessionID reason:@"connection_cleanup_complete"] */;
+            // The read callback borrows its Swift context until common-c joins the receive thread.
+            [self->_directUSBVideoChannel close];
+            [[EasyTierNetworkManager shared] endCriticalActivity:self->_etRecoveryActivity];
+            self->_etRecoveryActivity = nil;
+            /* Diagnostics disabled: [VLEasyTierStabilityLog recordEvent:@"CLEANUP_COMPLETE" details:@"source=LiStopConnection"] */;
+            /* Diagnostics disabled: [VLEasyTierStabilityLog endSession:self->_diagnosticSessionID reason:@"connection_cleanup_complete"] */;
 #endif
-        [initLock unlock];
-    });
+            [initLock unlock];
+        });
+    };
+#if !TARGET_OS_TV
+    if (_clipboardSession) {
+        // Run cleanup on main without blocking this callback thread. Only
+        // schedule common-c destruction once clipboard senders have stopped.
+        [_clipboardSession stopWithCompletion:finishNativeTeardown];
+    } else {
+        finishNativeTeardown();
+    }
+#else
+    finishNativeTeardown();
+#endif
 }
 
 #if TARGET_OS_TV
