@@ -10856,31 +10856,31 @@
         }
       }
     },
-    "End Streaming and Restore Physical Displays" : {
+    "End Streaming (Quit Remote App)" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "End Streaming and Restore Physical Displays"
+            "value" : "End Streaming (Quit Remote App)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "结束串流并恢复实体显示"
+            "value" : "结束串流 (退出远程 app)"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "結束串流並恢復實體顯示"
+            "value" : "結束串流 (退出遠端 app)"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "結束串流並恢復實體顯示"
+            "value" : "結束串流 (退出遠端 app)"
           }
         }
       }
@@ -25350,6 +25350,35 @@
         }
       }
     },
+    "Streaming session ended" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Streaming session ended"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "串流状态已结束"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "串流狀態已結束"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "串流狀態已結束"
+          }
+        }
+      }
+    },
     "Stroke Type" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -26381,31 +26410,31 @@
         }
       }
     },
-    "This display will be the host’s only display. All other displays will be disabled and go black." : {
+    "This display will be the host's only display. You may need to “End Streaming” first to ensure this display strategy takes effect." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This display will be the host’s only display. All other displays will be disabled and go black."
+            "value" : "This display will be the host's only display. You may need to “End Streaming” first to ensure this display strategy takes effect."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此设备将作为主机的唯一显示，其他显示将被禁用黑屏。"
+            "value" : "此设备将作为主机的唯一显示。可能需要先“结束串流”，才能确保该显示策略生效。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此裝置將作為主機的唯一顯示，其他顯示將被停用並黑屏。"
+            "value" : "此裝置將作為主機的唯一顯示。可能需要先「結束串流」，才能確保該顯示策略生效。"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此裝置將作為主機的唯一顯示，其他顯示將被停用並黑屏。"
+            "value" : "此裝置將作為主機的唯一顯示。可能需要先「結束串流」，才能確保該顯示策略生效。"
           }
         }
       }
@@ -26439,31 +26468,31 @@
         }
       }
     },
-    "This display will extend the host's desktop. If physical displays are disabled, restore them first to use the virtual display as a secondary display." : {
+    "This display will extend the host's desktop. You may need to “End Streaming” first to ensure this display strategy takes effect." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This display will extend the host's desktop. If physical displays are disabled, restore them first to use the virtual display as a secondary display."
+            "value" : "This display will extend the host's desktop. You may need to “End Streaming” first to ensure this display strategy takes effect."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此设备将作为主机的扩展显示。如果实体显示被禁用，需要先恢复实体显示，才能将虚拟显示作为副显示。"
+            "value" : "此设备将作为主机的扩展显示。可能需要先“结束串流”，才能确保该显示策略生效。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此裝置將作為主機的延伸顯示。如果實體顯示已停用，需要先恢復實體顯示，才能將虛擬顯示作為副顯示。"
+            "value" : "此裝置將作為主機的延伸顯示。可能需要先「結束串流」，才能確保該顯示策略生效。"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此裝置將作為主機的延伸顯示。如果實體顯示已停用，需要先恢復實體顯示，才能將虛擬顯示作為副顯示。"
+            "value" : "此裝置將作為主機的延伸顯示。可能需要先「結束串流」，才能確保該顯示策略生效。"
           }
         }
       }

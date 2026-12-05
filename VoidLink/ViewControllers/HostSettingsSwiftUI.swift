@@ -322,7 +322,7 @@ private struct HostSettingsDialogOutline: ViewModifier {
         switch layer {
         case .main:
             if highlightedID == "target", store?.preferences.target == .physical { store?.chooseDisplay() }
-            else if highlightedID == "strategy", store?.canRestorePhysicalDisplays == true { store?.restorePhysicalDisplays() }
+            else if highlightedID == "strategy", store?.canEndStreaming == true { store?.endStreaming() }
             else if highlightedID == "resolutions" { enter(.resolutions, initial: initialResolutionNode) }
         case .resolutions:
             if let store, let index = index(prefix: "resolution-"), store.resolutions.items.indices.contains(index) {
@@ -370,8 +370,8 @@ private struct HostSettingsDialogOutline: ViewModifier {
                              ControllerNavigationElement(control: forwardControl, action: "widgetOperationForward")]
                 if highlightedID == "target", store?.preferences.target == .physical {
                     elements.append(ControllerNavigationElement(control: chooseDisplayControl, action: "Choose Physical Display"))
-                } else if highlightedID == "strategy", store?.canRestorePhysicalDisplays == true {
-                    elements.append(ControllerNavigationElement(control: chooseDisplayControl, action: "End Streaming and Restore Physical Displays"))
+                } else if highlightedID == "strategy", store?.canEndStreaming == true {
+                    elements.append(ControllerNavigationElement(control: chooseDisplayControl, action: "End Streaming (Quit Remote App)"))
                 }
             } else if highlightedID == "resolutions" {
                 elements.append(ControllerNavigationElement(control: confirmControl, action: "Edit"))
@@ -399,7 +399,7 @@ private struct HostSettingsDialogOutline: ViewModifier {
         // Sort action roles identically in both layouts. HUD renders higher priorities first.
         func priority(_ element: ControllerNavigationElement) -> Int {
             switch element.action {
-            case "Choose Physical Display", "End Streaming and Restore Physical Displays": return 6
+            case "Choose Physical Display", "End Streaming (Quit Remote App)": return 6
             case "holdToExit": return 0
             case "menuNavigation": return element.control.type == .cluster ? 3 : 2
             case "Delete", "widgetOperationForward": return 4
@@ -484,7 +484,7 @@ private struct HostSettingsDialogOutline: ViewModifier {
         if layer == .main, highlightedID == "target" || highlightedID == "strategy" {
             if control == chooseDisplayControl, highlightedID == "target", store?.preferences.target == .physical {
                 shortPress()
-            } else if control == chooseDisplayControl, highlightedID == "strategy", store?.canRestorePhysicalDisplays == true {
+            } else if control == chooseDisplayControl, highlightedID == "strategy", store?.canEndStreaming == true {
                 shortPress()
             } else if control == backwardControl || control == forwardControl {
                 operate(forward: control == forwardControl)
@@ -827,15 +827,21 @@ private struct HostSettingsSwiftUIView: View {
                             Text(store.preferences.strategy.detail)
                                 .font(usesCompactLayout ? .caption : .footnote)
                                 .foregroundColor(.secondary)
-                            if store.canRestorePhysicalDisplays {
+                            if store.canEndStreaming {
                                 HStack(spacing: 8) {
-                                    if store.isRestoringPhysicalDisplays {
+                                    if store.isEndingStreaming {
                                         ProgressView()
                                             .progressViewStyle(CircularProgressViewStyle())
                                     }
-                                    Button("End Streaming and Restore Physical Displays", action: store.restorePhysicalDisplays)
+                                    Button(action: store.endStreaming) {
+                                        if store.showsEndStreamingSuccess {
+                                            Text("Streaming session ended")
+                                        } else {
+                                            Text("End Streaming (Quit Remote App)")
+                                        }
+                                    }
                                         .font(PublicUtils.isTVOS ? .caption2 : .footnote)
-                                        .disabled(store.isRestoringPhysicalDisplays)
+                                        .disabled(store.isEndingStreaming || store.showsEndStreamingSuccess)
                                 }
                             }
                         }
@@ -1263,7 +1269,8 @@ private struct FoundationHostDisplay: Identifiable {
     @Published private(set) var displayQueryFailed = false
     @Published private(set) var isRecoveringDisplay = false
     @Published var showsDisplaySelection = false
-    @Published private(set) var isRestoringPhysicalDisplays = false
+    @Published private(set) var isEndingStreaming = false
+    @Published private(set) var showsEndStreamingSuccess = false
 
     private let host: TemporaryHost
     private let originalAddresses: Set<String>
@@ -1406,18 +1413,26 @@ private struct FoundationHostDisplay: Identifiable {
         preferences.strategy = strategy
     }
 
-    var canRestorePhysicalDisplays: Bool {
-        preferences.target == .virtual && preferences.strategy == .secondary
+    var canEndStreaming: Bool {
+        host.pairState == .paired
+            && preferences.target == .virtual
+            && (preferences.strategy == .only || preferences.strategy == .secondary)
     }
 
-    func restorePhysicalDisplays() {
-        guard canRestorePhysicalDisplays, !isRestoringPhysicalDisplays,
+    func endStreaming() {
+        guard canEndStreaming, !isEndingStreaming, !showsEndStreamingSuccess,
               let mainFrame = ControllerUtil.delegate as? MainFrameViewController else { return }
-        isRestoringPhysicalDisplays = true
+        isEndingStreaming = true
         let app = TemporaryApp()
         app.host = host
-        mainFrame.quitApp(app, showLoadingFrame: false) { [weak self] _ in
-            self?.isRestoringPhysicalDisplays = false
+        mainFrame.quitApp(app, showLoadingFrame: false) { [weak self] success in
+            guard let self else { return }
+            self.isEndingStreaming = false
+            guard success, !self.closed else { return }
+            self.showsEndStreamingSuccess = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+                self?.showsEndStreamingSuccess = false
+            }
         }
     }
 

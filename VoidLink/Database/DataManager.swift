@@ -46,15 +46,15 @@ enum HostDisplayStrategy: Int, CaseIterable {
         switch self {
         case .automatic: return "The host will assign the display.".localized
         case .primary: return "This display will be the primary streaming display. Desktop shortcut icons will appear here by default.".localized
-        case .only: return "This display will be the host’s only display. All other displays will be disabled and go black.".localized
-        case .secondary: return "This display will extend the host's desktop. If physical displays are disabled, restore them first to use the virtual display as a secondary display.".localized
+        case .only: return "This display will be the host's only display. You may need to “End Streaming” first to ensure this display strategy takes effect.".localized
+        case .secondary: return "This display will extend the host's desktop. You may need to “End Streaming” first to ensure this display strategy takes effect.".localized
         }
     }
 }
 
 struct HostDisplayPreferences {
-    var target = HostTargetDisplay.physical
-    var strategy = HostDisplayStrategy.primary
+    var target = HostTargetDisplay.automatic
+    var strategy = HostDisplayStrategy.automatic
     var customResolutions: [HostCustomResolution] = []
     var selectedResolutionIndex = -1
     var physicalDisplayID = ""
@@ -283,8 +283,8 @@ final class DataManager: NSObject {
         var preferences = HostDisplayPreferences()
         managedObjectContext.performAndWait {
             guard let record = findHost(host) else { return }
-            preferences.target = HostTargetDisplay(rawValue: record.targetDisplay?.intValue ?? 1) ?? .physical
-            preferences.strategy = HostDisplayStrategy(rawValue: record.displayStrategy?.intValue ?? 2) ?? .primary
+            preferences.target = HostTargetDisplay(rawValue: record.targetDisplay?.intValue ?? 0) ?? .automatic
+            preferences.strategy = HostDisplayStrategy(rawValue: record.displayStrategy?.intValue ?? -1) ?? .automatic
             preferences.physicalDisplayID = record.physicalDisplayID ?? ""
             preferences.physicalDisplayName = record.physicalDisplayName ?? ""
             preferences.customResolutions = PublicUtils.customResolutions(from: record.customResolutions)
