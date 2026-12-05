@@ -7438,25 +7438,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Would you like to open [Settings → Apps → VoidLink → Paste from Other Apps] to allow VoidLink to read the system clipboard? After granting permission, copy the target text or image again."
+            "value" : "Would you like to open [Settings → Apps → VoidLink → Paste from Other Apps] to allow VoidLink to read the system clipboard?"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "是否前往 [设置 → App → VoidLink → 从其他 App 粘贴] 授权 VoidLink 读取系统剪贴板，完成后请重新复制目标文本或图片"
+            "value" : "是否前往 [设置 → App → VoidLink → 从其他 App 粘贴] 授权 VoidLink 读取系统剪贴板"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "是否前往 [設定 → App → VoidLink → 從其他 App 貼上] 授權 VoidLink 讀取系統剪貼簿，完成後請重新拷貝目標文字或圖片"
+            "value" : "是否前往 [設定 → App → VoidLink → 從其他 App 貼上] 授權 VoidLink 讀取系統剪貼簿"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "是否前往 [設定 → App → VoidLink → 從其他 App 貼上] 授權 VoidLink 讀取系統剪貼簿，完成後請重新拷貝目標文字或圖片"
+            "value" : "是否前往 [設定 → App → VoidLink → 從其他 App 貼上] 授權 VoidLink 讀取系統剪貼簿"
           }
         }
       }

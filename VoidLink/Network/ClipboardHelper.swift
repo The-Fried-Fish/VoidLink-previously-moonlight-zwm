@@ -461,7 +461,9 @@ import ImageIO
     }
 
     private func sendClipboard() {
-        guard textImageSyncEnabled, FoundationClipboardUI.canReadSystemClipboard() else { return }
+        guard textImageSyncEnabled, FoundationClipboardUI.canReadSystemClipboard(beforeContinuing: { [weak self] in
+            self?.sendClipboard()
+        }) else { return }
         do { try ensureActive() } catch { fail(error); return }
         clipboardMonitor?.recordCurrentChange()
         revision &+= 1
@@ -1380,8 +1382,8 @@ private final class FSClipboardFileTransferUI: NSObject, UIDocumentPickerDelegat
         }
     }
 
-    fileprivate static func canReadSystemClipboard() -> Bool {
-        GenericUtils.canReadSystemClipboard(in: streamPresenter)
+    fileprivate static func canReadSystemClipboard(beforeContinuing: @escaping () -> Void) -> Bool {
+        GenericUtils.canReadSystemClipboard(in: streamPresenter, beforeContinuing: beforeContinuing)
     }
 
     @objc static func sendFiles() {

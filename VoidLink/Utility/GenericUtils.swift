@@ -814,16 +814,15 @@ import UIKit
             })
     }
 
-    private static let clipboardReadAuthorizationTipKey = "hasShownClipboardReadAuthorizationTip"
+    private static let clipboardReadAuthorizationTipKey = "hasShownClipboardReadAuthorizationTip76"
     private static weak var clipboardReadAuthorizationAlert: UIAlertController?
 
     @objc public static func hasShownClipboardReadAuthorizationTip() -> Bool {
         UserDefaults.standard.bool(forKey: clipboardReadAuthorizationTipKey)
     }
 
-    /// The first clipboard change shows guidance without reading its contents.
-    /// The caller consumes that change and waits for the user to copy again.
-    @objc public static func canReadSystemClipboard(in vc: UIViewController?) -> Bool {
+    /// The first clipboard change shows guidance, then retries the read before continuing either action.
+    @objc public static func canReadSystemClipboard(in vc: UIViewController?, beforeContinuing: @escaping () -> Void) -> Bool {
 #if os(tvOS)
         return false
 #else
@@ -844,10 +843,13 @@ import UIKit
             buttonTitle: "clipboardReadAuthorizationOpenSettings".localized,
             countdown: 0,
             completion: {
-                guard !AlertControllerUtil.actionCancelled else { return }
+                let openSettings = !AlertControllerUtil.actionCancelled
                 let alert = clipboardReadAuthorizationAlert
                 DispatchQueue.main.async {
                     AlertControllerUtil.afterActionDismissal(of: alert) {
+                        clipboardReadAuthorizationAlert = nil
+                        beforeContinuing()
+                        guard openSettings else { return }
                         guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
                         UIApplication.shared.open(url, options: [:], completionHandler: nil)
                     }
