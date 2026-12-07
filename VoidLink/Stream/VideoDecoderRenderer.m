@@ -93,7 +93,11 @@ extern int ff_isom_write_av1c(AVIOContext *pb, const uint8_t *buf, int size,
     // Updated on the main thread via notifications; a stale read here is harmless
     // (it only gates metrics collection).
     volatile BOOL _appInBackground;
-        
+
+    // Legacy/Off pacing: set while frames were dropped (backgrounded without PiP, or a
+    // failed display layer). Only touched on the submit path, so it needs no locking.
+    BOOL _awaitingKeyframeAfterDroppedFrames;
+
     // CMTime playTime;
     // NSTimeInterval previousLinkTime;
 }
@@ -1320,8 +1324,34 @@ int DrSubmitDecodeUnit(PDECODE_UNIT decodeUnit);
 
     if (_framePacingMode == FramePacingModeLegacy || _framePacingMode == FramePacingModeOff) {
         // Enqueue the next frame
-        if(appDidEnterBackgroundWithoutPip) [self->_displayLayer flush];
-        else [self->_displayLayer enqueueSampleBuffer:sampleBuffer];
+        if (appDidEnterBackgroundWithoutPip) {
+            [self->_displayLayer flush];
+            // Frames are being dropped, so the next frame we show must be a keyframe.
+            self->_awaitingKeyframeAfterDroppedFrames = YES;
+        }
+        else {
+            // Upstream #185: after the app comes back from the background, the stream used to
+            // freeze in Legacy/Off pacing. Frames dropped while backgrounded leave the display
+            // layer with only P-frames that reference missing pictures, and iOS may also have
+            // failed the layer. Queue pacing recovers via checkDisplayLayer on its display link;
+            // these modes never did. Recover here: reset a failed layer, and skip frames until a
+            // keyframe arrives (returning DR_NEED_IDR asks the host for one).
+            if (self->_displayLayer.status == AVQueuedSampleBufferRenderingStatusFailed) {
+                Log(LOG_W, @"Display layer failed, flushing and waiting for a keyframe");
+                [self->_displayLayer flush];
+                self->_awaitingKeyframeAfterDroppedFrames = YES;
+            }
+
+            if (self->_awaitingKeyframeAfterDroppedFrames && du->frameType != FRAME_TYPE_IDR) {
+                CFRelease(dataBlockBuffer);
+                CFRelease(frameBlockBuffer);
+                CFRelease(sampleBuffer);
+                return DR_NEED_IDR;
+            }
+
+            self->_awaitingKeyframeAfterDroppedFrames = NO;
+            [self->_displayLayer enqueueSampleBuffer:sampleBuffer];
+        }
 
         if (du->frameType == FRAME_TYPE_IDR) {
             // Ensure the layer is visible now
