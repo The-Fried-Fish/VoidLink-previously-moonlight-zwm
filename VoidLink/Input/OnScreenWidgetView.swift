@@ -1390,11 +1390,25 @@ import ObjectiveC.runtime
         self.setupAtrributedText()
     }
     
+    private static let dubeolsikJamo: [String: String] = [
+        "Q": "ㅂ", "W": "ㅈ", "E": "ㄷ", "R": "ㄱ", "T": "ㅅ", "Y": "ㅛ", "U": "ㅕ", "I": "ㅑ", "O": "ㅐ", "P": "ㅔ",
+        "A": "ㅁ", "S": "ㄴ", "D": "ㅇ", "F": "ㄹ", "G": "ㅎ", "H": "ㅗ", "J": "ㅓ", "K": "ㅏ", "L": "ㅣ",
+        "Z": "ㅋ", "X": "ㅌ", "C": "ㅊ", "V": "ㅍ", "B": "ㅠ", "N": "ㅜ", "M": "ㅡ",
+    ]
+
+    // In Korean, letter keys (cmd is the same single letter, so not gamepad A/B/X/Y) also show the 2-set jamo
+    private func hangulKeyLabel(_ text: String) -> String {
+        guard Bundle.main.preferredLocalizations.first == "ko", text == cmdString,
+              let jamo = Self.dubeolsikJamo[text] else { return text }
+        return "\(text) \(jamo)"
+    }
+
     @objc func setupAtrributedText(){
         setupLabelFonts()
         
         var text = self.widgetLabel.contains("#") ? "\(self.widgetLabel.split(separator: "#").first ?? "")" : LocalizationHelper.localizedString(forKey: self.widgetLabel)
-        
+        text = hangulKeyLabel(text)
+
         if !OnScreenWidgetView.editMode, self.widgetType == .touchPad, !self.hasTemporaryLabel {
             text = ""
         }
@@ -1461,8 +1475,8 @@ import ObjectiveC.runtime
         }
         let cmdText = cleanedCmdStringLabelText()
         let labelText = label.text ?? label.attributedText?.string ?? ""
-        let duplicatesLabelText = cmdText.uppercased() == labelText.uppercased()
-        
+        let duplicatesLabelText = cmdText.uppercased() == labelText.uppercased() || hangulKeyLabel(cmdText) == labelText
+
         let cmdAttr = NSAttributedString(
             string: cmdText,
             attributes: [
