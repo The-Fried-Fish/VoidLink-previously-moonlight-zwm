@@ -794,6 +794,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     
     if (@available(iOS 13.0, *)) {
         ControllerNavigator.localRadialMenuButton = (ControllerElement)_settings.localRadialMenuButton.intValue;
+        ControllerNavigator.enableStreamingControllerNavigation = _settings.enableStreamingControllerNavigation;
         ControllerNavigator.streamingRadialMenuButton = (ControllerElement)_settings.streamingRadialMenuButton.intValue;
         ControllerNavigator.streamingRadialMenuDelay = (NSTimeInterval)_settings.streamingRadialMenuDelay.floatValue;
     }
@@ -862,9 +863,17 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
                                                  name:@"SettingsOverlayButtonPressedNotification"
                                                object:nil];
 
-    if(ControllerUtil.primaryGCController && _settings.framePacingMode.intValue != FramePacingModeInterpolation){
+    if(ControllerUtil.primaryGCController
+       && _settings.framePacingMode.intValue != FramePacingModeInterpolation
+       && _settings.enableControllerNavigation){
         NSString* radialMenuButton = [ControllerUtil stringFor:_settings.streamingRadialMenuButton.intValue];
-        [self updateTransientHUDText:[LocalizationHelper localizedStringForKey:@"Long press [%@] to activate controller menu", radialMenuButton]];
+        NSString* navigationHintKey = @"Long press [%@] to activate controller menu";
+#if !TARGET_OS_TV
+        if (!_settings.enableStreamingControllerNavigation) {
+            navigationHintKey = @"[%@] no longer opens controller navigation";
+        }
+#endif
+        [self updateTransientHUDText:[LocalizationHelper localizedStringForKey:navigationHintKey, radialMenuButton]];
         __weak StreamFrameViewController *weakSelf = self;
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             [weakSelf updateTransientHUDText:nil];
@@ -1891,6 +1900,9 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
         // [self->_streamView showOnScreenControls];
         
         [self->_controllerSupport connectionEstablished];
+#if !TARGET_OS_TV
+        [FoundationClipboardUI attachToStreamViewController:self];
+#endif
         
         if (self->_settings.statsOverlayEnabled) {
             self->_statsUpdateTimer = [NSTimer scheduledTimerWithTimeInterval:1.0f
@@ -1920,7 +1932,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     Log(LOG_I, @"Connection terminated: %d", errorCode);
     
     unsigned int portFlags = LiGetPortFlagsFromTerminationErrorCode(errorCode);
-    unsigned int portTestResults = self.streamConfig.usesUSBStreamTunnel ? ML_TEST_RESULT_INCONCLUSIVE
+    unsigned int portTestResults = (self.streamConfig.usesUSBStreamTunnel || self.streamConfig.easyTierEndpoint.length) ? ML_TEST_RESULT_INCONCLUSIVE
         : LiTestClientConnectivity(CONN_TEST_SERVER, 443, portFlags);
     
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -2110,7 +2122,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 
     Log(LOG_I, @"Stage %s failed: %d", stageName, errorCode);
     
-    unsigned int portTestResults = self.streamConfig.usesUSBStreamTunnel ? ML_TEST_RESULT_INCONCLUSIVE
+    unsigned int portTestResults = (self.streamConfig.usesUSBStreamTunnel || self.streamConfig.easyTierEndpoint.length) ? ML_TEST_RESULT_INCONCLUSIVE
         : LiTestClientConnectivity(CONN_TEST_SERVER, 443, portTestFlags);
 
     dispatch_async(dispatch_get_main_queue(), ^{

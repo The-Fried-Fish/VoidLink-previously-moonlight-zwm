@@ -8,6 +8,7 @@
 
 
 import Foundation
+import Darwin
 import ObjectiveC
 import UIKit
 import AVFoundation
@@ -15,6 +16,21 @@ import GameController
 import VideoToolbox
 
 @objc public class PublicUtils: NSObject {
+    /// Returns the system hardware identifier without a model-name lookup.
+    @objc public static let hardwareModelName: String = {
+        let identifier: String
+        #if targetEnvironment(simulator)
+        identifier = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] ?? "Simulator"
+        #else
+        var info = utsname()
+        guard uname(&info) == 0 else { return UIDevice.current.model }
+        identifier = withUnsafeBytes(of: info.machine) { bytes in
+            String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
+        }
+        #endif
+        return identifier
+    }()
+
     
     @objc public static let isProductionBuild: Bool = {
         return ["com.voidlink.iOS"
@@ -929,4 +945,62 @@ final class HostCustomResolution: NSObject, Codable {
         hasher.combine(height)
         return hasher.finalize()
     }
+}
+
+/// Animates progress punctuation without changing the discovery state or deadline.
+@objc(VLHostDiscoveryTitleAnimator) @objcMembers
+final class HostDiscoveryTitleAnimator: NSObject {
+    private weak var controller: UIViewController?
+    private var timer: Timer?
+    private var animated = false
+    private var paused = true
+    private var stem = ""
+    private var dots = 0
+    private(set) var baseTitle: String?
+
+    @objc(initWithController:)
+    init(controller: UIViewController) {
+        self.controller = controller
+        super.init()
+    }
+
+    @objc(setTitle:animated:)
+    func setTitle(_ title: String, animated: Bool) {
+        if baseTitle == title && self.animated == animated { return }
+        timer?.invalidate(); timer = nil
+        baseTitle = title
+        self.animated = animated
+        stem = title
+        while stem.last == "." || stem.last == "…" { stem.removeLast() }
+        dots = 0
+        render()
+        startTimer()
+    }
+
+    private func render() {
+        controller?.title = animated ? stem + String(repeating: ".", count: dots) : baseTitle
+    }
+
+    private func startTimer() {
+        guard animated, !paused, timer == nil else { return }
+        let timer = Timer(timeInterval: 0.35, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            self.dots = (self.dots + 1) % 4
+            self.render()
+        }
+        self.timer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    func pause() {
+        paused = true
+        timer?.invalidate(); timer = nil
+    }
+
+    func resume() {
+        paused = false
+        startTimer()
+    }
+
+    deinit { timer?.invalidate() }
 }

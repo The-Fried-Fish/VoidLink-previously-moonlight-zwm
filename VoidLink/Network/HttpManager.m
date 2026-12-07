@@ -74,6 +74,10 @@
     
     _baseHTTPURL = [NSString stringWithFormat:@"http://%@:%u", _urlSafeHostName, port];
     
+#if !TARGET_OS_TV
+    unsigned short mappedHttpsPort = [[EasyTierNetworkManager shared] httpsPortForAddress:hostAddressPortString];
+    if (mappedHttpsPort) httpsPort = mappedHttpsPort;
+#endif
     if (httpsPort) {
         _baseHTTPSURL = [NSString stringWithFormat:@"https://%@:%u", _urlSafeHostName, httpsPort];
     }

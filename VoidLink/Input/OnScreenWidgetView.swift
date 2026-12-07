@@ -99,7 +99,7 @@ import ObjectiveC.runtime
     @objc public var cmdString: String
     @objc public var showCmdStringLabel: Bool {
         if let parent = OnScreenWidgetView.mapping[self.parentSequence] {
-            return parent.cmdString.contains("LABELEDFOLDER")
+            return parent.isFolder && parent.folderType == .labeled
         }
         return false
     }
@@ -152,14 +152,13 @@ import ObjectiveC.runtime
     }
 
     private func updateComponentSize() {
+        if usesStyledDirectionPad { showDirectionPadStyle() }
         if self.isStickWheel {
             self.setupStickWheelLayers()
         }
         if self.isDisplacementBasedStickPad {
-            stickThumbSize = self.getDiameter(lengthFactor: self.componentSizeFactor)/4
-            self.denormalizedComponentSizeFactor = stickThumbSize*4/baselineDiameter
-            stickAnchorLayer.removeFromSuperlayer()
-            stickThumb.removeFromSuperlayer()
+            let componentDiameter = getDiameter(lengthFactor: componentSizeFactor)
+            denormalizedComponentSizeFactor = componentDiameter / baselineDiameter
             self.showStickIndicator()
             self.updateStickIndicator()
         }
@@ -184,9 +183,8 @@ import ObjectiveC.runtime
     @objc public var backgroundAlpha: CGFloat = 0.5
     @objc public var originalBackgroundAlpha: CGFloat = 0.5{
         didSet {
+            if usesStyledDirectionPad { showDirectionPadStyle() }
             if self.isDisplacementBasedStickPad {
-                self.stickAnchorLayer.removeFromSuperlayer()
-                self.stickThumb.removeFromSuperlayer()
                 self.showStickIndicator()
                 self.updateStickIndicator()
             }
@@ -277,7 +275,15 @@ import ObjectiveC.runtime
     @objc public var hasL3R3Indicator: Bool = false
     
     @objc public var isStickWheel: Bool = false
+    
     @objc public var isFolder: Bool = false
+    private var folderType: FolderType = .standard
+    enum FolderType {
+        case standard
+        case type2SlideRestricted
+        case labeled
+    }
+
     @objc public var containsShortcutAction: Bool = false
     @objc public var hasNonEditableLabel: Bool = false
     @objc public var hasTemporaryLabel: Bool = false
@@ -304,15 +310,20 @@ import ObjectiveC.runtime
     // shared touch-pad offsets/state
     @objc public var offsetX: CGFloat
     @objc public var offsetY: CGFloat
-    @objc var touchPointAnchored: Bool = false {
-        didSet {
+    private var requestedTouchPointAnchored = false
+    @objc var touchPointAnchored: Bool {
+        get { requestedTouchPointAnchored && (!(isDisplacementBasedStickPad || isDirectionPad) || gamingWidgetStyle.supportsTouchPointAnchoring) }
+        set {
+            requestedTouchPointAnchored = newValue
             // guard OnScreenWidgetView.editMode else {return}
             if self.isDisplacementBasedStickPad {
                 self.hasStickIndicatorOffset = touchPointAnchored
-                self.stickAnchorLayer.removeFromSuperlayer()
-                self.stickThumb.removeFromSuperlayer()
+                self.hasComponent = gamingWidgetStyle.supportsThumbSizing && !touchPointAnchored
                 self.showStickIndicator()
                 self.updateStickIndicator()
+            } else if isDirectionPad {
+                hasComponent = gamingWidgetStyle.supportsDirectionPadSizing
+                setupLrudDirectionIndicatorlayers()
             }
         }
     }
@@ -320,8 +331,59 @@ import ObjectiveC.runtime
     @objc public var l3r3Indicator = CAShapeLayer()
 
     // for LSPAD, RSPAD
-    @objc public var stickThumb = CAShapeLayer()
-    @objc public var stickAnchorLayer = CAShapeLayer()
+    private var gamingWidget = GamingWidget(style: .brokenRing)
+    @objc public var gamingWidgetStyle: GamingWidgetStyle = .brokenRing {
+        didSet {
+            if let kind = GamingWidgetKind.forCommand(touchPadString),
+               !GamingWidgetStyle.availableStyles(for: kind).contains(gamingWidgetStyle),
+               !(kind == .joystick && gamingWidgetStyle == .typeZ) {
+                gamingWidgetStyle = kind.defaultStyle
+            }
+            guard oldValue != gamingWidgetStyle else { return }
+            gamingWidget.detach()
+            gamingWidget = GamingWidget(style: gamingWidgetStyle)
+            if isDisplacementBasedStickPad {
+                hasStickIndicatorOffset = touchPointAnchored
+                hasComponent = gamingWidgetStyle.supportsThumbSizing && !touchPointAnchored
+                hasAnchorMode = gamingWidgetStyle.supportsTouchPointAnchoring
+                applyGamingWidgetStyleDefaults()
+                showStickIndicator()
+                updateStickIndicator()
+            } else if isDirectionPad {
+                hasComponent = gamingWidgetStyle.supportsDirectionPadSizing
+                hasAnchorMode = gamingWidgetStyle.supportsTouchPointAnchoring
+                if usesStyledDirectionPad {
+                    let defaults = gamingWidgetStyle.directionPadDefaults
+                    componentSizeFactor = defaults.componentSizeFactor
+                    if let width = defaults.widthFactor { widthFactor = width }
+                    if let height = defaults.heightFactor { heightFactor = height }
+                    if let highlight = defaults.highlightAlpha { tweakHighlightAlpha(alpha: highlight) }
+                    adjustTransparency(alpha: defaults.alpha, tweakBorderAlpha: false)
+                }
+                setupLrudDirectionIndicatorlayers()
+                setupAtrributedText()
+            }
+        }
+    }
+
+    private var usesStyledDirectionPad: Bool { isDirectionPad && gamingWidgetStyle != .highlightGrid }
+
+    private func applyGamingWidgetStyleDefaults() {
+        let defaults = gamingWidgetStyle.defaults
+        sensitivityFactorX = defaults.sensitivityX
+        sensitivityFactorY = defaults.sensitivity
+        if let size = gamingWidgetStyle.defaultJoystickSizeFactors {
+            widthFactor = size.width
+            heightFactor = size.height
+        }
+        componentSizeFactor = defaults.componentSizeFactor
+        adjustTransparency(alpha: defaults.alpha, tweakBorderAlpha: false)
+    }
+
+    func hideStickAnchor() {
+        guard isDisplacementBasedStickPad else { return }
+        gamingWidget.hideAnchor()
+    }
     
     // LSWHEEL/RSWHEEL
     @objc public var stickWheelLayer = CALayer()
@@ -334,8 +396,6 @@ import ObjectiveC.runtime
         didSet {
             guard OnScreenWidgetView.editMode else {return}
             if self.hasDisplacementBasedStickPad {
-                self.stickAnchorLayer.removeFromSuperlayer()
-                self.stickThumb.removeFromSuperlayer()
                 self.showStickIndicator()
                 self.updateStickIndicator()
             }
@@ -433,12 +493,7 @@ import ObjectiveC.runtime
     private var minimumBorderAlpha: CGFloat = 0.19
     private var defaultBorderColor: CGColor = UIColor(white: 0.2, alpha: 0.3).cgColor
     // private let voidlinkPurple: CGColor = UIColor(red: 0.5, green: 0.5, blue: 1.0, alpha: 0.86).cgColor
-    private let standardHighlightColor: UIColor = UIColor(
-        red: 0.46,
-        green: 0.74,
-        blue: 0.98,
-        alpha: 0.92
-    )
+    private var standardHighlightColor: UIColor { GamingWidget.standardHighlightColor }
 
     //slide buttons
     private var capturedTouches: NSMutableSet
@@ -575,8 +630,10 @@ import ObjectiveC.runtime
             if self.cmdString.contains("ERASER"){
                 self.functionalButtonString = "ERASER"
             }
-            if self.cmdString.contains("FOLDER") || self.cmdString.contains("LABELEDFOLDER") {
+            if self.cmdString.contains("FOLDER") {
                 self.functionalButtonString = "FOLDER"
+                if self.cmdString.contains("TYPE2FOLDER") {self.folderType = .type2SlideRestricted}
+                if self.cmdString.contains("LABELEDFOLDER") {self.folderType = .labeled}
             }
             if self.isRegularFunctionalButton {
                 self.buttonMode = .movable
@@ -604,15 +661,11 @@ import ObjectiveC.runtime
             if self.isDisplacementBasedStickPad {
                 self.widthFactor = 1.8
                 self.heightFactor = 1.8
-                self.backgroundAlpha = 0.43
-                self.originalBackgroundAlpha = 0.43
-                self.componentAlpha = self.backgroundAlpha
                 self.borderAlpha = 0.05
-                self.sensitivityFactorX = 0.6
-                self.sensitivityFactorY = 0.6
-                self.componentSizeFactor = 0.85
+                applyGamingWidgetStyleDefaults()
             }
             if self.isDirectionPad {
+                self.gamingWidgetStyle = .highlightGrid
                 self.widthFactor = 2
                 self.heightFactor = 2
                 self.sensitivityFactorX = 0
@@ -693,7 +746,9 @@ import ObjectiveC.runtime
         self.isFolder = self.cmdString.contains("FOLDER")
         self.containsShortcutAction = self.cmdString.contains("+")
         
-        self.hasComponent = self.isStickWheel || (self.isDisplacementBasedStickPad && !self.touchPointAnchored)
+        self.hasComponent = self.isStickWheel
+            || (self.isDisplacementBasedStickPad && gamingWidgetStyle.supportsThumbSizing && !self.touchPointAnchored)
+            || (self.isDirectionPad && gamingWidgetStyle.supportsDirectionPadSizing)
         self.hasL3R3Indicator = !self.isStickWheel && !self.isDirectionPad && self.widgetType == WidgetTypeEnum.touchPad
         
         /*
@@ -703,6 +758,7 @@ import ObjectiveC.runtime
          && (buttonMode == .slideAndHold || buttonMode == .slideToToggle)))*/
         self.hasTrackPoint = true
         self.hasNonEditableLabel = (self.cmdString == "DISABLETOUCH"
+                                    || self.cmdString == "HOSTFILECOPY"
                                     || self.cmdString == "GAMEPADOVERLAY"
                                     || self.cmdString == "DISABLETILT"
                                     || self.cmdString == "NOSINGLETOUCH")
@@ -716,7 +772,7 @@ import ObjectiveC.runtime
         
         self.isMagnifier = self.cmdString.contains("MAGNIFIER")
         
-        self.hasAnchorMode = isDisplacementBasedStickPad || isDirectionPad
+        self.hasAnchorMode = (isDisplacementBasedStickPad || isDirectionPad) && gamingWidgetStyle.supportsTouchPointAnchoring
         
 #if !os(tvOS)
         self.isMultipleTouchEnabled = self.widgetType == WidgetTypeEnum.button
@@ -909,6 +965,7 @@ import ObjectiveC.runtime
         self.sprintKeyThresholdPreviewLayer.strokeColor = self.buttonDownVisualEffectLayer.borderColor
         GraphicUtils.changeColor(layer: self.sprintSign, color: standardHighlightColor.withAlphaComponent(highlightAlpha))
         GraphicUtils.changeColor(layer: self.walkSign, color: standardHighlightColor.withAlphaComponent(highlightAlpha))
+        if usesStyledDirectionPad { showDirectionPadStyle() }
     }
 
     private func tweakAlpha(tweakBorderAlpha:Bool, tweakLabelAlpha:Bool = true){
@@ -1031,7 +1088,7 @@ import ObjectiveC.runtime
                                upIndicator, downIndicator, leftIndicator, rightIndicator,
                                sprintKeyThresholdPreviewLayer, walkKeyThresholdPreviewLayer,
                                stickWheelAxis, stickWheelLayer, stickWheelLayerSmall,
-                               sprintSign, walkSign, stickAnchorLayer, stickThumb, labelStackView.layer]
+                               sprintSign, walkSign, gamingWidget.anchorLayer, gamingWidget.thumbLayer, labelStackView.layer]
         func append(_ layer: CALayer, key: String) {
             result[key] = layer
             for (index, child) in (layer.sublayers ?? []).enumerated() {
@@ -1348,6 +1405,8 @@ import ObjectiveC.runtime
             switch cmdString {
             case "GAMEPADOVERLAY":
                 self.nonEditableWidgetLabel =  OnScreenWidgetView.gamepadOverlayFLag ? "=GamepadOverlayOn".localized : "=GamepadOverlayOff".localized
+            case "HOSTFILECOPY":
+                self.nonEditableWidgetLabel = (FoundationClipboardUI.fileSyncEnabled ? "=DisableHostFileCopy" : "=EnableHostFileCopy").localized
             case "DISABLETOUCH":
                 if let vc = StreamFrameViewController.sharedInstance() {
                     self.nonEditableWidgetLabel = vc.touchDisabled ? "=EnableTouch".localized : "=DisableTouch".localized
@@ -1372,7 +1431,7 @@ import ObjectiveC.runtime
             text = self.nonEditableWidgetLabel
         }
         
-        if self.isDisplacementBasedStickPad {
+        if self.isDisplacementBasedStickPad || usesStyledDirectionPad {
             text = ""
         }
                 
@@ -1555,8 +1614,6 @@ import ObjectiveC.runtime
             self.setupStickWheelLayers()
         }
         if self.isDisplacementBasedStickPad{
-            self.stickAnchorLayer.removeFromSuperlayer()
-            self.stickThumb.removeFromSuperlayer()
             self.showStickIndicator()
             self.updateStickIndicator()
         }
@@ -1716,21 +1773,11 @@ import ObjectiveC.runtime
     }
     
     private func setupLrudDirectionLayer(directionLayer:CAShapeLayer) {
-        let indicatorFrame = CAShapeLayer();
-        indicatorFrame.frame = CGRectMake(0, 0, 75*highlightSizeFactor, 75*highlightSizeFactor)
-        indicatorFrame.cornerRadius = 23 * highlightSizeFactor
-        if #available(iOS 13.0, *) {
-            indicatorFrame.cornerCurve = .continuous
-        }
-        directionLayer.borderWidth = 5.3 * min(1.0, highlightSizeFactor)
-        directionLayer.frame = indicatorFrame.bounds.insetBy(dx: -directionLayer.borderWidth, dy: -directionLayer.borderWidth) // Adjust the inset as needed
-        directionLayer.cornerRadius = indicatorFrame.cornerRadius + directionLayer.borderWidth
-        directionLayer.backgroundColor = UIColor.clear.cgColor
-        directionLayer.fillColor = UIColor.clear.cgColor
-        let path = UIBezierPath(roundedRect: directionLayer.bounds, cornerRadius: directionLayer.cornerRadius)
-        directionLayer.path = path.cgPath
-        directionLayer.borderColor = standardHighlightColor.cgColor
-        directionLayer.position = CGPoint(x: self.bounds.width/2, y: self.bounds.height/2)
+        // Preserve the legacy visibility transitions used for haptics while the
+        // selected skin supplies the visible direction feedback.
+        directionLayer.opacity = usesStyledDirectionPad ? 0 : 1
+        GamingWidget.configureHighlightGridLayer(directionLayer, highlightSizeFactor: highlightSizeFactor,
+            center: CGPoint(x: bounds.width / 2, y: bounds.height / 2), color: standardHighlightColor)
         if directionLayer.superlayer == nil {
             self.layer.insertSublayer(directionLayer, below: anchorBall)
         }
@@ -1752,6 +1799,7 @@ import ObjectiveC.runtime
     private var previousSprintMode:Bool = false
     private func handleLrudTouchMove(){
         if touchPointAnchored, !firstTouchMoved {
+            if usesStyledDirectionPad { showDirectionPadStyle() }
             return
         }
 
@@ -1776,7 +1824,7 @@ import ObjectiveC.runtime
                         self.sendComboButtonsUpEvent(comboStrings: [self.comboButtonStrings[0]])
                     }
                 }
-                self.sprintSign.isHidden = !isInSprintMode
+                self.sprintSign.isHidden = usesStyledDirectionPad || !isInSprintMode
                 if !directionPadTouchBegan, isInSprintMode, vibrationOn {
                     performVibrationFeedback()
                 }
@@ -1795,7 +1843,7 @@ import ObjectiveC.runtime
                         self.sendComboButtonsUpEvent(comboStrings: [self.comboButtonStrings[1]])
                     }
                 }
-                self.walkSign.isHidden = !isInWalkMode
+                self.walkSign.isHidden = usesStyledDirectionPad || !isInWalkMode
                 if !directionPadTouchBegan, isInWalkMode, vibrationOn {
                     performVibrationFeedback()
                 }
@@ -1812,9 +1860,7 @@ import ObjectiveC.runtime
         let nearZeroPoint = sensitivityFactorX == 0 || sensitivityFactorY == 0 ? false : abs(offsetX) < 16/sensitivityFactorX && abs(offsetY) < 16/sensitivityFactorY
         // NSLog("deltaX: %f, detalY: %f", deltaX, deltaY)
         
-        if self.stickWheelAxis.isHidden {
-            self.stickWheelAxis.isHidden = false
-        }
+        self.stickWheelAxis.isHidden = usesStyledDirectionPad
         
         var pressedButtonMask = 0;
         if abs(degrees) < triggeringAngle {
@@ -1912,6 +1958,7 @@ import ObjectiveC.runtime
         }
         
         previousButtonMask = pressedButtonMask
+        if usesStyledDirectionPad { showDirectionPadStyle() }
         
         CATransaction.commit()
     }
@@ -2106,7 +2153,7 @@ import ObjectiveC.runtime
             downIndicator.isHidden = true
         }
         
-        if !touchPointAnchored || OnScreenWidgetView.editMode {
+        if !usesStyledDirectionPad && (!touchPointAnchored || OnScreenWidgetView.editMode) {
             let axisdiameter = self.getDiameter(lengthFactor: UIDevice.current.userInterfaceIdiom == .phone ? 0.27 : 0.35)
             let axisSize = CGSize(width: axisdiameter, height: axisdiameter)
             self.stickWheelAxis.removeFromSuperlayer()
@@ -2114,6 +2161,8 @@ import ObjectiveC.runtime
             GraphicUtils.changeColor(layer: self.stickWheelAxis, color: UIColor(white: 1, alpha: 0.5))
             self.layer.addSublayer(self.stickWheelAxis)
             self.stickWheelAxis.isHidden = false
+        } else {
+            self.stickWheelAxis.isHidden = true
         }
         
         self.sprintSign.removeFromSuperlayer()
@@ -2124,7 +2173,7 @@ import ObjectiveC.runtime
         self.sprintSign.removeFromSuperlayer()
         self.layer.addSublayer(self.sprintSign)
         self.sprintSign.frame = frameInSelfLayer
-        self.sprintSign.isHidden = !OnScreenWidgetView.editMode
+        self.sprintSign.isHidden = usesStyledDirectionPad || !hasWalkSprintKeys || !OnScreenWidgetView.editMode
         
         self.walkSign.removeFromSuperlayer()
         self.walkSign = GraphicUtils.makeSVGLayer(from: "walkSign", in: self.upIndicator, at:CGPoint(x: 0.5+0.032, y: 0.5-0.22), targetSize: CGSize(width: 32*highlightSizeFactor, height: 32*highlightSizeFactor))
@@ -2136,6 +2185,13 @@ import ObjectiveC.runtime
         self.walkSign.frame = frameInSelfLayer
         self.walkSign.isHidden = true
 
+        if usesStyledDirectionPad {
+            for indicator in [upIndicator, downIndicator, leftIndicator, rightIndicator] { indicator.isHidden = true }
+            stickWheelAxis.isHidden = true
+            showDirectionPadStyle()
+        } else {
+            gamingWidget.detach()
+        }
         setupMovementThresholdPreviewLayersIfNeeded()
         updateMovementThresholdPreview()
         
@@ -2181,7 +2237,12 @@ import ObjectiveC.runtime
         if self.comboButtonStrings.count>1 {updateMovementThresholdPreview(layer: walkKeyThresholdPreviewLayer, threshold: walkKeyThreshold)}
 
         let shouldShow = OnScreenWidgetView.editMode
-        sprintKeyThresholdPreviewLayer.isHidden = !shouldShow
+        if shouldShow {
+            layer.addSublayer(sprintKeyThresholdPreviewLayer)
+            layer.addSublayer(walkKeyThresholdPreviewLayer)
+        }
+        let showSprintThreshold = shouldShow && (!usesStyledDirectionPad || !comboButtonStrings.isEmpty)
+        sprintKeyThresholdPreviewLayer.isHidden = !showSprintThreshold
         walkKeyThresholdPreviewLayer.isHidden = !(shouldShow && self.comboButtonStrings.count>1)
     }
         
@@ -2525,7 +2586,7 @@ import ObjectiveC.runtime
                         CATransaction.begin()
                         CATransaction.setDisableActions(true)
                         self.stickWheelAxis.position = touchPointAnchored ? touchBeganLocation : CGPoint(x: self.bounds.midX, y: self.bounds.midY)
-                        self.stickWheelAxis.isHidden = false
+                        self.stickWheelAxis.isHidden = usesStyledDirectionPad
                         CATransaction.commit()
                         self.getVector(touch: touch)
                         self.handleLrudTouchMove()
@@ -2567,8 +2628,6 @@ import ObjectiveC.runtime
                     if widgetType == .touchPad {
                         self.showStickIndicator()
                         if !touchPointAnchored {
-                            self.stickThumb.fillColor = UIColor(white: 1, alpha: 0.6).cgColor
-                            self.stickThumb.strokeColor = UIColor(white: 0, alpha: 0.3).cgColor
                             self.updateStickIndicator()
                         }
                         self.handleTouchpadDoubleTapButtonDownEvent()
@@ -2584,8 +2643,6 @@ import ObjectiveC.runtime
                     if widgetType == .touchPad {
                         self.showStickIndicator()
                         if !touchPointAnchored {
-                            self.stickThumb.fillColor = UIColor(white: 1, alpha: 0.6).cgColor
-                            self.stickThumb.strokeColor = UIColor(white: 0, alpha: 0.3).cgColor
                             self.updateStickIndicator()
                         }
                         self.handleTouchpadDoubleTapButtonDownEvent()
@@ -2672,7 +2729,8 @@ import ObjectiveC.runtime
         hasUnifiedDoubleTapButton = true
         slideThreshold = 1
         self.doubleTapButtonDown = TouchpadDoubleTapButtonState()
-        if quickDoubleTapDetected {
+        let nullDoubleTapButton = self.comboButtonStrings.count == 1 && self.comboButtonStrings.first == "NULL"
+        if quickDoubleTapDetected && !nullDoubleTapButton {
             let movement = self.touchpadDoubleTapMovement
             let state = self.doubleTapButtonDown
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
@@ -2839,22 +2897,33 @@ import ObjectiveC.runtime
     }
 
     private func handleButtonSliding(touches: Set<UITouch>) {
+        let slideStarter = self
         for touch in touches {
             let locationInSuperView = touch.location(in: self.superview)
             for widget in OnScreenWidgetView.mapping.values {
-                let parentFolder = OnScreenWidgetView.mapping[widget.parentSequence]
+                let currentWidgetParentFolder = OnScreenWidgetView.mapping[widget.parentSequence]
                 if widget.widgetType != WidgetTypeEnum.button {continue}
-                var isSlidableButton = (widget.buttonMode == .slideToToggle
+                let isSlidableButton = (widget.buttonMode == .slideToToggle
                                         || widget.buttonMode == .slideAndHold
                                         || (widget.buttonMode == .movable && widget != self)
-                                        || (widget.buttonMode == .regular && parentFolder?.isFolder == true && parentFolder?.buttonMode == .slideAndHold)
+                                        || (widget.buttonMode == .regular && currentWidgetParentFolder?.isFolder == true && currentWidgetParentFolder?.buttonMode == .slideAndHold)
                 )
-                isSlidableButton = isSlidableButton && !widget.autoDockIsDocked
+                
+                
+                var isSlidableNow = (isSlidableButton
+                                     && !widget.autoDockIsDocked)
+                
+                if slideStarter.isFolder
+                    , slideStarter.folderType == .type2SlideRestricted
+                    , currentWidgetParentFolder != slideStarter  {
+                    isSlidableNow = false
+                }
+                
                 if isLocation(locationInSuperView, in: widget){
                     setLock.lock()
                     let captured = widget.capturedTouches.contains(touch)
                     setLock.unlock()
-                    if captured || !isSlidableButton
+                    if captured || !isSlidableNow
                         {continue}
                     setLock.lock()
                     widget.capturedTouches.add(touch)
@@ -2866,7 +2935,7 @@ import ObjectiveC.runtime
                     setLock.lock()
                     let captured = widget.capturedTouches.contains(touch)
                     setLock.unlock()
-                    if !captured || !isSlidableButton {continue}
+                    if !captured || !isSlidableNow {continue}
                     // print("UIButton: \(widget.buttonLabel) out test, \(widget.touchPadString), \(CACurrentMediaTime())")
                     if(widget.buttonMode == .slideToToggle || widget.buttonMode == .movable || widget.buttonMode == .regular){
                         widget.handleFingerUpOrSlideout(leaveNonSkillButtonAlone: widget.isRegularFunctionalButton || widget.containsShortcutAction)
@@ -2912,7 +2981,7 @@ import ObjectiveC.runtime
                 self.moveByTouch(touch: touch)
                 }
             self.anchorBall.removeFromSuperlayer()
-            self.stickAnchorLayer.removeFromSuperlayer()
+            if !usesStyledDirectionPad { self.gamingWidget.detachAnchor() }
         }
         
         if self.hasTrackPoint, OnScreenWidgetView.trackPointEnabled {
@@ -3398,6 +3467,13 @@ import ObjectiveC.runtime
         case "PENCILHOVER":
             if !self.isPencilProEnabled() {break}
             self.functionalWidgetDelegate?.disablePencilHover()
+        case "HOSTFILECOPY":
+            FoundationClipboardUI.toggleFileSyncForSession()
+        case "SENDFILES":
+            temporaryDisableFolderButtonAnimation()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                FoundationClipboardUI.sendFiles()
+            }
         case "DISABLETOUCH":
             if let streamFrameVC = StreamFrameViewController.sharedInstance() {
                 streamFrameVC.touchDisabled = !streamFrameVC.touchDisabled
@@ -3607,23 +3683,25 @@ import ObjectiveC.runtime
             case "RTPAD":
                 self.onScreenControls?.updateRightTrigger(0x00)
             case "WASDPAD":
-                self.stickWheelAxis.isHidden = touchPointAnchored
+                self.stickWheelAxis.isHidden = usesStyledDirectionPad || touchPointAnchored
                 LiSendKeyboardEvent(CommandManager.keyboardButtonMappings["W"]!,Int8(KEY_ACTION_UP), 0)
                 LiSendKeyboardEvent(CommandManager.keyboardButtonMappings["A"]!,Int8(KEY_ACTION_UP), 0)
                 LiSendKeyboardEvent(CommandManager.keyboardButtonMappings["S"]!,Int8(KEY_ACTION_UP), 0)
                 LiSendKeyboardEvent(CommandManager.keyboardButtonMappings["D"]!,Int8(KEY_ACTION_UP), 0)
             case "ARROWPAD":
-                self.stickWheelAxis.isHidden = touchPointAnchored
+                self.stickWheelAxis.isHidden = usesStyledDirectionPad || touchPointAnchored
                 LiSendKeyboardEvent(CommandManager.keyboardButtonMappings["LEFT_ARROW"]!,Int8(KEY_ACTION_UP), 0)
                 LiSendKeyboardEvent(CommandManager.keyboardButtonMappings["RIGHT_ARROW"]!,Int8(KEY_ACTION_UP), 0)
                 LiSendKeyboardEvent(CommandManager.keyboardButtonMappings["UP_ARROW"]!,Int8(KEY_ACTION_UP), 0)
                 LiSendKeyboardEvent(CommandManager.keyboardButtonMappings["DOWN_ARROW"]!,Int8(KEY_ACTION_UP), 0)
             case "DPAD":
-                self.stickWheelAxis.isHidden = touchPointAnchored
-                self.onScreenControls?.releaseControllerButton(LEFT_FLAG)
-                self.onScreenControls?.releaseControllerButton(RIGHT_FLAG)
-                self.onScreenControls?.releaseControllerButton(UP_FLAG)
-                self.onScreenControls?.releaseControllerButton(DOWN_FLAG)
+                self.stickWheelAxis.isHidden = usesStyledDirectionPad || touchPointAnchored
+                DispatchQueue.global().asyncAfter(deadline: .now() + 0){
+                    self.onScreenControls?.releaseControllerButton(LEFT_FLAG)
+                    self.onScreenControls?.releaseControllerButton(RIGHT_FLAG)
+                    self.onScreenControls?.releaseControllerButton(UP_FLAG)
+                    self.onScreenControls?.releaseControllerButton(DOWN_FLAG)
+                }
             case "DS4TOUCH":
                 self.handleControllerTouchesUp(touches: touches)
             case "MAGNIFIER":
@@ -3649,6 +3727,9 @@ import ObjectiveC.runtime
                 self.anchorBall.isHidden = true
                 self.sprintSign.isHidden = true
                 self.walkSign.isHidden = true
+                if usesStyledDirectionPad {
+                    gamingWidget.updateDirectionPad(offset: .zero, directions: [], active: false)
+                }
             }
             
             if CommandManager.verticalTouchPads.contains(touchPadString){
@@ -4635,7 +4716,7 @@ import ObjectiveC.runtime
             for trackPoint in trackPointPool {
                 trackPoint.removeFromSuperlayer()
             }
-            stickAnchorLayer.removeFromSuperlayer()
+            gamingWidget.detach()
             anchorBall.removeFromSuperlayer()
             l3r3Indicator.removeFromSuperlayer()
             upIndicator.removeFromSuperlayer()
@@ -4745,7 +4826,6 @@ deinit {
 private final class DisplacementStickPadState {
     var stickInputScale: CGFloat = 35
     let stickAnchorColor: CGColor = UIColor.white.withAlphaComponent(0.75).cgColor
-    var stickThumbSize: CGFloat = 13
     let stickThumbColor: CGColor = UIColor(white: 1, alpha: 0.75).cgColor
     let stickThumbMaxOffset: CGFloat = 18
 }
@@ -4774,11 +4854,6 @@ extension OnScreenWidgetView {
 
     private var stickAnchorColor: CGColor {
         displacementStickPadState.stickAnchorColor
-    }
-
-    private var stickThumbSize: CGFloat {
-        get { displacementStickPadState.stickThumbSize }
-        set { displacementStickPadState.stickThumbSize = newValue }
     }
 
     private var stickThumbColor: CGColor {
@@ -4832,224 +4907,93 @@ extension OnScreenWidgetView {
         }
     }
 
-    private func handleStickThumbReachingBorder() {
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        stickThumb.lineWidth = 1
-        stickThumb.shadowOffset = .zero
-        stickThumb.shadowRadius = 4
-        stickThumb.shadowOpacity = 0.28
-        CATransaction.commit()
-    }
-
-    private func handleStickThumbLeavingBorder() {
-        stickThumb.lineWidth = 0
-        stickThumb.shadowOffset = CGSize(width: 0, height: 2)
-        stickThumb.shadowRadius = 4
-        stickThumb.shadowOpacity = 0.24
-        stickThumb.shadowColor = UIColor.black.cgColor
+    private func showDirectionPadStyle() {
+        guard usesStyledDirectionPad, bounds.width > 0, bounds.height > 0 else { return }
+        let diameter = getDiameter(lengthFactor: componentSizeFactor)
+        denormalizedComponentSizeFactor = diameter / max(1, baselineDiameter)
+        gamingWidget.configureDirectionPad(overallSize: diameter)
+        gamingWidget.directionPadHighlightColor = standardHighlightColor.withAlphaComponent(highlightAlpha)
+        gamingWidget.referenceSize = baselineDiameter
+        gamingWidget.opacity = originalBackgroundAlpha
+        gamingWidget.isFloating = touchPointAnchored
+        let active = touchBegan && !OnScreenWidgetView.editMode
+        let center = CGPoint(x: bounds.midX, y: bounds.midY)
+        gamingWidget.show(in: layer, at: touchPointAnchored && active ? touchBeganLocation : center, active: active)
+        var directions: GamingWidgetDirections = []
+        if active && (!touchPointAnchored || firstTouchMoved) {
+            if previousButtonMask & Direction.up.rawValue != 0 { directions.insert(.up) }
+            if previousButtonMask & Direction.right.rawValue != 0 { directions.insert(.right) }
+            if previousButtonMask & Direction.down.rawValue != 0 { directions.insert(.down) }
+            if previousButtonMask & Direction.left.rawValue != 0 { directions.insert(.left) }
+        }
+        let radius = max(1, gamingWidget.overallSize / 2)
+        gamingWidget.updateDirectionPad(
+            offset: active && (!touchPointAnchored || firstTouchMoved)
+                ? CGVector(dx: offsetX / radius, dy: offsetY / radius) : .zero,
+            directions: directions, active: active)
+        stickWheelAxis.isHidden = true
+        sprintSign.isHidden = true
+        walkSign.isHidden = true
+        if OnScreenWidgetView.editMode { updateMovementThresholdPreview() }
     }
 
     @objc public func showStickIndicator() {
-        guard self.isDisplacementBasedStickPad else { return }
-        if self.stickAnchorLayer.superlayer == nil {self.stickAnchorLayer = createStickAnchorLayer()}
-        if self.stickThumb.superlayer == nil {self.stickThumb = createStickThumb()}
-        
-        let stickIndicatorLocation: CGPoint
-        if !OnScreenWidgetView.editMode {
-            stickIndicatorLocation = CGPoint(x: touchBeganLocation.x, y: touchBeganLocation.y - stickIndicatorOffset)
-        } else {
-            stickIndicatorLocation = CGPoint(x: self.bounds.midX, y: self.bounds.midY)
-        }
-
-        getStickThumbReady(at:touchPointAnchored ? stickIndicatorLocation : CGPoint(x: self.bounds.midX, y: self.bounds.midY))
-        showStickAnchorLayer(at: touchPointAnchored ? stickIndicatorLocation : CGPoint(x: self.bounds.midX, y: self.bounds.midY))
-    }
-
-    private func createStickAnchorLayer() -> CAShapeLayer {
-        
-        let crossLayer = CAShapeLayer()
-        
-        let markColor = self.originalBackgroundAlpha>0 ? UIColor.white.withAlphaComponent(abs(self.originalBackgroundAlpha)*0.35).cgColor : UIColor.black.withAlphaComponent(abs(self.originalBackgroundAlpha)*0.35).cgColor
-        let outlineColor = self.originalBackgroundAlpha>0 ? UIColor.black.withAlphaComponent(0.1).cgColor : UIColor.white.withAlphaComponent(0.1).cgColor
-
-        let canvasSize: CGFloat = 56
-        let center = CGPoint(x: canvasSize / 2, y: canvasSize / 2)
-        let ringOuterRadius: CGFloat = touchPointAnchored ? 25 : 19/(self.sensitivityFactorX*(stickThumbMaxOffset/stickInputScale))
-        let ringInnerRadius: CGFloat = ringOuterRadius - (touchPointAnchored ? 2 : 2)
-        let triangleBaseRadius: CGFloat = touchPointAnchored ? 14 : stickThumbSize+3.7
-        let triangleApexRadius: CGFloat = touchPointAnchored ? 18 : triangleBaseRadius + (stickThumbSize<20 ? 4 : max(4, stickThumbSize*0.2))
-        let triangleHalfWidth: CGFloat = touchPointAnchored ? 3.6 : (stickThumbSize<20 ? 4 : max(4, stickThumbSize*0.2))
-        let strokeLingWdith: CGFloat = 0.5
-
-        crossLayer.bounds = CGRect(x: 0, y: 0, width: canvasSize, height: canvasSize)
-        crossLayer.fillColor = UIColor.clear.cgColor
-        crossLayer.strokeColor = UIColor.clear.cgColor
-
-        let ringLayer = CAShapeLayer()
-        ringLayer.fillColor = markColor
-        ringLayer.strokeColor = outlineColor
-        ringLayer.lineWidth = strokeLingWdith
-        ringLayer.fillRule = .evenOdd
-        let ringPath = UIBezierPath(
-            ovalIn: CGRect(
-                x: center.x - ringOuterRadius,
-                y: center.y - ringOuterRadius,
-                width: ringOuterRadius * 2,
-                height: ringOuterRadius * 2
-            )
-        )
-        ringPath.append(
-            UIBezierPath(
-                ovalIn: CGRect(
-                    x: center.x - ringInnerRadius,
-                    y: center.y - ringInnerRadius,
-                    width: ringInnerRadius * 2,
-                    height: ringInnerRadius * 2
-                )
-            ).reversing()
-        )
-        ringLayer.path = ringPath.cgPath
-        ringLayer.shadowColor = UIColor.clear.cgColor
-        ringLayer.shadowOffset = .zero
-        ringLayer.shadowRadius = 0
-        ringLayer.shadowOpacity = 0.5
-
-        let triangleLayer = CAShapeLayer()
-        triangleLayer.fillColor = self.originalBackgroundAlpha>0 ? UIColor.white.withAlphaComponent(0.25).cgColor : UIColor.black.withAlphaComponent(0.25).cgColor
-        triangleLayer.strokeColor = outlineColor
-        triangleLayer.lineWidth = strokeLingWdith
-        triangleLayer.lineJoin = .round
-        let trianglePath = UIBezierPath()
-
-        trianglePath.move(to: CGPoint(x: center.x, y: center.y - triangleApexRadius))
-        trianglePath.addLine(to: CGPoint(x: center.x - triangleHalfWidth, y: center.y - triangleBaseRadius))
-        trianglePath.addLine(to: CGPoint(x: center.x + triangleHalfWidth, y: center.y - triangleBaseRadius))
-        trianglePath.close()
-
-        trianglePath.move(to: CGPoint(x: center.x, y: center.y + triangleApexRadius))
-        trianglePath.addLine(to: CGPoint(x: center.x + triangleHalfWidth, y: center.y + triangleBaseRadius))
-        trianglePath.addLine(to: CGPoint(x: center.x - triangleHalfWidth, y: center.y + triangleBaseRadius))
-        trianglePath.close()
-
-        trianglePath.move(to: CGPoint(x: center.x + triangleApexRadius, y: center.y))
-        trianglePath.addLine(to: CGPoint(x: center.x + triangleBaseRadius, y: center.y - triangleHalfWidth))
-        trianglePath.addLine(to: CGPoint(x: center.x + triangleBaseRadius, y: center.y + triangleHalfWidth))
-        trianglePath.close()
-
-        trianglePath.move(to: CGPoint(x: center.x - triangleApexRadius, y: center.y))
-        trianglePath.addLine(to: CGPoint(x: center.x - triangleBaseRadius, y: center.y + triangleHalfWidth))
-        trianglePath.addLine(to: CGPoint(x: center.x - triangleBaseRadius, y: center.y - triangleHalfWidth))
-        trianglePath.close()
-
-        triangleLayer.path = trianglePath.cgPath
-        triangleLayer.shadowColor = UIColor.clear.cgColor
-        triangleLayer.shadowOffset = .zero
-        triangleLayer.shadowRadius = 0
-        triangleLayer.shadowOpacity = 0.5
-
-        crossLayer.addSublayer(ringLayer)
-        crossLayer.addSublayer(triangleLayer)
-        layer.addSublayer(crossLayer)
-        crossLayer.isHidden = touchPointAnchored
-        return crossLayer
-    }
-
-    private func showStickAnchorLayer(at point: CGPoint) {
-        // if !crossMarkLayer.isHidden {return}
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        stickAnchorLayer.position = point
-        stickAnchorLayer.isHidden = false
-        CATransaction.commit()
-    }
-
-    private func createStickThumb() -> CAShapeLayer {
-
-        let stickThumbLayer = CAShapeLayer()
-        stickThumbLayer.path = UIBezierPath(
-            arcCenter: .zero,
-            radius: touchPointAnchored ? 10 : stickThumbSize,
-            startAngle: 0,
-            endAngle: 2 * .pi,
-            clockwise: true
-        ).cgPath
-
-        layer.addSublayer(stickThumbLayer)
-        stickThumbLayer.strokeColor = UIColor(white: 0, alpha: 0.3).cgColor
-        stickThumbLayer.lineWidth = 1.2
-        stickThumbLayer.shadowOffset = CGSize(width: 0, height: 2)
-        stickThumbLayer.shadowRadius = 4.5
-        stickThumbLayer.shadowOpacity = 0.26
-        stickThumbLayer.fillColor = UIColor(white: 1, alpha: 0.6).cgColor
-        stickThumbLayer.isHidden = true
-        return stickThumbLayer
-    }
-
-    private func getStickThumbReady(at point: CGPoint) {
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        stickThumb.position = point
-        stickThumb.isHidden = false
-        CATransaction.commit()
+        guard isDisplacementBasedStickPad else { return }
+        let scale = sensitivityFactorX * (stickThumbMaxOffset / stickInputScale)
+        gamingWidget.overallSize = touchPointAnchored ? GamingWidget.floatingOverallSize
+            : GamingWidget.defaultOverallSize / scale
+        gamingWidget.thumbSize = componentSizeFactor > 10 ? denormalizedComponentSizeFactor : componentSizeFactor
+        gamingWidget.referenceSize = baselineDiameter
+        gamingWidget.opacity = originalBackgroundAlpha
+        gamingWidget.isFloating = touchPointAnchored
+        let center = CGPoint(x: bounds.midX, y: bounds.midY)
+        let location = OnScreenWidgetView.editMode ? center
+            : CGPoint(x: touchBeganLocation.x, y: touchBeganLocation.y - stickIndicatorOffset)
+        gamingWidget.show(in: layer, at: touchPointAnchored ? location : center,
+                                active: touchBegan && !OnScreenWidgetView.editMode)
     }
 
     @objc public func updateStickIndicator() {
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        stickThumb.removeAllAnimations()
-        if !OnScreenWidgetView.editMode {
-            if stickThumb.isHidden { stickThumb.isHidden = false }
-            let realOffsetX = touchInputToStickBallCoord(input: stickOffsetToWeightedTouchInput(offset: stickOffsetVector.dx))
-            let realOffsetY = touchInputToStickBallCoord(input: stickOffsetToWeightedTouchInput(offset: stickOffsetVector.dy))
-            
-            let touchPointAnchoredOffset = CGPoint(
-                x: touchBeganLocation.x + realOffsetX,
-                y: touchBeganLocation.y - realOffsetY - stickIndicatorOffset
-            )
-            let fixedAnchorIndicatorOffset = CGPoint(
-                x: self.bounds.midX + realOffsetX/(self.sensitivityFactorX*(stickThumbMaxOffset/stickInputScale)),
-                y: self.bounds.midY - realOffsetY/(self.sensitivityFactorX*(stickThumbMaxOffset/stickInputScale))
-            )
-            
-            if touchPointAnchored {
-                if firstTouchMoved {stickThumb.position = touchPointAnchored ? touchPointAnchoredOffset : fixedAnchorIndicatorOffset}
-            }
-            else {stickThumb.position = fixedAnchorIndicatorOffset.isValid ? fixedAnchorIndicatorOffset : CGPoint(x: self.bounds.midX, y: self.bounds.midY)}
-        } else {
-            if stickThumb.isHidden { stickThumb.isHidden = false }
-            stickAnchorLayer.position = touchPointAnchored ? CGPoint(
-                x: self.bounds.midX,
-                y: self.bounds.midY - stickIndicatorOffset
-            ) : CGPoint(x: self.bounds.midX, y: self.bounds.midY)
+        if isDirectionPad { if usesStyledDirectionPad { showDirectionPadStyle() }; return }
+        guard isDisplacementBasedStickPad else { return }
+        let center = CGPoint(x: bounds.midX, y: bounds.midY)
+        if OnScreenWidgetView.editMode {
+            let anchor = touchPointAnchored ? CGPoint(x: center.x, y: center.y - stickIndicatorOffset) : center
+            gamingWidget.update(anchor: anchor, active: false)
+            return
         }
-        CATransaction.commit()
+        if gamingWidget.maximumThumbTravel != nil {
+            gamingWidget.update(normalizedInput: CGVector(dx: stickOffsetVector.dx / stickMaxOffset,
+                                                             dy: -stickOffsetVector.dy / stickMaxOffset),
+                                   active: touchBegan)
+            return
+        }
+        let x = touchInputToStickBallCoord(input: stickOffsetToWeightedTouchInput(offset: stickOffsetVector.dx))
+        let y = touchInputToStickBallCoord(input: stickOffsetToWeightedTouchInput(offset: stickOffsetVector.dy))
+        let position: CGPoint?
+        if touchPointAnchored {
+            position = firstTouchMoved ? CGPoint(x: touchBeganLocation.x + x,
+                                                 y: touchBeganLocation.y - y - stickIndicatorOffset) : nil
+        } else {
+            let scale = sensitivityFactorX * (stickThumbMaxOffset / stickInputScale)
+            let offset = CGPoint(x: center.x + x / scale, y: center.y - y / scale)
+            position = offset.isValid ? offset : center
+        }
+        gamingWidget.update(thumb: position, active: touchBegan)
     }
 
     private func resetStickIndicator() {
-        CATransaction.begin()
-        CATransaction.setAnimationDuration(0.15)
-        stickThumb.position = touchPointAnchored ? CGPoint(x: touchBeganLocation.x, y: touchBeganLocation.y - stickIndicatorOffset) : CGPoint(x: self.bounds.midX, y: self.bounds.midY)
-        if !touchPointAnchored {
-            self.stickThumb.fillColor = UIColor(white: 1, alpha: 0.25).cgColor
-            self.stickThumb.strokeColor = UIColor(white: 0, alpha: 0.3).cgColor
-        }
-        CATransaction.setCompletionBlock {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                if !self.touchBegan {
-                    CATransaction.begin()
-                    CATransaction.setDisableActions(true)
-                    self.stickAnchorLayer.isHidden = self.touchPointAnchored
-                    self.stickThumb.isHidden = self.touchPointAnchored
-                    CATransaction.commit()
-                }
-            }
-        }
-        CATransaction.commit()
+        let point = touchPointAnchored
+            ? CGPoint(x: touchBeganLocation.x, y: touchBeganLocation.y - stickIndicatorOffset)
+            : CGPoint(x: bounds.midX, y: bounds.midY)
+        gamingWidget.reset(to: point)
     }
 
     private func weightedTouchInputToStickOffset(input: CGFloat) -> CGFloat {
-        stickMaxOffset * input / stickInputScale
+        let inputScale = isDisplacementBasedStickPad
+            ? gamingWidget.touchInputScale(legacyScale: stickInputScale, legacyThumbOffset: stickThumbMaxOffset)
+            : stickInputScale
+        return stickMaxOffset * input / inputScale
     }
 
     private func stickOffsetToWeightedTouchInput(offset: CGFloat) -> CGFloat {

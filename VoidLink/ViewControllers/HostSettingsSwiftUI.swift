@@ -97,7 +97,14 @@ private struct HostSettingsDialogOutline: ViewModifier {
     private var holdWork: DispatchWorkItem?
     private var consumedHold = false
     private var memoryKey: String { "HostSettingsNavigation-" + (store?.hostUUID ?? "") }
-    private var confirmControl: ControllerElement { ControllerNavigator.radialMenuButtonPosition == .left ? .dpadRight : .a }
+    private var confirmControl: ControllerElement {
+        guard ControllerNavigator.radialMenuButtonPosition == .left else { return .a }
+#if !os(tvOS)
+        // The slider needs both horizontal directions for held repeats.
+        if layer == .main, highlightedID == "clipboard-rate" { return .dpadUp }
+#endif
+        return .dpadRight
+    }
     private var chooseDisplayControl: ControllerElement { ControllerNavigator.radialMenuButtonPosition == .left ? .dpadUp : .a }
     private var backwardControl: ControllerElement { ControllerNavigator.radialMenuButtonPosition == .left ? .dpadLeft : .x }
     private var forwardControl: ControllerElement { ControllerNavigator.radialMenuButtonPosition == .left ? .dpadRight : .b }
@@ -110,8 +117,13 @@ private struct HostSettingsDialogOutline: ViewModifier {
         guard let store else { return [] }
         switch layer {
         case .main:
-            return (store.isFs ? ["target", "strategy"] : []) + ["resolutions"]
-                + (store.addresses.items.isEmpty ? ["address-add"] : store.addresses.items.indices.map { "address-\($0)" })
+            var items = (store.isFs ? ["target", "strategy"] : []) + ["resolutions"]
+#if !os(tvOS)
+            if store.supportsClipboard {
+                items += ["clipboard-text-images", "clipboard-files", "clipboard-rate"]
+            }
+#endif
+            return items + (store.addresses.items.isEmpty ? ["address-add"] : store.addresses.items.indices.map { "address-\($0)" })
         case .resolutions:
             return store.resolutions.items.isEmpty ? ["resolution-add"] : store.resolutions.items.indices.map { "resolution-\($0)" }
         case .displays: return store.displays.indices.map { "display-\($0)" }
@@ -119,6 +131,24 @@ private struct HostSettingsDialogOutline: ViewModifier {
         case .addressEditor: return ["address-input"]
         }
     }
+
+#if !os(tvOS)
+    var isClipboardRow: Bool { highlightedID?.hasPrefix("clipboard-") == true }
+    private func operateClipboard(forward: Bool) {
+        guard let store, let id = highlightedID else { return }
+        // Match SettingsSession.operateHighlighted: operate the bindings used by
+        // SettingsToggle/SettingsSlider, independent of UIKit view lifetimes.
+        switch id {
+        case "clipboard-text-images": store.clipboardPreferences.textImagesEnabled.toggle()
+        case "clipboard-files": store.clipboardPreferences.filesEnabled.toggle()
+        case "clipboard-rate":
+            store.clipboardPreferences.largeTransferLimitMBps = SettingsSlider.controllerValue(
+                store.clipboardPreferences.largeTransferLimitMBps,
+                in: FSClipboardHostPreferences.transferRateRange, forward: forward)
+        default: break
+        }
+    }
+#endif
 
     var isAddressRow: Bool { highlightedID?.hasPrefix("address-") == true }
     var canAddAddress: Bool {
@@ -266,6 +296,9 @@ private struct HostSettingsDialogOutline: ViewModifier {
         guard let store else { return }
         switch layer {
         case .main:
+#if !os(tvOS)
+            if isClipboardRow { operateClipboard(forward: forward); break }
+#endif
             if highlightedID == "target" {
                 let options = HostTargetDisplay.allCases
                 let index = options.firstIndex(of: store.preferences.target) ?? 0
@@ -289,7 +322,7 @@ private struct HostSettingsDialogOutline: ViewModifier {
         switch layer {
         case .main:
             if highlightedID == "target", store?.preferences.target == .physical { store?.chooseDisplay() }
-            else if highlightedID == "strategy", store?.canRestorePhysicalDisplays == true { store?.restorePhysicalDisplays() }
+            else if highlightedID == "strategy", store?.canEndStreaming == true { store?.endStreaming() }
             else if highlightedID == "resolutions" { enter(.resolutions, initial: initialResolutionNode) }
         case .resolutions:
             if let store, let index = index(prefix: "resolution-"), store.resolutions.items.indices.contains(index) {
@@ -325,13 +358,20 @@ private struct HostSettingsDialogOutline: ViewModifier {
         }
         switch layer {
         case .main:
+#if !os(tvOS)
+            if isClipboardRow {
+                elements += [ControllerNavigationElement(control: backwardControl, action: "widgetOperationBackward"),
+                             ControllerNavigationElement(control: forwardControl, action: "widgetOperationForward")]
+                break
+            }
+#endif
             if highlightedID == "target" || highlightedID == "strategy" {
                 elements += [ControllerNavigationElement(control: backwardControl, action: "widgetOperationBackward"),
                              ControllerNavigationElement(control: forwardControl, action: "widgetOperationForward")]
                 if highlightedID == "target", store?.preferences.target == .physical {
                     elements.append(ControllerNavigationElement(control: chooseDisplayControl, action: "Choose Physical Display"))
-                } else if highlightedID == "strategy", store?.canRestorePhysicalDisplays == true {
-                    elements.append(ControllerNavigationElement(control: chooseDisplayControl, action: "End Streaming and Restore Physical Displays"))
+                } else if highlightedID == "strategy", store?.canEndStreaming == true {
+                    elements.append(ControllerNavigationElement(control: chooseDisplayControl, action: "End Streaming (Quit Remote App)"))
                 }
             } else if highlightedID == "resolutions" {
                 elements.append(ControllerNavigationElement(control: confirmControl, action: "Edit"))
@@ -359,7 +399,7 @@ private struct HostSettingsDialogOutline: ViewModifier {
         // Sort action roles identically in both layouts. HUD renders higher priorities first.
         func priority(_ element: ControllerNavigationElement) -> Int {
             switch element.action {
-            case "Choose Physical Display", "End Streaming and Restore Physical Displays": return 6
+            case "Choose Physical Display", "End Streaming (Quit Remote App)": return 6
             case "holdToExit": return 0
             case "menuNavigation": return element.control.type == .cluster ? 3 : 2
             case "Delete", "widgetOperationForward": return 4
@@ -414,7 +454,8 @@ private struct HostSettingsDialogOutline: ViewModifier {
                 return
             }
             perform(control: control)
-            if layer == .resolutionEditor && (control == backwardControl || control == forwardControl) {
+            let adjustsClipboardRate = layer == .main && highlightedID == "clipboard-rate"
+            if (layer == .resolutionEditor || adjustsClipboardRate) && (control == backwardControl || control == forwardControl) {
                 let activeLayer = layer
                 ControllerNavigator.navigationTimer = SafeTimer(interval: 0.03, delay: 0.08) { [weak self] in
                     PublicUtils.runOnMain {
@@ -432,12 +473,18 @@ private struct HostSettingsDialogOutline: ViewModifier {
         }
     }
     private func perform(control: ControllerElement) {
+#if !os(tvOS)
+        if layer == .main, isClipboardRow {
+            if control == backwardControl || control == forwardControl { operate(forward: control == forwardControl) }
+            return
+        }
+#endif
         // The requested left-hand layout shares dpadRight across confirm and picker-forward/add.
         // Resolve the active layer before considering its row-specific operations.
         if layer == .main, highlightedID == "target" || highlightedID == "strategy" {
             if control == chooseDisplayControl, highlightedID == "target", store?.preferences.target == .physical {
                 shortPress()
-            } else if control == chooseDisplayControl, highlightedID == "strategy", store?.canRestorePhysicalDisplays == true {
+            } else if control == chooseDisplayControl, highlightedID == "strategy", store?.canEndStreaming == true {
                 shortPress()
             } else if control == backwardControl || control == forwardControl {
                 operate(forward: control == forwardControl)
@@ -780,15 +827,21 @@ private struct HostSettingsSwiftUIView: View {
                             Text(store.preferences.strategy.detail)
                                 .font(usesCompactLayout ? .caption : .footnote)
                                 .foregroundColor(.secondary)
-                            if store.canRestorePhysicalDisplays {
+                            if store.canEndStreaming {
                                 HStack(spacing: 8) {
-                                    if store.isRestoringPhysicalDisplays {
+                                    if store.isEndingStreaming {
                                         ProgressView()
                                             .progressViewStyle(CircularProgressViewStyle())
                                     }
-                                    Button("End Streaming and Restore Physical Displays", action: store.restorePhysicalDisplays)
+                                    Button(action: store.endStreaming) {
+                                        if store.showsEndStreamingSuccess {
+                                            Text("Streaming session ended")
+                                        } else {
+                                            Text("End Streaming (Quit Remote App)")
+                                        }
+                                    }
                                         .font(PublicUtils.isTVOS ? .caption2 : .footnote)
-                                        .disabled(store.isRestoringPhysicalDisplays)
+                                        .disabled(store.isEndingStreaming || store.showsEndStreamingSuccess)
                                 }
                             }
                         }
@@ -816,6 +869,9 @@ private struct HostSettingsSwiftUIView: View {
                         registersNavigationAnchors: navigation.registersAnchors
                     ) { EmptyView() }
                 }
+#if !os(tvOS)
+                if store.supportsClipboard { clipboardSection }
+#endif
                 group("Host IPs") {
                     SettingsEditableList(
                         model: $store.addresses,
@@ -976,6 +1032,52 @@ private struct HostSettingsSwiftUIView: View {
         )
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
+
+#if !os(tvOS)
+    private var clipboardSection: some View {
+        group("Clipboard") {
+            VStack(spacing: 0) {
+                HStack {
+                    Text("Text and Image Sync").font(.subheadline.weight(.semibold))
+                    Spacer()
+                    SettingsToggle(
+                        isOn: Binding(get: { store.clipboardPreferences.textImagesEnabled }, set: { store.clipboardPreferences.textImagesEnabled = $0 })
+                    )
+                    .fixedSize(horizontal: true, vertical: false)
+                }
+                .padding(16)
+                .modifier(HostSettingsNavigationRow(navigation: navigation, id: "clipboard-text-images", layers: [.main]))
+                divider
+                HStack {
+                    Text("Respond to Host File Copy Requests").font(.subheadline.weight(.semibold))
+                    Spacer()
+                    SettingsToggle(
+                        isOn: Binding(get: { store.clipboardPreferences.filesEnabled }, set: { store.clipboardPreferences.filesEnabled = $0 })
+                    )
+                    .fixedSize(horizontal: true, vertical: false)
+                }
+                .padding(16)
+                .modifier(HostSettingsNavigationRow(navigation: navigation, id: "clipboard-files", layers: [.main]))
+                divider
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text("Large Transfer Speed Limit").font(.subheadline.weight(.semibold))
+                        Spacer()
+                        Text(String(format: "%.1f MB/s", store.clipboardPreferences.largeTransferLimitMBps))
+                            .font(.system(.subheadline, design: .monospaced)).foregroundColor(.secondary)
+                    }
+                    SettingsSlider(
+                        value: Binding(get: { store.clipboardPreferences.largeTransferLimitMBps }, set: { store.clipboardPreferences.largeTransferLimitMBps = FSClipboardHostPreferences.clampedRate($0) }),
+                        in: FSClipboardHostPreferences.transferRateRange,
+                        containerWidth: contentWidth - 72
+                    )
+                }
+                .padding(16)
+                .modifier(HostSettingsNavigationRow(navigation: navigation, id: "clipboard-rate", layers: [.main]))
+            }
+        }
+    }
+#endif
 
     private func group<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: PublicUtils.isTVOS ? 12 : (usesCompactLayout ? 5 : 7)) {
@@ -1153,9 +1255,13 @@ private struct FoundationHostDisplay: Identifiable {
 @available(iOS 14.0, tvOS 14.0, *)
 @MainActor private final class HostTargetDisplayStore: ObservableObject {
     let isFs: Bool
+    let supportsClipboard: Bool
     let navigation = HostSettingsNavigation()
     var hostUUID: String { host.uuid ?? "" }
     @Published private(set) var preferences: HostDisplayPreferences
+#if !os(tvOS)
+    @Published var clipboardPreferences: FSClipboardHostPreferences
+#endif
     @Published var resolutions: SettingsEditableListModel<HostCustomResolution>
     @Published var addresses: SettingsEditableListModel<String>
     @Published private(set) var displays: [FoundationHostDisplay] = []
@@ -1163,7 +1269,8 @@ private struct FoundationHostDisplay: Identifiable {
     @Published private(set) var displayQueryFailed = false
     @Published private(set) var isRecoveringDisplay = false
     @Published var showsDisplaySelection = false
-    @Published private(set) var isRestoringPhysicalDisplays = false
+    @Published private(set) var isEndingStreaming = false
+    @Published private(set) var showsEndStreamingSuccess = false
 
     private let host: TemporaryHost
     private let originalAddresses: Set<String>
@@ -1175,6 +1282,12 @@ private struct FoundationHostDisplay: Identifiable {
 
     init(host: TemporaryHost) {
         self.host = host
+#if !os(tvOS)
+        clipboardPreferences = DataManager().hostClipboardPreferences(forHostUUID: host.uuid)
+        supportsClipboard = FoundationClipboardUI.supportsClipboardSettings(for: host.uuid ?? host.activeAddress ?? "")
+#else
+        supportsClipboard = false
+#endif
         isFs = host.isFs
         let pool = host.addressPoolDisplaySnapshot()
         originalAddresses = pool
@@ -1230,6 +1343,16 @@ private struct FoundationHostDisplay: Identifiable {
     func openWebConsole() {
         guard host.state == .online,
               let address = host.activeAddress, !address.isEmpty else { return }
+#if !os(tvOS)
+        if EasyTierNetworkManager.shared.isEasyTierAddress(address) {
+            DispatchQueue.global(qos: .userInitiated).async {
+                let port = EasyTierNetworkManager.shared.mapPort(forAddress: address, remotePort: 47990, tcp: true)
+                guard port != 0 else { return }
+                DispatchQueue.main.async { PublicUtils.openUrl("https://127.0.0.1:\(port)") }
+            }
+            return
+        }
+#endif
         // activeAddress contains the GameStream HTTP port; Sunshine's web port is +1.
         let authority = address.filter { $0 == ":" }.count > 1 && !address.hasPrefix("[")
             ? "[\(address)]" : address
@@ -1290,18 +1413,26 @@ private struct FoundationHostDisplay: Identifiable {
         preferences.strategy = strategy
     }
 
-    var canRestorePhysicalDisplays: Bool {
-        preferences.target == .virtual && preferences.strategy == .secondary
+    var canEndStreaming: Bool {
+        host.pairState == .paired
+            && preferences.target == .virtual
+            && (preferences.strategy == .only || preferences.strategy == .secondary)
     }
 
-    func restorePhysicalDisplays() {
-        guard canRestorePhysicalDisplays, !isRestoringPhysicalDisplays,
+    func endStreaming() {
+        guard canEndStreaming, !isEndingStreaming, !showsEndStreamingSuccess,
               let mainFrame = ControllerUtil.delegate as? MainFrameViewController else { return }
-        isRestoringPhysicalDisplays = true
+        isEndingStreaming = true
         let app = TemporaryApp()
         app.host = host
-        mainFrame.quitApp(app, showLoadingFrame: false) { [weak self] _ in
-            self?.isRestoringPhysicalDisplays = false
+        mainFrame.quitApp(app, showLoadingFrame: false) { [weak self] success in
+            guard let self else { return }
+            self.isEndingStreaming = false
+            guard success, !self.closed else { return }
+            self.showsEndStreamingSuccess = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+                self?.showsEndStreamingSuccess = false
+            }
         }
     }
 
@@ -1322,6 +1453,9 @@ private struct FoundationHostDisplay: Identifiable {
         preferences.selectedResolutionIndex = resolutions.selectedItem.flatMap { resolutions.items.firstIndex(of: $0) } ?? -1
         let manager = DataManager()
         manager.saveHostDisplayPreferences(preferences, for: host)
+#if !os(tvOS)
+        manager.saveHostClipboardPreferences(clipboardPreferences, for: host)
+#endif
         let editedAddresses = Set(addresses.items)
         let addedEndpoints = Set(editedAddresses.subtracting(originalAddresses).map {
             addedAddressEndpoints[$0] ?? $0

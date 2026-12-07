@@ -738,6 +738,9 @@
         }
       }
     },
+    "%@" : {
+
+},
     "%@ (%d)" : {
       "comment" : "Host card onboarding Next button with remaining countdown seconds.",
       "extractionState" : "manual",
@@ -761,9 +764,6 @@
           }
         }
       }
-    },
-    "%@" : {
-
     },
     "%@ is currently running" : {
       "extractionState" : "manual",
@@ -848,6 +848,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%d指輕點"
+          }
+        }
+      }
+    },
+    "%lld items · %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld items · %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld개 · %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 项 · %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 個項目 · %@"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 個項目 · %@"
           }
         }
       }
@@ -1511,6 +1546,41 @@
         }
       }
     },
+    "=DisableHostFileCopy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "🚫 Host File Copy"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "🚫 호스트 파일 복사"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "🚫 主机文件复制"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "🚫 主機檔案拷貝"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "🚫 主機檔案拷貝"
+          }
+        }
+      }
+    },
     "=disableSinglePointTouch" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1787,6 +1857,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "編輯"
+          }
+        }
+      }
+    },
+    "=EnableHostFileCopy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "🟢 Host File Copy"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "🟢 호스트 파일 복사"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "🟢 主机文件复制"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "🟢 主機檔案拷貝"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "🟢 主機檔案拷貝"
           }
         }
       }
@@ -2112,31 +2217,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Folder"
+            "value" : "Standard Folder"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "폴더"
+            "value" : "일반 폴더"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "控件夹"
+            "value" : "标准控件夹"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "控制項夾"
+            "state" : "translated",
+            "value" : "標準控制項夾"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "控制項夾"
+            "value" : "標準控制項夾"
           }
         }
       }
@@ -5215,6 +5320,41 @@
         }
       }
     },
+    "=type2Folder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type 2 Folder"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "타입 2 폴더"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2型控件夹"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2型控制項夾"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2型控制項夾"
+          }
+        }
+      }
+    },
     "=ult" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5386,6 +5526,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "絕區零(原神風格)"
+          }
+        }
+      }
+    },
+    "=vGamepad3Real" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gamepad Layout 3"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "게임패드 레이아웃 3"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "手柄布局3"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "手把配置3"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "手把配置3"
           }
         }
       }
@@ -5977,6 +6152,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "將建立一個帶有觸控板功能的按鍵"
+          }
+        }
+      }
+    },
+    "A D-Pad That Looks Like a D-Pad" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A D-Pad That Looks Like a D-Pad"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "진짜 십자키처럼 생긴 십자키"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "长得像十字键的十字键"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "長得像十字鍵的十字鍵"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "長得像十字鍵的十字鍵"
+          }
+        }
+      }
+    },
+    "A download is already running" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A download is already running"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미 다운로드 중이에요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已有下载正在进行"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已有下載正在進行"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已有下載正在進行"
           }
         }
       }
@@ -7918,6 +8163,35 @@
         }
       }
     },
+    "Broken Ring Joystick" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Broken Ring Joystick"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "끊긴 링 조이스틱"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "断环"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "斷環"
+          }
+        }
+      }
+    },
     "Brush shortcut" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8284,7 +8558,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "창에 잡힘"
+            "value" : "창 안에 고정"
           }
         },
         "zh-Hans" : {
@@ -8423,6 +8697,111 @@
         }
       }
     },
+    "Choose Files" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Files"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일 선택"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇檔案"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇檔案"
+          }
+        }
+      }
+    },
+    "Choose files to send, then paste in the host's File Explorer to start transferring." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose files to send, then paste in the host's File Explorer to start transferring."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보낼 파일을 고른 뒤 호스트의 파일 탐색기에 붙여넣으면 전송이 시작돼요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择要发送的文件，然后在主机的文件资源管理器中粘贴以开始传输。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇要傳送的檔案，然後在主機的檔案總管中貼上以開始傳輸。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇要傳送的檔案，然後在主機的檔案總管中貼上以開始傳輸。"
+          }
+        }
+      }
+    },
+    "Choose Folders" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Folders"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "폴더 선택"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择文件夹"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇資料夾"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇資料夾"
+          }
+        }
+      }
+    },
     "Choose Physical Display" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8541,6 +8920,216 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "清空"
+          }
+        }
+      }
+    },
+    "Clipboard" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clipboard"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "클립보드"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剪贴板"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剪貼簿"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剪貼簿"
+          }
+        }
+      }
+    },
+    "clipboardFileCopyDisabledState" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disabled"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "꺼짐"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已关闭"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已關閉"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已關閉"
+          }
+        }
+      }
+    },
+    "clipboardFileCopyEnabledState" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enabled"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "켜짐"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已开启"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已開啟"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已開啟"
+          }
+        }
+      }
+    },
+    "clipboardReadAuthorizationOpenSettings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go to Settings"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정으로 이동"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前往设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前往設定"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前往設定"
+          }
+        }
+      }
+    },
+    "clipboardReadAuthorizationTip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Would you like to open [Settings → Apps → VoidLink → Paste from Other Apps] to allow VoidLink to read the system clipboard?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[설정 → 앱 → VoidLink → 다른 앱에서 붙여넣기]를 열어 VoidLink가 시스템 클립보드를 읽을 수 있게 허용할까요? 허용한 뒤 텍스트나 이미지를 다시 복사하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是否前往 [设置 → App → VoidLink → 从其他 App 粘贴] 授权 VoidLink 读取系统剪贴板"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是否前往 [設定 → App → VoidLink → 從其他 App 貼上] 授權 VoidLink 讀取系統剪貼簿"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是否前往 [設定 → App → VoidLink → 從其他 App 貼上] 授權 VoidLink 讀取系統剪貼簿"
+          }
+        }
+      }
+    },
+    "Closes in %d s" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closes in %d s"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d초 후 닫힘"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d 秒后自动收起"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d 秒後自動收起"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d 秒後自動收起"
           }
         }
       }
@@ -8866,6 +9455,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在連線"
+          }
+        }
+      }
+    },
+    "Connecting remaining ET networks..." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting remaining ET networks..."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "남은 ET 네트워크 연결 중…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在连接 ET 网络…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在連線 ET 網路…"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在連線 ET 網路…"
+          }
+        }
+      }
+    },
+    "Connecting to ET networks..." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting to ET networks..."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET 네트워크 연결 중…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在连接 ET 网络…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在連線 ET 網路…"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在連線 ET 網路…"
           }
         }
       }
@@ -10137,6 +10796,35 @@
         }
       }
     },
+    "Dark Joystick" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark Joystick"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "어두운 조이스틱"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "深色"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "深色"
+          }
+        }
+      }
+    },
     "Deceleration" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10589,6 +11277,41 @@
         }
       }
     },
+    "Destination already exists" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Destination already exists"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대상이 이미 있어요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目标位置已存在同名项目，请重新接收"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目標位置已存在同名項目，請重新接收"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目標位置已存在同名項目，請重新接收"
+          }
+        }
+      }
+    },
     "Detailed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10730,6 +11453,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "方向鍵不能與其內側按鍵組合"
+          }
+        }
+      }
+    },
+    "Direction Pad Style" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direction Pad Style"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "십자키 스타일"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "十字键样式"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "十字鍵樣式"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "十字鍵樣式"
+          }
+        }
+      }
+    },
+    "Disable Clipboard File Sync" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disable Clipboard File Sync"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "클립보드 파일 동기화 끄기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭剪贴板文件同步"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉剪貼簿檔案同步"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉剪貼簿檔案同步"
           }
         }
       }
@@ -11053,6 +11846,41 @@
         }
       }
     },
+    "Dismiss" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dismiss"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "닫기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起"
+          }
+        }
+      }
+    },
     "Displacement-based left stick pad" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11239,6 +12067,76 @@
         }
       }
     },
+    "Double-tap button pressing is disabled." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double-tap button pressing is disabled."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "두 번 탭으로 버튼 누르기가 꺼져 있어요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已关闭双击按键触发。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已關閉按兩下觸發按鍵。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已關閉按兩下觸發按鍵。"
+          }
+        }
+      }
+    },
+    "Double-tap to press LS/RS" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double-tap to press LS/RS"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "두 번 탭해서 LS/RS 누르기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "双击按下LS/RS"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按兩下觸發LS/RS"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按兩下觸發LS/RS"
+          }
+        }
+      }
+    },
     "doublePressPinExecute" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11404,6 +12302,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下箭頭"
+          }
+        }
+      }
+    },
+    "Download complete. Tap Save received files." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download complete. Tap Save received files."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다운로드 완료. '받은 파일 저장'을 누르세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载完成。点击“保存收到的文件”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下載完成。點一下「儲存收到的檔案」。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下載完成。點一下「儲存收到的檔案」。"
           }
         }
       }
@@ -11896,7 +12829,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "예: ctrl, lswheel, wasdpad..."
+            "value" : "예: ctrl, lswheel, wasdpad…"
           }
         },
         "zh-Hans" : {
@@ -12256,6 +13189,41 @@
         }
       }
     },
+    "Enable Clipboard File Sync" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable Clipboard File Sync"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "클립보드 파일 동기화 켜기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启剪贴板文件同步"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟剪貼簿檔案同步"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟剪貼簿檔案同步"
+          }
+        }
+      }
+    },
     "Enable Metal Renderer?" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -12350,37 +13318,37 @@
         }
       }
     },
-    "End Streaming and Restore Physical Displays" : {
+    "End Streaming (Quit Remote App)" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "End Streaming and Restore Physical Displays"
+            "value" : "End Streaming (Quit Remote App)"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "스트리밍을 끝내고 실제 모니터 복원"
+            "value" : "스트리밍 끝내기 (PC 앱 종료)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "结束串流并恢复实体显示"
+            "value" : "结束串流 (退出远程 app)"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "結束串流並恢復實體顯示"
+            "value" : "結束串流 (退出遠端 app)"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "結束串流並恢復實體顯示"
+            "value" : "結束串流 (退出遠端 app)"
           }
         }
       }
@@ -12902,13 +13870,153 @@
         }
       }
     },
+    "ET error — disable and enable the network" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET error — disable and enable the network"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET 오류 — 네트워크를 껐다가 다시 켜세요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET 网络异常，请重新启用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET 網路異常，請重新啟用"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET 網路異常，請重新啟用"
+          }
+        }
+      }
+    },
+    "ET error — waiting for idle recovery..." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET error — waiting for idle recovery..."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET 오류 — 유휴 시 자동 복구 대기 중…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET 异常，等待空闲恢复…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET 異常，等待閒置恢復…"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET 異常，等待閒置恢復…"
+          }
+        }
+      }
+    },
+    "ET found %d hosts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET found %d hosts"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET에서 호스트 %d개 찾음"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET 已发现 %d 台主机"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET 已發現 %d 台主機"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET 已發現 %d 台主機"
+          }
+        }
+      }
+    },
+    "ET reconnecting..." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET reconnecting..."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET 다시 연결 중…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET 重连中..."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET 重新連線中..."
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET 重新連線中..."
+          }
+        }
+      }
+    },
     "Example: b, ctrl+b, alt+b ..." : {
       "extractionState" : "manual",
       "localizations" : {
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "예: b, ctrl+b, alt+b ..."
+            "value" : "예: b, ctrl+b, alt+b …"
           }
         },
         "zh-Hans" : {
@@ -12937,7 +14045,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "예: e, ctrl+e, alt+e ..."
+            "value" : "예: e, ctrl+e, alt+e …"
           }
         },
         "zh-Hans" : {
@@ -13483,6 +14591,216 @@
         }
       }
     },
+    "File download failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File download failed"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일 다운로드 실패"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件下载失败"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案下載失敗"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案下載失敗"
+          }
+        }
+      }
+    },
+    "File sending failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File sending failed"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일 보내기 실패"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件发送失败"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案傳送失敗"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案傳送失敗"
+          }
+        }
+      }
+    },
+    "File Transfer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File Transfer"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일 전송"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件传输"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案傳輸"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案傳輸"
+          }
+        }
+      }
+    },
+    "Files" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案"
+          }
+        }
+      }
+    },
+    "Files saved to selected folder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files saved to selected folder"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 폴더에 파일을 저장했어요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件已保存到所选目录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案已儲存至所選目錄"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案已儲存至所選目錄"
+          }
+        }
+      }
+    },
+    "Files sent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files sent"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일 보냄"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件已发送"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案已傳送"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案已傳送"
+          }
+        }
+      }
+    },
     "Finished" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13983,6 +15301,70 @@
         }
       }
     },
+    "Four rounded arcs with a center thumb." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Four rounded arcs with a center thumb."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "둥근 호 네 개와 가운데 엄지 손잡이."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "四段圆头断环，搭配中心摇杆。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "四段圓頭斷環，搭配中心搖桿。"
+          }
+        }
+      }
+    },
+    "Four rounded arcs with a center thumb. Supports center and touch-point anchoring." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Four rounded arcs with a center thumb. Supports center and touch-point anchoring."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "둥근 호 네 개와 가운데 엄지 손잡이. 중앙 고정과 터치 위치 고정을 지원해요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "四段圆头断环，搭配中心摇杆。支持中心锚定和触点锚定。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "四段圓頭斷環，搭配中心搖桿。支援中心錨定和觸點錨定。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "四段圓頭斷環，搭配中心搖桿。支援中心錨定和觸點錨定。"
+          }
+        }
+      }
+    },
     "Frame Pacing" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14223,6 +15605,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "全色彩範圍"
+          }
+        }
+      }
+    },
+    "Full ring with four direction markers. Supports center and touch-point anchoring." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full ring with four direction markers. Very unobtrusive, with opacity adjustable to nearly transparent. Supports center and touch-point anchoring."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "방향 표시 네 개가 있는 둥근 링. 눈에 거의 안 띄고, 불투명도를 거의 투명하게까지 낮출 수 있어요. 중앙 고정과 터치 위치 고정을 지원해요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完整圆环，搭配四向标记。极低存在感，甚至可以几乎透明。支持中心锚定和触点锚定。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完整圓環，搭配四向標記。極低存在感，甚至可以幾乎透明。支援中心錨定和觸點錨定。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完整圓環，搭配四向標記。極低存在感，甚至可以幾乎透明。支援中心錨定和觸點錨定。"
           }
         }
       }
@@ -15186,7 +16603,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TestFlight로 가기"
+            "value" : "TestFlight로 이동"
           }
         },
         "zh-Hans" : {
@@ -15215,7 +16632,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "설정으로 가기"
+            "value" : "설정으로 이동"
           }
         },
         "zh-Hans" : {
@@ -15958,6 +17375,41 @@
         }
       }
     },
+    "Highlight Grid" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Highlight Grid"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "강조 격자"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高亮格子"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高亮格子"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高亮格子"
+          }
+        }
+      }
+    },
     "Highlight opacity" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16080,6 +17532,41 @@
         }
       }
     },
+    "Highlights the pressed cells. Barely visible at rest. Supports center and touch-point anchoring." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Highlights the pressed cells. Barely visible at rest. Supports center and touch-point anchoring."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "누른 칸을 강조해요. 가만히 있을 땐 거의 안 보여요. 중앙 고정과 터치 위치 고정을 지원해요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按压处显示高亮格子。极低存在感。支持中心锚定和触点锚定。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按壓處顯示高亮格子。極低存在感。支援中心錨定和觸點錨定。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按壓處顯示高亮格子。極低存在感。支援中心錨定和觸點錨定。"
+          }
+        }
+      }
+    },
     "Hold down" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16138,41 +17625,6 @@
         }
       }
     },
-    "holdToFinishEditing" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hold to Finish Editing"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "길게 눌러 편집 완료"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "长按完成编辑"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "長按完成編輯"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "長按完成編輯"
-          }
-        }
-      }
-    },
     "holdToExit" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16204,6 +17656,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "長按退出"
+          }
+        }
+      }
+    },
+    "holdToFinishEditing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold to Finish Editing"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "길게 눌러 편집 완료"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "长按完成编辑"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "長按完成編輯"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "長按完成編輯"
           }
         }
       }
@@ -16274,6 +17761,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按住排序"
+          }
+        }
+      }
+    },
+    "Host clipboard received. Tap Copy host clipboard." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Host clipboard received. Tap Copy host clipboard."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "호스트 클립보드를 받았어요. '호스트 클립보드 복사'를 누르세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已收到主机剪贴板。点击“复制主机剪贴板”使用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已收到主機剪貼簿。點一下「複製主機剪貼簿」以使用。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已收到主機剪貼簿。點一下「複製主機剪貼簿」以使用。"
           }
         }
       }
@@ -16431,6 +17953,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "主機視圖"
+          }
+        }
+      }
+    },
+    "hostRelayedStatus" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relayed·Punching"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "중계·홀펀칭"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中继·直连中..."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中繼·直連中..."
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中繼·直連中..."
           }
         }
       }
@@ -17068,6 +18625,35 @@
         }
       }
     },
+    "Joystick Style" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Joystick Style"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "조이스틱 스타일"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "摇杆样式"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搖桿樣式"
+          }
+        }
+      }
+    },
     "Keyboard / Mouse" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17312,6 +18898,41 @@
         }
       }
     },
+    "Large Transfer Speed Limit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Large Transfer Speed Limit"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대용량 전송 속도 제한"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大体量传输速率上限"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大量傳輸速率上限"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大量傳輸速率上限"
+          }
+        }
+      }
+    },
     "Later" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17494,6 +19115,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "啟動/配對/喚醒"
+          }
+        }
+      }
+    },
+    "Layered rings, directional feedback and a recessed thumb with fixed proportions." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layered rings, directional feedback and a recessed thumb with fixed proportions."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "겹친 링, 방향 피드백, 오목한 엄지 손잡이. 비율은 고정이에요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多层圆环、方向反馈与固定比例的内凹摇杆。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多層圓環、方向回饋與固定比例的內凹搖桿。"
           }
         }
       }
@@ -18294,7 +19944,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "- 창에 잡힘: 마우스 포인터가 앱 창 안에 갇혀요\n\n- 숨김: 로컬 마우스 포인터를 숨겨요.\n\n- 보이기: 지연이 덜 느껴지도록 로컬 마우스 포인터를 보여 줘요\n\n마우스로 시점을 돌리는 게임에서는 숨김/보이기를 고르지 마세요."
+            "value" : "- 창 안에 고정: 마우스 포인터가 앱 창 밖으로 나가지 않아요\n\n- 숨김: 로컬 마우스 포인터를 숨겨요.\n\n- 보이기: 지연이 덜 느껴지도록 로컬 마우스 포인터를 보여 줘요\n\n마우스로 시점을 돌리는 게임에서는 숨김/보이기를 고르지 마세요."
           }
         },
         "zh-Hans" : {
@@ -18313,6 +19963,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "- 被視窗捕獲：滑鼠游標被限制在應用程式視窗內。\n\n- 隱藏：不顯示本機滑鼠游標。\n\n- 可見：顯示 iOS 本機滑鼠游標，減少延遲感。\n\n​​請勿使用「隱藏/可見」模式操作任何需用滑鼠控制視角的遊戲。​​"
+          }
+        }
+      }
+    },
+    "Log Export Failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log Export Failed"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그 내보내기 실패"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日志导出失败"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日誌匯出失敗"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日誌匯出失敗"
+          }
+        }
+      }
+    },
+    "[%@] no longer opens controller navigation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이제 [%@] 버튼으로 컨트롤러 메뉴가 열리지 않아요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[%@]不再打开手柄导航"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[%@]不再開啟手把導覽"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[%@]不再開啟手把導覽"
           }
         }
       }
@@ -19092,6 +20806,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中鍵"
+          }
+        }
+      }
+    },
+    "Minimal Joystick" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minimal Joystick"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "미니멀 조이스틱"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "极简"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "極簡"
           }
         }
       }
@@ -20131,6 +21874,41 @@
         }
       }
     },
+    "No unexpired host files. Copy the files on the host again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No unexpired host files. Copy the files on the host again."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "유효한 호스트 파일이 없어요. 호스트에서 파일을 다시 복사하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可接收的主机文件，请在主机上重新复制。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有可接收的主機檔案，請在主機上重新複製。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有可接收的主機檔案，請在主機上重新複製。"
+          }
+        }
+      }
+    },
     "No video received from host." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20272,6 +22050,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暫不感興趣"
+          }
+        }
+      }
+    },
+    "Not now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not now"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "나중에"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂不接收"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暫不接收"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暫不接收"
           }
         }
       }
@@ -20456,7 +22269,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "끄기"
+            "value" : "끔"
           }
         },
         "zh-Hans" : {
@@ -20626,6 +22439,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "確定"
+          }
+        }
+      }
+    },
+    "On" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "켬"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟"
           }
         }
       }
@@ -20835,6 +22683,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "唯一顯示"
+          }
+        }
+      }
+    },
+    "Only supports Foundation Sunshine." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only supports Foundation Sunshine."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foundation Sunshine에서만 지원돼요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅支持 Sunshine 基地版。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅支援 Sunshine 基地版。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅支援 Sunshine 基地版。"
           }
         }
       }
@@ -21565,6 +23448,41 @@
         }
       }
     },
+    "Paste in the host's File Explorer to start sending." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste in the host's File Explorer to start sending."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "호스트의 파일 탐색기에 붙여넣으면 전송이 시작돼요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在主机的文件资源管理器中粘贴以开始传输。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在主機的檔案總管中貼上以開始傳輸。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在主機的檔案總管中貼上以開始傳輸。"
+          }
+        }
+      }
+    },
     "Pen Pressure Curve" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22234,7 +24152,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "게임/화면 위젯 프로필 고르기"
+            "value" : "게임/화면 위젯 프로필 선택"
           }
         },
         "zh-Hans" : {
@@ -22263,7 +24181,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "프로필 고르기"
+            "value" : "프로필 선택"
           }
         },
         "zh-Hans" : {
@@ -22863,6 +24781,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "視訊編解碼"
+          }
+        }
+      }
+    },
+    "Preparing download…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparing download…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다운로드 준비 중…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在准备下载…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在準備下載…"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在準備下載…"
+          }
+        }
+      }
+    },
+    "Preparing files…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparing files…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일 준비 중…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在准备文件…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在準備檔案…"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在準備檔案…"
           }
         }
       }
@@ -24218,7 +26206,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "팁 보기"
+            "value" : "안내 보기"
           }
         },
         "zh-Hans" : {
@@ -24237,6 +26225,181 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "查看提示"
+          }
+        }
+      }
+    },
+    "Receive" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receive"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "받기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接收"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接收"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接收"
+          }
+        }
+      }
+    },
+    "Receive files from host?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receive files from host?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "호스트에서 파일을 받을까요?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是否接收主机文件？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是否接收主機檔案？"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是否接收主機檔案？"
+          }
+        }
+      }
+    },
+    "Receiving %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receiving %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 받는 중"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在接收 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在接收 %@"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在接收 %@"
+          }
+        }
+      }
+    },
+    "Receiving files" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receiving files"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일 받는 중"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在接收文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在接收檔案"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在接收檔案"
+          }
+        }
+      }
+    },
+    "Receiving host files" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receiving host files"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "호스트 파일 받는 중"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在接收主机文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在接收主機檔案"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在接收主機檔案"
           }
         }
       }
@@ -24826,6 +26989,35 @@
         }
       }
     },
+    "Respond to Navigation Button While Streaming" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스트리밍 중 메뉴 버튼에 반응"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "串流时响应导航键"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "串流時回應導覽鍵"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "串流時回應導覽鍵"
+          }
+        }
+      }
+    },
     "Resolution" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24851,6 +27043,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "串流解析度"
+          }
+        }
+      }
+    },
+    "Respond to Host File Copy Requests" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respond to Host File Copy"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "호스트 파일 복사에 응답"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "响应主机文件复制"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回應主機檔案拷貝"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回應主機檔案拷貝"
           }
         }
       }
@@ -25912,6 +28139,111 @@
         }
       }
     },
+    "Save Logs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save Logs"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그 저장"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存日志"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存日誌"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存日誌"
+          }
+        }
+      }
+    },
+    "Save received files" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save received files"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "받은 파일 저장"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存收到的文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存收到的檔案"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存收到的檔案"
+          }
+        }
+      }
+    },
+    "Saving files…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving files…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일 저장 중…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在保存文件…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在儲存檔案…"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在儲存檔案…"
+          }
+        }
+      }
+    },
     "Saving over the 'Default' profile is not allowed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -26104,6 +28436,41 @@
         }
       }
     },
+    "Searching LAN & ET hosts..." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching LAN & ET hosts..."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LAN 및 ET 호스트 찾는 중…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在搜索物理与 ET 网络…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在搜尋實體與 ET 網路…"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在搜尋實體與 ET 網路…"
+          }
+        }
+      }
+    },
     "Secondary Display" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -26261,7 +28628,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "브러시 단축키 고르기"
+            "value" : "브러시 단축키 선택"
           }
         },
         "zh-Hans" : {
@@ -26319,7 +28686,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "지우개 단축키 고르기"
+            "value" : "지우개 단축키 선택"
           }
         },
         "zh-Hans" : {
@@ -26522,6 +28889,41 @@
         }
       }
     },
+    "Send Files" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send Files"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일 보내기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "傳送檔案"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "傳送檔案"
+          }
+        }
+      }
+    },
     "sendDummyEventStackTip" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -26553,6 +28955,111 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "該選項解決了部分裝置的串流卡頓問題，尤其是升級了 iPadOS 26 的裝置。"
+          }
+        }
+      }
+    },
+    "Sending %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sending %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 보내는 중"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在发送 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在傳送 %@"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在傳送 %@"
+          }
+        }
+      }
+    },
+    "Sending files" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sending files"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일 보내는 중"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在发送文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在傳送檔案"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在傳送檔案"
+          }
+        }
+      }
+    },
+    "Sending files to host" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sending files to host"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "호스트로 파일 보내는 중"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在发送文件到主机"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在傳送檔案到主機"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在傳送檔案到主機"
           }
         }
       }
@@ -26669,6 +29176,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已嘗試喚醒電腦"
+          }
+        }
+      }
+    },
+    "Session ended" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session ended"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세션 종료됨"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会话已结束"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作階段已結束"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作階段已結束"
           }
         }
       }
@@ -27192,6 +29734,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "FPS: %6.2f+%.2f    掉幀: %4.1f%%    位元速率: %5.1f Mbps   延遲: %@"
+          }
+        }
+      }
+    },
+    "Since someone insists a D-Pad has to look like a D-Pad..." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Since someone insists a D-Pad has to look like a D-Pad..."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "십자키는 십자키처럼 생겨야 한다는 분이 있어서…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "既然有人非要十字键长得像十字键..."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "既然有人非要十字鍵長得像十字鍵..."
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "既然有人非要十字鍵長得像十字鍵..."
           }
         }
       }
@@ -27742,6 +30319,41 @@
         }
       }
     },
+    "Some ET networks reconnecting..." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some ET networks reconnecting..."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일부 ET 네트워크 다시 연결 중…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分 ET 网络重连中..."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分 ET 私網重新連線中..."
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分 ET 私網重新連線中..."
+          }
+        }
+      }
+    },
     "Speaker" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -27899,7 +30511,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "펜을 쥘 때 보낼 단축키 고르기"
+            "value" : "펜을 쥘 때 보낼 단축키 선택"
           }
         },
         "zh-Hans" : {
@@ -28644,6 +31256,41 @@
         }
       }
     },
+    "Streaming session ended" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Streaming session ended"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스트리밍 세션 종료됨"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "串流状态已结束"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "串流狀態已結束"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "串流狀態已結束"
+          }
+        }
+      }
+    },
     "Stroke Type" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -29091,6 +31738,66 @@
         }
       }
     },
+    "Tap “%@” or the upper-right area to open the app list." : {
+      "comment" : "Host card first-touch onboarding guide.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” 또는 오른쪽 위를 누르면 앱 목록이 열려요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击“%@” 或 右上方区域 打开 app 列表。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下「%@」或右上方區域以開啟應用程式列表。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下「%@」或右上方區域以開啟應用程式列表。"
+          }
+        }
+      }
+    },
+    "Tap “%@” to stream the first app directly." : {
+      "comment" : "Host card first-touch onboarding guide.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”를 누르면 첫 번째 앱을 바로 스트리밍해요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击“%@” 直接串流第一个app"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下「%@」以直接串流第一個應用程式。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下「%@」以直接串流第一個應用程式。"
+          }
+        }
+      }
+    },
     "Tap %d Fingers to Change OSC Layout in Stream View" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -29330,66 +32037,6 @@
         }
       }
     },
-    "Tap “%@” or the upper-right area to open the app list." : {
-      "comment" : "Host card first-touch onboarding guide.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@” 또는 오른쪽 위를 누르면 앱 목록이 열려요."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "点击“%@” 或 右上方区域 打开 app 列表。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "點一下「%@」或右上方區域以開啟應用程式列表。"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "點一下「%@」或右上方區域以開啟應用程式列表。"
-          }
-        }
-      }
-    },
-    "Tap “%@” to stream the first app directly." : {
-      "comment" : "Host card first-touch onboarding guide.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@”를 누르면 첫 번째 앱을 바로 스트리밍해요."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "点击“%@” 直接串流第一个app"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "點一下「%@」以直接串流第一個應用程式。"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "點一下「%@」以直接串流第一個應用程式。"
-          }
-        }
-      }
-    },
     "Target Display" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -29479,6 +32126,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "測試網路"
+          }
+        }
+      }
+    },
+    "Text and Image Sync" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text and Image Sync"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "텍스트·이미지 동기화"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文本图片同步"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字圖片同步"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字圖片同步"
           }
         }
       }
@@ -29578,6 +32260,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "取得顯示器逾時，請檢查主機連線後重試。"
+          }
+        }
+      }
+    },
+    "The file offer has expired. Choose files again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file offer has expired. Choose files again."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일 전송 요청이 만료됐어요. 파일을 다시 고르세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件清单已过期，请重新选择文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案清單已過期，請重新選擇檔案。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案清單已過期，請重新選擇檔案。"
+          }
+        }
+      }
+    },
+    "The host file offer has expired. Copy the files again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The host file offer has expired. Copy the files again."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "호스트 파일 전송 요청이 만료됐어요. 파일을 다시 복사하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主机文件清单已过期，请在主机上重新复制。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主機檔案清單已過期，請在主機上重新複製。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主機檔案清單已過期，請在主機上重新複製。"
           }
         }
       }
@@ -29682,6 +32434,41 @@
         }
       }
     },
+    "The selected destination is not a folder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The selected destination is not a folder"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 위치가 폴더가 아니에요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所选位置不是文件夹"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所選位置不是檔案夾"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所選位置不是檔案夾"
+          }
+        }
+      }
+    },
     "Theme" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -29769,37 +32556,37 @@
         }
       }
     },
-    "This display will be the host’s only display. All other displays will be disabled and go black." : {
+    "This display will be the host's only display. You may need to “End Streaming” first to ensure this display strategy takes effect." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This display will be the host’s only display. All other displays will be disabled and go black."
+            "value" : "This display will be the host's only display. You may need to “End Streaming” first to ensure this display strategy takes effect."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 기기가 호스트의 유일한 화면이 돼요. 다른 화면은 모두 꺼져요."
+            "value" : "이 기기가 호스트의 유일한 화면이 돼요. 이 설정이 적용되려면 먼저 '스트리밍 끝내기'를 해야 할 수 있어요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此设备将作为主机的唯一显示，其他显示将被禁用黑屏。"
+            "value" : "此设备将作为主机的唯一显示。可能需要先“结束串流”，才能确保该显示策略生效。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此裝置將作為主機的唯一顯示，其他顯示將被停用並黑屏。"
+            "value" : "此裝置將作為主機的唯一顯示。可能需要先「結束串流」，才能確保該顯示策略生效。"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此裝置將作為主機的唯一顯示，其他顯示將被停用並黑屏。"
+            "value" : "此裝置將作為主機的唯一顯示。可能需要先「結束串流」，才能確保該顯示策略生效。"
           }
         }
       }
@@ -29816,7 +32603,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 기기가 주 화면이 돼요. 바탕화면 아이콘이 기본으로 여기에 나타나요."
+            "value" : "이 기기가 주 화면이 돼요. 바탕 화면 아이콘이 기본으로 여기에 나타나요."
           }
         },
         "zh-Hans" : {
@@ -29839,37 +32626,37 @@
         }
       }
     },
-    "This display will extend the host's desktop. If physical displays are disabled, restore them first to use the virtual display as a secondary display." : {
+    "This display will extend the host's desktop. You may need to “End Streaming” first to ensure this display strategy takes effect." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This display will extend the host's desktop. If physical displays are disabled, restore them first to use the virtual display as a secondary display."
+            "value" : "This display will extend the host's desktop. You may need to “End Streaming” first to ensure this display strategy takes effect."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 기기가 호스트의 확장 화면이 돼요. 실제 모니터가 꺼져 있으면 먼저 복원해야 보조 화면으로 쓸 수 있어요."
+            "value" : "이 기기가 호스트의 확장 화면이 돼요. 이 설정이 적용되려면 먼저 '스트리밍 끝내기'를 해야 할 수 있어요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此设备将作为主机的扩展显示。如果实体显示被禁用，需要先恢复实体显示，才能将虚拟显示作为副显示。"
+            "value" : "此设备将作为主机的扩展显示。可能需要先“结束串流”，才能确保该显示策略生效。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此裝置將作為主機的延伸顯示。如果實體顯示已停用，需要先恢復實體顯示，才能將虛擬顯示作為副顯示。"
+            "value" : "此裝置將作為主機的延伸顯示。可能需要先「結束串流」，才能確保該顯示策略生效。"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此裝置將作為主機的延伸顯示。如果實體顯示已停用，需要先恢復實體顯示，才能將虛擬顯示作為副顯示。"
+            "value" : "此裝置將作為主機的延伸顯示。可能需要先「結束串流」，才能確保該顯示策略生效。"
           }
         }
       }
@@ -30147,7 +32934,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "팁"
+            "value" : "안내"
           }
         },
         "zh-Hans" : {
@@ -30230,6 +33017,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "切換本機軟鍵盤"
+          }
+        }
+      }
+    },
+    "Toggle responses to host file copy requests for this session. Sending files is unaffected." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toggle responses to host file copy requests for this session. Sending files is unaffected."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이번 세션에서 호스트의 파일 복사 요청에 응답할지 정해요. 파일 보내기에는 영향 없어요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换本次串流是否响应主机文件复制，不影响发送文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切換本次串流是否回應主機檔案拷貝，不影響傳送檔案。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切換本次串流是否回應主機檔案拷貝，不影響傳送檔案。"
+          }
+        }
+      }
+    },
+    "toggleResolutionSelection" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select / Deselect"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택/해제"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择/反选"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇/反選"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇/反選"
           }
         }
       }
@@ -30623,7 +33480,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "- 터치패드: 노트북 터치패드처럼 조작해요. 두 번 탭하고 누른 채 끌기, 두 손가락 탭은 오른쪽 클릭, 두 손가락으로 밀면 스크롤이에요. 3D 게임에는 못 써요. 게임에는 마우스 패드 위젯을 쓰세요.\n\n- 터치패드 네이티브 모드: 터치패드 제스처를 그대로 넘겨요. Sunshine Foundation(Windows)이나 CanvasHost(macOS)만 지원해요.\n\n- 멀티 터치: PC를 태블릿처럼 써요. macOS에서는 CanvasHost에 시스템 버전 27.0 이상이 필요해요.\n\n- 단일 포인트 마우스: moonlight-iOS에서 온 원래 터치 방식이에요."
+            "value" : "- 터치패드: 노트북 터치패드처럼 조작해요. 두 번 탭하고 누른 채 끌기, 두 손가락 탭은 오른쪽 클릭, 두 손가락으로 밀면 스크롤이에요. 3D 게임에는 못 써요. 게임에는 마우스 패드 위젯을 쓰세요.\n\n- 터치패드 네이티브 모드: 터치패드 제스처를 그대로 넘겨요. Sunshine Foundation(Windows)이나 CanvasHost(macOS)만 지원해요.\n\n- 멀티 터치: 호스트를 태블릿처럼 써요. macOS에서는 CanvasHost에 시스템 버전 27.0 이상이 필요해요.\n\n- 단일 포인트 마우스: moonlight-iOS에서 온 원래 터치 방식이에요."
           }
         },
         "zh-Hans" : {
@@ -30758,6 +33615,99 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "軌跡球"
+          }
+        }
+      }
+    },
+    "Transfer cancelled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transfer cancelled"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "전송 취소됨"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "传输已取消"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "傳輸已取消"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "傳輸已取消"
+          }
+        }
+      }
+    },
+    "Translucent dark base, gradient arrows and a marked thumb. Center anchor only." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Translucent dark base, gradient arrows and a marked thumb. Center anchor only."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "반투명 어두운 바탕, 그라데이션 화살표, 표시가 있는 엄지 손잡이. 중앙 고정만 돼요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "半透明暗底、渐变方向标与刻度摇杆，仅支持中心锚定。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "半透明暗底、漸變方向標與刻度搖桿，僅支援中心錨定。"
+          }
+        }
+      }
+    },
+    "Transparent rim, four sectors with direction markers and a recessed thumb with highlights. Center anchor only." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transparent rim, four sectors with direction markers and a recessed thumb with highlights. Center anchor only."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "투명한 테두리, 방향 표시가 있는 네 구역, 하이라이트가 있는 오목한 엄지 손잡이. 중앙 고정만 돼요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "透明环带，四个带方向标的扇区与高光质感的内凹摇杆。仅支持中心锚定"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "透明環帶，四個帶方向標的扇區與高光質感的內凹搖桿。僅支援中心錨定"
           }
         }
       }
@@ -30994,6 +33944,76 @@
         }
       }
     },
+    "TYPE2FOLDER" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A folder that limits slide activation to its child widgets, suitable for compact layouts where sliding should avoid triggering surrounding widgets."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "슬라이드가 하위 위젯에서만 작동하도록 제한하는 폴더예요. 슬라이드할 때 주변 위젯이 눌리면 안 되는 촘촘한 배치에 알맞아요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑动触发限制在子控件范围内的控件夹，适用于紧凑布局且应避免滑动触发周围控件的场景"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑動觸發限制在子控制項範圍內的控制項夾，適用於緊湊佈局且應避免滑動觸發周圍控制項的場景"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑動觸發限制在子控制項範圍內的控制項夾，適用於緊湊佈局且應避免滑動觸發周圍控制項的場景"
+          }
+        }
+      }
+    },
+    "typeZ" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "typeZ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "typeZ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Z型摇杆"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Z型搖桿"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Z型搖桿"
+          }
+        }
+      }
+    },
     "Unable to detect purchased product: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -31054,6 +34074,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法取得顯示器"
+          }
+        }
+      }
+    },
+    "Unable to offer files to the host" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unable to offer files to the host"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "호스트에 파일을 보낼 수 없어요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法向主机提供文件清单"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法向主機提供檔案清單"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法向主機提供檔案清單"
           }
         }
       }
@@ -32097,6 +35152,35 @@
         }
       }
     },
+    "Wheel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wheel"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "휠"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轮盘"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輪盤"
+          }
+        }
+      }
+    },
     "Wheel\nDown" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -32278,7 +35362,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "위젯 고르기"
+            "value" : "위젯 선택"
           }
         },
         "zh-Hans" : {
@@ -32355,41 +35439,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "控制項池已滿"
-          }
-        }
-      }
-    },
-    "toggleResolutionSelection" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Select / Deselect"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "선택/해제"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择/反选"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選擇/反選"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選擇/反選"
           }
         }
       }
@@ -32646,6 +35695,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "VoidLink 現已支援搭配 Foundation Sunshine (客製版) 透過 USB 進行有線串流。\n- 偵測到 USB 主機時，導覽列會再次顯示「USB」按鈕。\n- 主機的 USB 連接埠或您的 USB 連接線可能無法為 iPad/iPhone 供電，有線串流時請留意電量消耗。\n- 連接線或連接埠接觸不良時，甚至比無線連線更容易中斷串流。\n- App 已將 USB 串流請求的位元率限制在 240 Mbps。如果畫面不穩定，請繼續降低位元率。"
+          }
+        }
+      }
+    },
+    "wiredStreamingTipMac" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Mac cannot be used as a client for USB wired streaming. Only VoidLink running on an iPhone or iPad supports USB wired streaming."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac은 USB 유선 스트리밍의 클라이언트로 쓸 수 없어요. USB 유선 스트리밍은 iPhone이나 iPad의 VoidLink에서만 돼요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 电脑不能作为 USB 有线串流的客户端。仅在 iPhone 或 iPad 上运行的 VoidLink 支持 USB 有线串流。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 電腦無法作為 USB 有線串流的用戶端。只有在 iPhone 或 iPad 上執行的 VoidLink 支援 USB 有線串流。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 電腦無法作為 USB 有線串流的用戶端。只有在 iPhone 或 iPad 上執行的 VoidLink 支援 USB 有線串流。"
           }
         }
       }
@@ -33006,6 +36090,805 @@
     },
     "闽ICP备17012590号-3A   主办单位：福州创图信息技术有限公司" : {
 
+},
+    "%ld 个节点 · %ld 个直连" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%ld nodes · %ld direct"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "노드 %ld개 · 직접 연결 %ld개"
+          }
+        }
+      }
+    },
+    "ET TOML 配置" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET TOML configuration"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET TOML 설정"
+          }
+        }
+      }
+    },
+    "ET网络" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET Networks"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET 네트워크"
+          }
+        }
+      }
+    },
+    "使用此配置" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use This Configuration"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 설정 사용"
+          }
+        }
+      }
+    },
+    "停用网络" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disable Network"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "네트워크 끄기"
+          }
+        }
+      }
+    },
+    "取消" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "취소"
+          }
+        }
+      }
+    },
+    "启动失败，等待空闲恢复" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Failed to start, waiting for idle recovery"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시작 실패, 유휴 시 자동 복구 대기 중"
+          }
+        }
+      }
+    },
+    "好" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "확인"
+          }
+        }
+      }
+    },
+    "导入" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가져오기"
+          }
+        }
+      }
+    },
+    "导入 ET 配置" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import ET Configuration"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET 설정 가져오기"
+          }
+        }
+      }
+    },
+    "导入失败" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import Failed"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가져오기 실패"
+          }
+        }
+      }
+    },
+    "将 ET 配置二维码放入取景框" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Place the ET configuration QR code inside the frame"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET 설정 QR 코드를 화면 안에 맞추세요"
+          }
+        }
+      }
+    },
+    "已停用" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disabled"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "꺼짐"
+          }
+        }
+      }
+    },
+    "或将 ET 配置粘贴于此处" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or paste the ET configuration here"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "또는 ET 설정을 여기에 붙여넣으세요"
+          }
+        }
+      }
+    },
+    "扫码添加" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan QR Code"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QR 코드로 추가"
+          }
+        }
+      }
+    },
+    "操作失败" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Operation Failed"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "작업 실패"
+          }
+        }
+      }
+    },
+    "无法使用相机" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera Unavailable"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "카메라를 쓸 수 없어요"
+          }
+        }
+      }
+    },
+    "无法保存ET 网络配置" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unable to save ET network configuration"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET 네트워크 설정을 저장할 수 없어요"
+          }
+        }
+      }
+    },
+    "无法保存ET 网络配置（%d）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unable to save ET network configuration (%d)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET 네트워크 설정을 저장할 수 없어요 (%d)"
+          }
+        }
+      }
+    },
+    "无法启动二维码扫描" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unable to start QR code scanning"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QR 코드 스캔을 시작할 수 없어요"
+          }
+        }
+      }
+    },
+    "无法读取已保存的ET 网络配置" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unable to read saved ET network configuration"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장된 ET 네트워크 설정을 읽을 수 없어요"
+          }
+        }
+      }
+    },
+    "无法读取钥匙串配置（%d）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unable to read keychain configuration (%d)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키체인 설정을 읽을 수 없어요 (%d)"
+          }
+        }
+      }
+    },
+    "核心异常，等待空闲恢复" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Core error, waiting for idle recovery"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "핵심 모듈 오류, 유휴 시 자동 복구 대기 중"
+          }
+        }
+      }
+    },
+    "正在保存…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장 중…"
+          }
+        }
+      }
+    },
+    "正在停用…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disabling…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "끄는 중…"
+          }
+        }
+      }
+    },
+    "正在连接" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연결 중"
+          }
+        }
+      }
+    },
+    "此设备不支持二维码扫描" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device does not support QR code scanning"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기는 QR 코드 스캔을 지원하지 않아요"
+          }
+        }
+      }
+    },
+    "此设备没有可用的相机" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No camera available on this device"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기에는 쓸 수 있는 카메라가 없어요"
+          }
+        }
+      }
+    },
+    "没有可用的本地转发端口" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No local forwarding port available"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "쓸 수 있는 로컬 포워딩 포트가 없어요"
+          }
+        }
+      }
+    },
+    "添加 ET 网络" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add ET Network"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET 네트워크 추가"
+          }
+        }
+      }
+    },
+    "状态或端口更新异常，保留当前连接" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status or port update failed, keeping current connection"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "상태나 포트 업데이트 실패, 지금 연결 유지"
+          }
+        }
+      }
+    },
+    "移除网络" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove Network"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "네트워크 삭제"
+          }
+        }
+      }
+    },
+    "等待空闲后恢复网络" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for idle to restore network"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "유휴 시 네트워크 복구 대기 중"
+          }
+        }
+      }
+    },
+    "等待连接" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting to connect"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연결 대기 중"
+          }
+        }
+      }
+    },
+    "等待重新连接…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting to reconnect…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 연결 대기 중…"
+          }
+        }
+      }
+    },
+    "网络已不存在，请刷新后重试" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Network no longer exists. Refresh and try again."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "네트워크가 없어졌어요. 새로고침 후 다시 시도하세요"
+          }
+        }
+      }
+    },
+    "自动恢复次数已达上限，请停用后重新启用" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic recovery limit reached. Disable and re-enable the network."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자동 복구 횟수를 다 썼어요. 네트워크를 껐다가 다시 켜세요"
+          }
+        }
+      }
+    },
+    "设置" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정"
+          }
+        }
+      }
+    },
+    "请在系统设置中允许 VoidLink 使用相机，以扫描 ET 配置二维码。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow VoidLink to use the camera in System Settings to scan ET configuration QR codes."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET 설정 QR 코드를 스캔하려면 설정에서 VoidLink의 카메라 사용을 허용하세요."
+          }
+        }
+      }
+    },
+    "请选择或粘贴 ET 配置" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose or paste an ET configuration"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ET 설정을 고르거나 붙여넣으세요"
+          }
+        }
+      }
+    },
+    "选择配置文件" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Configuration File"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정 파일 선택"
+          }
+        }
+      }
+    },
+    "未记录文件名" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No file name"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일 이름 없음"
+          }
+        }
+      }
+    },
+    "Master Gain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Master Gain"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "전체 세기"
+          }
+        }
+      }
+    },
+    "Low Band (<200 Hz)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low Band (<200 Hz)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저음역 (<200 Hz)"
+          }
+        }
+      }
+    },
+    "High Band (>200 Hz)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High Band (>200 Hz)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고음역 (>200 Hz)"
+          }
+        }
+      }
+    },
+    "Transient Gain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transient Gain"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "타격감 세기"
+          }
+        }
+      }
+    },
+    "Sharpness" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sharpness"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선명도"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

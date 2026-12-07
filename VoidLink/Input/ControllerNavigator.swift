@@ -261,6 +261,7 @@ final class ControllerNavigator: NSObject {
     
     @objc static var localRadialMenuButton: ControllerElement = .leftShoulder
     @objc static var customPositionForLocalRadialMenuButton: ControllerElementPosition = .left
+    @objc static var enableStreamingControllerNavigation: Bool = true
     @objc static var streamingRadialMenuButton: ControllerElement = .leftShoulder
     @objc static var customPositionForStreamingRadialMenuButton: ControllerElementPosition = .left
     @objc static var streamingRadialMenuDelay: TimeInterval = 0
@@ -757,6 +758,7 @@ final class ControllerNavigator: NSObject {
         radialMenuState = .main
         radialMenuButton = mainFrameVC.isStreaming() ? streamingRadialMenuButton : localRadialMenuButton
         ControllerUtil.listenPrimaryControllerButton(radialMenuButton) { pressed in
+            guard PublicUtils.isTVOS || !mainFrameVC.isStreaming() || enableStreamingControllerNavigation else { return }
             if ControllerNavigator.shouldBlockAppControllerNavigator {return}
             GamepadNavigationIllustrationHud.updateActionState(for: radialMenuButton, isInAction: pressed)
             if pressed {

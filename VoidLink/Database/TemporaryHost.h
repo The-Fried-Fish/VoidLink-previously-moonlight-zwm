@@ -28,6 +28,8 @@
 @property (atomic, nullable, retain) NSString *externalAddress;
 @property (atomic, nullable, retain) NSString *localAddress;
 @property (atomic, nullable, retain) NSString *ipv6Address;
+/// ET overlay address; never used as a physical or loopback connection address.
+@property (atomic, nullable, copy) NSString *virtualIP;
 @property (atomic, nullable, retain) NSString *mac;
 @property (atomic, nullable, retain) NSString *controllerNavigationHighlightedAppID;
 @property (atomic)                   int serverCodecModeSupport;

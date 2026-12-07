@@ -565,6 +565,10 @@ class HostCardView: UIView {
         heightConstraint.constant = cardContentpadding * 2 + iconBackgroundView.frame.size.height + iconAndButtonSpacing + buttonHeight + 1
         size = CGSize(width: widthConstraint.constant, height: heightConstraint.constant)
 
+#if !os(tvOS)
+        NotificationCenter.default.addObserver(self, selector: #selector(refreshTransportStatus),
+            name: Notification.Name(EasyTierNetworkManager.changedNotification), object: nil)
+#endif
         updateTheme()
     }
 
@@ -625,6 +629,26 @@ class HostCardView: UIView {
         ThemeManager.userInterfaceStyle() == .dark
     }
 
+    // ET path changes independently of Sunshine discovery (relay -> direct).
+    // Notifications arrive on the main queue; only the status text needs updating.
+    @objc private func refreshTransportStatus() {
+        guard let host, host.state == stateOnline else { return }
+        var text = LocalizationHelper.localizedString(forKey: "Online")
+#if !os(tvOS)
+        if !host.usesUSBStreamTunnel {
+            switch EasyTierNetworkManager.shared.path(forAddress: host.activeAddress) {
+            case .direct?:
+                if let transport = EasyTierNetworkManager.shared.directTransport(forAddress: host.activeAddress) {
+                    text = "P2P \(transport)"
+                } else { text = "P2P" }
+            case .relayed?: text = LocalizationHelper.localizedString(forKey: "hostRelayedStatus")
+            default: break
+            }
+        }
+#endif
+        statusLabel.text = text
+    }
+
     func refreshHostContents() {
         guard let host else { return }
 
@@ -638,7 +662,7 @@ class HostCardView: UIView {
         case stateOnline:
             hostSpinner.stopAnimating()
             statusLabel.textColor = ThemeManager.appGreenColor
-            statusLabel.text = LocalizationHelper.localizedString(forKey: "Online")
+            refreshTransportStatus()
             if host.isFs {
                 statusIcon.image = UIImage(named: "light.beacon.max")?.withRenderingMode(.alwaysOriginal)
                 statusIcon.heightAnchor.constraint(equalToConstant: 16 * sizeFactor*0.9095).isActive = true

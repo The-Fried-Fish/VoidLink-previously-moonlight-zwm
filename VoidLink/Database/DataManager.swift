@@ -46,15 +46,15 @@ enum HostDisplayStrategy: Int, CaseIterable {
         switch self {
         case .automatic: return "The host will assign the display.".localized
         case .primary: return "This display will be the primary streaming display. Desktop shortcut icons will appear here by default.".localized
-        case .only: return "This display will be the host’s only display. All other displays will be disabled and go black.".localized
-        case .secondary: return "This display will extend the host's desktop. If physical displays are disabled, restore them first to use the virtual display as a secondary display.".localized
+        case .only: return "This display will be the host's only display. You may need to “End Streaming” first to ensure this display strategy takes effect.".localized
+        case .secondary: return "This display will extend the host's desktop. You may need to “End Streaming” first to ensure this display strategy takes effect.".localized
         }
     }
 }
 
 struct HostDisplayPreferences {
-    var target = HostTargetDisplay.physical
-    var strategy = HostDisplayStrategy.primary
+    var target = HostTargetDisplay.automatic
+    var strategy = HostDisplayStrategy.automatic
     var customResolutions: [HostCustomResolution] = []
     var selectedResolutionIndex = -1
     var physicalDisplayID = ""
@@ -217,6 +217,7 @@ final class DataManager: NSObject {
                     for record in matches {
                         record.serverCert = host.serverCert
                         record.pairState = NSNumber(value: host.pairState.rawValue)
+                        if let virtualIP = host.virtualIP, !virtualIP.isEmpty { record.virtualIP = virtualIP }
                     }
                     saveData()
                     return
@@ -243,12 +244,47 @@ final class DataManager: NSObject {
         }
     }
 
+#if !os(tvOS)
+    func hostClipboardPreferences(forHostUUID hostUUID: String) -> FSClipboardHostPreferences {
+        var preferences = FSClipboardHostPreferences()
+        guard !hostUUID.isEmpty else { return preferences }
+        managedObjectContext.performAndWait {
+            let records: [Host] = fetchRecords("Host")
+            guard let record = records.first(where: { $0.uuid == hostUUID }) else { return }
+            preferences.textImagesEnabled = record.clipboardTextImagesEnabled?.boolValue ?? preferences.textImagesEnabled
+            preferences.filesEnabled = record.clipboardHostFileCopyEnabled?.boolValue ?? preferences.filesEnabled
+            preferences.largeTransferLimitMBps = FSClipboardHostPreferences.clampedRate(
+                record.clipboardTransferLimitMBps?.doubleValue ?? preferences.largeTransferLimitMBps)
+        }
+        return preferences
+    }
+
+    func saveHostClipboardPreferences(_ preferences: FSClipboardHostPreferences, for host: TemporaryHost) {
+        guard !host.uuid.isEmpty else { return }
+        managedObjectContext.performAndWait {
+            let record: Host
+            if let existing = findHost(host) {
+                record = existing
+            } else {
+                record = Host(
+                    entity: NSEntityDescription.entity(forEntityName: "Host", in: managedObjectContext)!,
+                    insertInto: managedObjectContext)
+                host.propagateChanges(toParent: record)
+            }
+            record.clipboardTextImagesEnabled = NSNumber(value: preferences.textImagesEnabled)
+            record.clipboardHostFileCopyEnabled = NSNumber(value: preferences.filesEnabled)
+            record.clipboardTransferLimitMBps = NSNumber(value: FSClipboardHostPreferences.clampedRate(preferences.largeTransferLimitMBps))
+            saveDataSynchronously()
+        }
+    }
+#endif
+
     func hostDisplayPreferences(for host: TemporaryHost) -> HostDisplayPreferences {
         var preferences = HostDisplayPreferences()
         managedObjectContext.performAndWait {
             guard let record = findHost(host) else { return }
-            preferences.target = HostTargetDisplay(rawValue: record.targetDisplay?.intValue ?? 1) ?? .physical
-            preferences.strategy = HostDisplayStrategy(rawValue: record.displayStrategy?.intValue ?? 2) ?? .primary
+            preferences.target = HostTargetDisplay(rawValue: record.targetDisplay?.intValue ?? 0) ?? .automatic
+            preferences.strategy = HostDisplayStrategy(rawValue: record.displayStrategy?.intValue ?? -1) ?? .automatic
             preferences.physicalDisplayID = record.physicalDisplayID ?? ""
             preferences.physicalDisplayName = record.physicalDisplayName ?? ""
             preferences.customResolutions = PublicUtils.customResolutions(from: record.customResolutions)
@@ -415,13 +451,24 @@ final class DataManager: NSObject {
         // Recognize historical 1.0 schemas without introducing a new model version.
         let identityAttributes: Set<String> = ["isFs"]
         let resolutionAttributes = identityAttributes.union(["customResolutions", "selectedResolutionIndex"])
+        let clipboardAttributes: Set<String> = [
+            "clipboardTextImagesEnabled", "clipboardHostFileCopyEnabled", "clipboardTransferLimitMBps"
+        ]
         let historicalAttributes: [Set<String>] = [
+            [],
             identityAttributes,
             resolutionAttributes,
             resolutionAttributes.union(["displayStrategy"]),
             resolutionAttributes.union(["displayStrategy", "targetDisplay", "physicalDisplayID", "physicalDisplayName"])
         ]
-        let source = historicalAttributes.lazy.compactMap { removed -> NSManagedObjectModel? in
+        // Recognize stores created before optional Host metadata additions too.
+        // Model names stay at 1.0; these source schemas exist only in memory.
+        let virtualIPAttribute: Set<String> = ["virtualIP"]
+        let removedAttributes = historicalAttributes.flatMap { attributes in
+            [attributes, attributes.union(clipboardAttributes), attributes.union(virtualIPAttribute),
+             attributes.union(clipboardAttributes).union(virtualIPAttribute)]
+        }
+        let source = removedAttributes.lazy.compactMap { removed -> NSManagedObjectModel? in
             let candidate = model.copy() as! NSManagedObjectModel
             guard let host = candidate.entitiesByName["Host"] else { return nil }
             host.properties.removeAll { removed.contains($0.name) }

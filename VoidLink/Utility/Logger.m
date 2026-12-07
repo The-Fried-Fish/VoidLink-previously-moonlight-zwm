@@ -7,6 +7,7 @@
 //
 
 #import "Logger.h"
+#import "VoidLink-Swift.h"
 
 #if defined(NDEBUG)
 static LogLevel LoggerLogLevel = LOG_I;
@@ -47,7 +48,14 @@ void LogTagv(LogLevel level, NSString* tag, NSString* fmt, va_list args) {
     } else {
         prefixedString = [NSString stringWithFormat:@"%@ %@", levelPrefix, fmt];
     }
-    NSLogv(prefixedString, args);
+    va_list copy;
+    va_copy(copy, args);
+    NSString *message = [[NSString alloc] initWithFormat:prefixedString arguments:copy];
+    va_end(copy);
+#if !TARGET_OS_TV
+    // if ([message containsString:@"[ET"]) [VLEasyTierStabilityLog recordMessage:message];
+#endif
+    NSLog(@"%@", message);
 }
 
 void LogTag(LogLevel level, NSString* tag, NSString* fmt, ...) {

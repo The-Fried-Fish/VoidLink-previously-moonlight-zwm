@@ -423,6 +423,8 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
             if buttonState.widgetType == 1 {
                 let widgetView = OnScreenWidgetView.widget(cmdString: buttonState.name, buttonLabel: buttonState.alias, shape: buttonState.widgetShape, profile: oscProfile)
                 guard let widgetView = widgetView else {continue}
+                // Apply the style first; persisted attributes below override its defaults.
+                widgetView.gamingWidgetStyle = GamingWidgetStyle(rawValue: buttonState.gamingWidgetStyle) ?? .brokenRing
                 widgetView.sequence = (buttonState.sequence == -1 || folder != nil) ? {
                     sequence += 1
                     return sequence
@@ -778,7 +780,7 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
 
     private func hideStickIndicators() {
         for case let widget as OnScreenWidgetView in view.subviews {
-            widget.stickAnchorLayer.isHidden = true
+            widget.hideStickAnchor()
             widget.anchorBall.isHidden = true
         }
     }
@@ -1341,8 +1343,22 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
         newWidget.accessWidgetAttributes()
         newWidget.folded = newWidget.isFolder && widget.folded
         newWidget.buttonMode = (newWidget.widgetType == .button && newWidget.touchPadString != "") ? .regular : widget.buttonMode
-        newWidget.sensitivityFactorX = widget.sensitivityFactorX
-        newWidget.componentSizeFactor = widget.componentSizeFactor
+        newWidget.gamingWidgetStyle = WidgetAdditionalPayload(dictionary: params[WidgetAdditionalPayload.payloadKey] as? NSDictionary).gamingWidgetStyle ?? widget.gamingWidgetStyle
+        let styleChanged = newWidget.gamingWidgetStyle != widget.gamingWidgetStyle
+        let directionPadHasSizeDefaults = newWidget.isDirectionPad && newWidget.gamingWidgetStyle.directionPadDefaults.widthFactor != nil
+        let appliesDirectionPadTemplate = directionPadHasSizeDefaults && styleChanged
+        let appliesFullDirectionPadTemplate = appliesDirectionPadTemplate && newWidget.gamingWidgetStyle == .recessedDpad
+        let preservesGamingWidgetSettings = !newWidget.isDisplacementBasedStickPad || !styleChanged
+        if !styleChanged && (directionPadHasSizeDefaults
+            || (newWidget.isDisplacementBasedStickPad && newWidget.gamingWidgetStyle.defaultJoystickSizeFactors != nil)) {
+            newWidget.widthFactor = widget.widthFactor
+            newWidget.heightFactor = widget.heightFactor
+        }
+        if preservesGamingWidgetSettings {
+            newWidget.sensitivityFactorX = widget.sensitivityFactorX
+            newWidget.sensitivityFactorY = widget.sensitivityFactorY
+            if !appliesDirectionPadTemplate { newWidget.componentSizeFactor = widget.componentSizeFactor }
+        }
         newWidget.touchPointAnchored = widget.touchPointAnchored
         newWidget.stickIndicatorOffset = widget.stickIndicatorOffset
 
@@ -1359,12 +1375,14 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
         newWidget.sizeReference = widget.sizeReference
         newWidget.resizeWidgetView()
         
-        newWidget.adjustTransparency(alpha: widget.originalBackgroundAlpha, tweakBorderAlpha: false)
+        if preservesGamingWidgetSettings && !appliesFullDirectionPadTemplate {
+            newWidget.adjustTransparency(alpha: widget.originalBackgroundAlpha, tweakBorderAlpha: false)
+        }
         newWidget.tweakLabelAlpha(alpha: widget.originalLabelAlpha)
         if newWidget.isFolder {newWidget.reverseColorPhase(reversed: !newWidget.folded)}
 
         newWidget.tweakBorderAlpha(alpha: widget.borderAlpha)
-        newWidget.tweakHighlightAlpha(alpha: widget.highlightAlpha)
+        if !appliesFullDirectionPadTemplate { newWidget.tweakHighlightAlpha(alpha: widget.highlightAlpha) }
         newWidget.adjustBorder(width: widget.borderWidth)
         onScreenWidgetViews.add(newWidget)
         selectedWidget = newWidget
@@ -1385,6 +1403,9 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
         )
         
         guard let widgetView = widgetView else {return}
+        if let style = WidgetAdditionalPayload(dictionary: params[WidgetAdditionalPayload.payloadKey] as? NSDictionary).gamingWidgetStyle {
+            widgetView.gamingWidgetStyle = style
+        }
         
         view.insertSubview(widgetView, belowSubview: widgetPanelStack)
         widgetView.isHidden = true
@@ -1591,6 +1612,7 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
             pickerViewController.initialCmdString = selectedWidget.cmdString
             pickerViewController.initialButtonLabel = selectedWidget.widgetLabel
             pickerViewController.initialShape = selectedWidget.shape
+            pickerViewController.initialAdditionalPayload = WidgetAdditionalPayload(gamingWidgetStyle: selectedWidget.gamingWidgetStyle)
             pickerViewController.presentOverFullScreen(from: self)
             return
         }
@@ -2515,6 +2537,7 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
     @objc private func anchorModeChanged(_ sender: UISegmentedControl) {
         if let selectedWidget {
             selectedWidget.touchPointAnchored = sender.selectedSegmentIndex == 1
+            sender.selectedSegmentIndex = selectedWidget.touchPointAnchored ? 1 : 0
             
             if selectedWidget.isDisplacementBasedStickPad {
                 componentSizeStack.isHidden = sender.selectedSegmentIndex != 0

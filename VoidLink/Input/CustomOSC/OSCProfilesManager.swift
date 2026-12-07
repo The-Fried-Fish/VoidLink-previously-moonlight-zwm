@@ -18,7 +18,8 @@ class OSCProfilesManager: NSObject {
     // private static let widgetProfileUpdatedKey = "widgetProfileUpdated-20260801"
     // private static let widgetProfileUpdatedKey = "widgetProfileUpdated-20261016"
     // private static let widgetProfileUpdatedKey = "widgetProfileUpdated-20261107"
-    private static let widgetProfileUpdatedKey = "widgetProfileUpdated-20261128"
+    // private static let widgetProfileUpdatedKey = "widgetProfileUpdated-20261128"
+    private static let widgetProfileUpdatedKey = "widgetProfileUpdated-20261203"
 
     private static var sharedInstance: OSCProfilesManager?
     private static var onScreenWidgetViews: NSMutableSet?
@@ -518,6 +519,7 @@ class OSCProfilesManager: NSObject {
             buttonState.walkKeyActionType = widgetView.walkKeyActionType.rawValue
             buttonState.walkKeyThreshold = widgetView.walkKeyThreshold
             buttonState.sensitivityFactorX = widgetView.sensitivityFactorX
+            buttonState.gamingWidgetStyle = widgetView.gamingWidgetStyle.rawValue
             buttonState.componentSizeFactor = normalizeComponentSizeFactor(with: widgetView)
             buttonState.touchPointAnchored = widgetView.touchPointAnchored
             buttonState.stickIndicatorOffset = widgetView.stickIndicatorOffset
@@ -547,7 +549,8 @@ class OSCProfilesManager: NSObject {
     }
 
     private func normalizeComponentSizeFactor(with widget: OnScreenWidgetView) -> CGFloat {
-        if widget.isStickWheel || widget.isDisplacementBasedStickPad {
+        if widget.isStickWheel || widget.isDisplacementBasedStickPad
+            || (widget.isDirectionPad && widget.gamingWidgetStyle.supportsDirectionPadSizing) {
             let referenceLen = getReferenceLen(for: widget)
             guard referenceLen > 0 else { return widget.componentSizeFactor }
             return widget.denormalizedComponentSizeFactor * widget.baselineDiameter / referenceLen * 10000

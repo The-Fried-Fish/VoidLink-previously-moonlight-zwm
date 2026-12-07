@@ -7,14 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		C0DE12380000000000000002 /* IMEHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE12380000000000000001 /* IMEHelper.swift */; };
-		C0DE12380000000000000003 /* IMEHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE12380000000000000001 /* IMEHelper.swift */; };
-		C0DE10000000000000000001 /* HostCardOnboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE10000000000000000003 /* HostCardOnboarding.swift */; };
-		C0DE10000000000000000002 /* HostCardOnboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE10000000000000000003 /* HostCardOnboarding.swift */; };
-		E82000000000000000000004 /* FoundationSunUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = E82000000000000000000003 /* FoundationSunUtils.swift */; };
-		E82000000000000000000005 /* FoundationSunUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = E82000000000000000000003 /* FoundationSunUtils.swift */; };
-		D7319C4B31AF000100000003 /* HostSettingsSwiftUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7319C4B31AF000100000001 /* HostSettingsSwiftUI.swift */; };
-		C893FD550000000000000011 /* USBStreamTunnel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C893FD550000000000000012 /* USBStreamTunnel.swift */; };
 		180E6E372E93BFDB0067C73A /* AlertControllerUtil.swift in Sources */ = {isa = PBXBuildFile; fileRef = 180E6E362E93BFDB0067C73A /* AlertControllerUtil.swift */; };
 		1817B61E2E6FD04D000D938D /* SafeTimer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1817B61D2E6FD04D000D938D /* SafeTimer.swift */; };
 		1829CE3F2E2154DF0074A99A /* SceneDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = 1829CE3E2E2154DF0074A99A /* SceneDelegate.m */; };
@@ -119,9 +111,6 @@
 		A1C0DE032FBC000100000001 /* RadialMenuOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE022FBC000100000001 /* RadialMenuOverlayView.swift */; };
 		A1D500022FFC000100000001 /* authored_haptics_engine.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1D500012FFC000100000001 /* authored_haptics_engine.cpp */; settings = {COMPILER_FLAGS = "-std=c++17"; }; };
 		A1F100012FFB000100000001 /* FrameInterpolator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F100002FFB000100000001 /* FrameInterpolator.swift */; };
-		B82F00010000000000000001 /* VideoBitstreamFormatProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = B82F00000000000000000001 /* VideoBitstreamFormatProbe.swift */; };
-		B82F00020000000000000001 /* VideoBitstreamFormatProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = B82F00000000000000000001 /* VideoBitstreamFormatProbe.swift */; };
-		D7319C4B31AF000100000002 /* HostSettingsSwiftUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7319C4B31AF000100000001 /* HostSettingsSwiftUI.swift */; };
 		A5E771022FFF100100000002 /* SettingsSwiftUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5E771012FFF100100000001 /* SettingsSwiftUI.swift */; };
 		A5E771042FFF100100000004 /* SettingsControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5E771032FFF100100000003 /* SettingsControls.swift */; };
 		A70100000000000000000001 /* SettingsSwiftUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5E771012FFF100100000001 /* SettingsSwiftUI.swift */; };
@@ -261,10 +250,43 @@
 		A76B00052FFCC00100000005 /* ExternalAccessory.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A76B00042FFCC00100000004 /* ExternalAccessory.framework */; };
 		A7EC06010000000000000001 /* TrackpadTouchHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7EC06010000000000000002 /* TrackpadTouchHandler.swift */; platformFilter = ios; };
 		B76B00032FFCC00100000003 /* KishiV3ProXLRumbler.swift in Sources */ = {isa = PBXBuildFile; fileRef = B76B00022FFCC00100000002 /* KishiV3ProXLRumbler.swift */; };
+		B82F00010000000000000001 /* VideoBitstreamFormatProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = B82F00000000000000000001 /* VideoBitstreamFormatProbe.swift */; };
+		B82F00020000000000000001 /* VideoBitstreamFormatProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = B82F00000000000000000001 /* VideoBitstreamFormatProbe.swift */; };
+		C0DE10000000000000000001 /* HostCardOnboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE10000000000000000003 /* HostCardOnboarding.swift */; };
+		C0DE10000000000000000002 /* HostCardOnboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE10000000000000000003 /* HostCardOnboarding.swift */; };
+		C0DE12380000000000000002 /* IMEHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE12380000000000000001 /* IMEHelper.swift */; };
+		C0DE12380000000000000003 /* IMEHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE12380000000000000001 /* IMEHelper.swift */; };
 		C0DE5A1E2F80000100000012 /* CursorInertia.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE5A1E2F80000100000011 /* CursorInertia.swift */; };
 		C0DE5A1E2F80000100000013 /* CursorInertia.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE5A1E2F80000100000011 /* CursorInertia.swift */; };
 		C0DE5A1E2F80000100000022 /* FloatingKeyboardButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE5A1E2F80000100000021 /* FloatingKeyboardButton.swift */; };
+		C71A00000000000000000001 /* GamingWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = C71A00000000000000000003 /* GamingWidget.swift */; };
+		C71A00000000000000000002 /* GamingWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = C71A00000000000000000003 /* GamingWidget.swift */; };
+		C893FD550000000000000011 /* USBStreamTunnel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C893FD550000000000000012 /* USBStreamTunnel.swift */; };
+		D33F11000000000000000002 /* DeeplinkCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = D33F11000000000000000001 /* DeeplinkCoordinator.swift */; };
+		D33F11000000000000000003 /* DeeplinkCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = D33F11000000000000000001 /* DeeplinkCoordinator.swift */; };
+		D33F11000000000000000005 /* TopShelfStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D33F11000000000000000004 /* TopShelfStore.swift */; };
+		D33F11000000000000000006 /* TopShelfStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D33F11000000000000000004 /* TopShelfStore.swift */; };
+		D33F11000000000000000009 /* ContentProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = D33F11000000000000000007 /* ContentProvider.swift */; };
+		D33F11000000000000000011 /* VoidLinkTopShelf.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = D33F11000000000000000008 /* VoidLinkTopShelf.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		D7319C4B31AF000100000002 /* HostSettingsSwiftUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7319C4B31AF000100000001 /* HostSettingsSwiftUI.swift */; };
+		D7319C4B31AF000100000003 /* HostSettingsSwiftUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7319C4B31AF000100000001 /* HostSettingsSwiftUI.swift */; };
 		DC1F5A07206436B20037755F /* ConnectionHelper.m in Sources */ = {isa = PBXBuildFile; fileRef = DC1F5A06206436B20037755F /* ConnectionHelper.m */; };
+		E7A100000000000000000011 /* Swift/EasyTierBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A100000000000000000001 /* Swift/EasyTierBridge.swift */; };
+		E7A100000000000000000012 /* Swift/EasyTierService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A100000000000000000002 /* Swift/EasyTierService.swift */; };
+		E7A100000000000000000013 /* Swift/EasyTierStreamTunnel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A100000000000000000003 /* Swift/EasyTierStreamTunnel.swift */; };
+		E7A200000000000000000011 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E7A200000000000000000001 /* Security.framework */; };
+		E7A200000000000000000012 /* SystemConfiguration.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E7A200000000000000000002 /* SystemConfiguration.framework */; };
+		E7A200000000000000000013 /* libresolv.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = E7A200000000000000000003 /* libresolv.tbd */; };
+		E7A300000000000000000012 /* Diagnostics/EasyTierProbeDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A300000000000000000002 /* Diagnostics/EasyTierProbeDiagnostics.swift */; };
+		E7A400000000000000000011 /* Swift/EasyTierNetworkManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A400000000000000000001 /* Swift/EasyTierNetworkManager.swift */; };
+		E7A400000000000000000012 /* Swift/EasyTierNetworksViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A400000000000000000002 /* Swift/EasyTierNetworksViewController.swift */; };
+		E7A500000000000000000011 /* Swift/EasyTierDiscoveryCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A500000000000000000001 /* Swift/EasyTierDiscoveryCoordinator.swift */; };
+		E7A500000000000000000012 /* Swift/EasyTierDiscoveryCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A500000000000000000001 /* Swift/EasyTierDiscoveryCoordinator.swift */; };
+		E82000000000000000000004 /* FoundationSunUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = E82000000000000000000003 /* FoundationSunUtils.swift */; };
+		E82000000000000000000005 /* FoundationSunUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = E82000000000000000000003 /* FoundationSunUtils.swift */; };
+		F5C11000000000000000000B /* FoundationClipboardProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5C110000000000000000001 /* FoundationClipboardProtocol.swift */; };
+		F5C11000000000000000000C /* FoundationClipboardHTTP.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5C110000000000000000002 /* FoundationClipboardHTTP.swift */; };
+		F5C11000000000000000000D /* ClipboardHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5C110000000000000000003 /* ClipboardHelper.swift */; };
 		F74BEF9C2C1A705600224667 /* OpenSSL in Frameworks */ = {isa = PBXBuildFile; productRef = F74BEF9B2C1A705600224667 /* OpenSSL */; };
 		FB1A674D2131E65900507771 /* KeyboardSupport.m in Sources */ = {isa = PBXBuildFile; fileRef = FB1A674C2131E65900507771 /* KeyboardSupport.m */; };
 		FB1D599A1BBCCD7E00F482CA /* AppCollectionView.m in Sources */ = {isa = PBXBuildFile; fileRef = FB1D59991BBCCD7E00F482CA /* AppCollectionView.m */; };
@@ -310,12 +332,6 @@
 		FBD3495019FF2174002D2A60 /* SettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBD3494F19FF2174002D2A60 /* SettingsViewController.swift */; };
 		FBD3495319FF36FB002D2A60 /* SWRevealViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = FBD3495219FF36FB002D2A60 /* SWRevealViewController.m */; };
 		FBD349621A0089F6002D2A60 /* DataManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBD349611A0089F6002D2A60 /* DataManager.swift */; };
-		D33F11000000000000000002 /* DeeplinkCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = D33F11000000000000000001 /* DeeplinkCoordinator.swift */; };
-		D33F11000000000000000003 /* DeeplinkCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = D33F11000000000000000001 /* DeeplinkCoordinator.swift */; };
-		D33F11000000000000000005 /* TopShelfStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D33F11000000000000000004 /* TopShelfStore.swift */; };
-		D33F11000000000000000006 /* TopShelfStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D33F11000000000000000004 /* TopShelfStore.swift */; };
-		D33F11000000000000000009 /* ContentProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = D33F11000000000000000007 /* ContentProvider.swift */; };
-		D33F11000000000000000011 /* VoidLinkTopShelf.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = D33F11000000000000000008 /* VoidLinkTopShelf.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -340,19 +356,19 @@
 			remoteGlobalIDString = FB290E2D19B37A4E004C83CF;
 			remoteInfo = "moonlight-common";
 		};
-		FB1A68142132509400507771 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 98AB2E7F1CAD46830089BB98 /* moonlight-common.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = FB1A67EF21324EE300507771;
-			remoteInfo = "moonlight-common-tv";
-		};
 		D33F11000000000000000012 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = FB290CE619B2C406004C83CF /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = D33F1100000000000000000A;
 			remoteInfo = "VoidLink Top Shelf";
+		};
+		FB1A68142132509400507771 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 98AB2E7F1CAD46830089BB98 /* moonlight-common.xcodeproj */;
+			proxyType = 2;
+			remoteGlobalIDString = FB1A67EF21324EE300507771;
+			remoteInfo = "moonlight-common-tv";
 		};
 /* End PBXContainerItemProxy section */
 
@@ -371,11 +387,6 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		C0DE12380000000000000001 /* IMEHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IMEHelper.swift; sourceTree = "<group>"; };
-		C0DE10000000000000000003 /* HostCardOnboarding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostCardOnboarding.swift; sourceTree = "<group>"; };
-		E82000000000000000000003 /* FoundationSunUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoundationSunUtils.swift; sourceTree = "<group>"; };
-		C893FD550000000000000012 /* USBStreamTunnel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = USBStreamTunnel.swift; sourceTree = "<group>"; };
-		D33F11000000000000000013 /* Deeplink.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Deeplink.xcconfig; sourceTree = "<group>"; };
 		180345E02E819877004AF36F /* libopus-sim.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; path = "libopus-sim.a"; sourceTree = "<group>"; };
 		180E6E362E93BFDB0067C73A /* AlertControllerUtil.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertControllerUtil.swift; sourceTree = "<group>"; };
 		1817B61D2E6FD04D000D938D /* SafeTimer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafeTimer.swift; sourceTree = "<group>"; };
@@ -524,8 +535,6 @@
 		A1D4E0A22FBBBBCC00112233 /* OSCProfilesManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OSCProfilesManager.swift; sourceTree = "<group>"; };
 		A1D500012FFC000100000001 /* authored_haptics_engine.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = authored_haptics_engine.cpp; path = "third_party/moonlight-audio-haptics/src/core/authored_haptics_engine.cpp"; sourceTree = SOURCE_ROOT; };
 		A1F100002FFB000100000001 /* FrameInterpolator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrameInterpolator.swift; sourceTree = "<group>"; };
-		B82F00000000000000000001 /* VideoBitstreamFormatProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoBitstreamFormatProbe.swift; sourceTree = "<group>"; };
-		D7319C4B31AF000100000001 /* HostSettingsSwiftUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostSettingsSwiftUI.swift; sourceTree = "<group>"; };
 		A5E771012FFF100100000001 /* SettingsSwiftUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSwiftUI.swift; sourceTree = "<group>"; };
 		A5E771032FFF100100000003 /* SettingsControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsControls.swift; sourceTree = "<group>"; };
 		A7000000000000000002 /* VoidLink TV.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "VoidLink TV.app"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -533,10 +542,36 @@
 		A76B00042FFCC00100000004 /* ExternalAccessory.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ExternalAccessory.framework; path = System/Library/Frameworks/ExternalAccessory.framework; sourceTree = SDKROOT; };
 		A7EC06010000000000000002 /* TrackpadTouchHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackpadTouchHandler.swift; sourceTree = "<group>"; };
 		B76B00022FFCC00100000002 /* KishiV3ProXLRumbler.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KishiV3ProXLRumbler.swift; sourceTree = "<group>"; };
+		B82F00000000000000000001 /* VideoBitstreamFormatProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoBitstreamFormatProbe.swift; sourceTree = "<group>"; };
+		C0DE10000000000000000003 /* HostCardOnboarding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostCardOnboarding.swift; sourceTree = "<group>"; };
+		C0DE12380000000000000001 /* IMEHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IMEHelper.swift; sourceTree = "<group>"; };
 		C0DE5A1E2F80000100000011 /* CursorInertia.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorInertia.swift; sourceTree = "<group>"; };
 		C0DE5A1E2F80000100000021 /* FloatingKeyboardButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingKeyboardButton.swift; sourceTree = "<group>"; };
+		C71A00000000000000000003 /* GamingWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GamingWidget.swift; sourceTree = "<group>"; };
+		C893FD550000000000000012 /* USBStreamTunnel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = USBStreamTunnel.swift; sourceTree = "<group>"; };
+		D33F11000000000000000001 /* DeeplinkCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeeplinkCoordinator.swift; sourceTree = "<group>"; };
+		D33F11000000000000000004 /* TopShelfStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TopShelfStore.swift; path = "VoidLink TV/Top Shelf/TopShelfStore.swift"; sourceTree = SOURCE_ROOT; };
+		D33F11000000000000000007 /* ContentProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ContentProvider.swift; path = "VoidLink TV/Top Shelf/ContentProvider.swift"; sourceTree = SOURCE_ROOT; };
+		D33F11000000000000000008 /* VoidLinkTopShelf.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = VoidLinkTopShelf.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		D33F11000000000000000013 /* Deeplink.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Deeplink.xcconfig; sourceTree = "<group>"; };
+		D7319C4B31AF000100000001 /* HostSettingsSwiftUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostSettingsSwiftUI.swift; sourceTree = "<group>"; };
 		DC1F5A05206436B10037755F /* ConnectionHelper.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ConnectionHelper.h; sourceTree = "<group>"; };
 		DC1F5A06206436B20037755F /* ConnectionHelper.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = ConnectionHelper.m; sourceTree = "<group>"; };
+		E7A100000000000000000001 /* Swift/EasyTierBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Swift/EasyTierBridge.swift; sourceTree = "<group>"; };
+		E7A100000000000000000002 /* Swift/EasyTierService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Swift/EasyTierService.swift; sourceTree = "<group>"; };
+		E7A100000000000000000003 /* Swift/EasyTierStreamTunnel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Swift/EasyTierStreamTunnel.swift; sourceTree = "<group>"; };
+		E7A100000000000000000004 /* Artifacts/VoidLinkEasyTier.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = Artifacts/VoidLinkEasyTier.xcframework; sourceTree = "<group>"; };
+		E7A200000000000000000001 /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
+		E7A200000000000000000002 /* SystemConfiguration.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SystemConfiguration.framework; path = System/Library/Frameworks/SystemConfiguration.framework; sourceTree = SDKROOT; };
+		E7A200000000000000000003 /* libresolv.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libresolv.tbd; path = usr/lib/libresolv.tbd; sourceTree = SDKROOT; };
+		E7A300000000000000000002 /* Diagnostics/EasyTierProbeDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Diagnostics/EasyTierProbeDiagnostics.swift; sourceTree = "<group>"; };
+		E7A400000000000000000001 /* Swift/EasyTierNetworkManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Swift/EasyTierNetworkManager.swift; sourceTree = "<group>"; };
+		E7A400000000000000000002 /* Swift/EasyTierNetworksViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Swift/EasyTierNetworksViewController.swift; sourceTree = "<group>"; };
+		E7A500000000000000000001 /* Swift/EasyTierDiscoveryCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Swift/EasyTierDiscoveryCoordinator.swift; sourceTree = "<group>"; };
+		E82000000000000000000003 /* FoundationSunUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoundationSunUtils.swift; sourceTree = "<group>"; };
+		F5C110000000000000000001 /* FoundationClipboardProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoundationClipboardProtocol.swift; sourceTree = "<group>"; };
+		F5C110000000000000000002 /* FoundationClipboardHTTP.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoundationClipboardHTTP.swift; sourceTree = "<group>"; };
+		F5C110000000000000000003 /* ClipboardHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardHelper.swift; sourceTree = "<group>"; };
 		FB1A674B2131E65900507771 /* KeyboardSupport.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KeyboardSupport.h; sourceTree = "<group>"; };
 		FB1A674C2131E65900507771 /* KeyboardSupport.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KeyboardSupport.m; sourceTree = "<group>"; };
 		FB1A675F2132419700507771 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
@@ -627,10 +662,6 @@
 		FBD3495119FF36FB002D2A60 /* SWRevealViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SWRevealViewController.h; sourceTree = "<group>"; };
 		FBD3495219FF36FB002D2A60 /* SWRevealViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SWRevealViewController.m; sourceTree = "<group>"; };
 		FBD349611A0089F6002D2A60 /* DataManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = DataManager.swift; path = Database/DataManager.swift; sourceTree = "<group>"; };
-		D33F11000000000000000001 /* DeeplinkCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeeplinkCoordinator.swift; sourceTree = "<group>"; };
-		D33F11000000000000000004 /* TopShelfStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TopShelfStore.swift; path = "VoidLink TV/Top Shelf/TopShelfStore.swift"; sourceTree = SOURCE_ROOT; };
-		D33F11000000000000000007 /* ContentProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ContentProvider.swift; path = "VoidLink TV/Top Shelf/ContentProvider.swift"; sourceTree = SOURCE_ROOT; };
-		D33F11000000000000000008 /* VoidLinkTopShelf.appex */ = {isa = PBXFileReference; explicitFileType = wrapper.app-extension; includeInIndex = 0; path = VoidLinkTopShelf.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -702,6 +733,9 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E7A200000000000000000013 /* libresolv.tbd in Frameworks */,
+				E7A200000000000000000012 /* SystemConfiguration.framework in Frameworks */,
+				E7A200000000000000000011 /* Security.framework in Frameworks */,
 				A76B00052FFCC00100000005 /* ExternalAccessory.framework in Frameworks */,
 				18A0EE272EFB9B5A00BA853A /* SVGKitSwift in Frameworks */,
 				18A0EE252EFB9B5A00BA853A /* SVGKit in Frameworks */,
@@ -846,6 +880,24 @@
 			);
 			name = Products;
 			sourceTree = "<group>";
+		};
+		E7A100000000000000000020 /* Integrations/EasyTier */ = {
+			isa = PBXGroup;
+			children = (
+				E7A500000000000000000001 /* Swift/EasyTierDiscoveryCoordinator.swift */,
+				E7A400000000000000000001 /* Swift/EasyTierNetworkManager.swift */,
+				E7A400000000000000000002 /* Swift/EasyTierNetworksViewController.swift */,
+				E7A300000000000000000002 /* Diagnostics/EasyTierProbeDiagnostics.swift */,
+				E7A200000000000000000003 /* libresolv.tbd */,
+				E7A200000000000000000002 /* SystemConfiguration.framework */,
+				E7A200000000000000000001 /* Security.framework */,
+				E7A100000000000000000001 /* Swift/EasyTierBridge.swift */,
+				E7A100000000000000000002 /* Swift/EasyTierService.swift */,
+				E7A100000000000000000003 /* Swift/EasyTierStreamTunnel.swift */,
+				E7A100000000000000000004 /* Artifacts/VoidLinkEasyTier.xcframework */,
+			);
+			path = Integrations/EasyTier;
+			sourceTree = SOURCE_ROOT;
 		};
 		FB1A67542132419700507771 /* VoidLink TV */ = {
 			isa = PBXGroup;
@@ -1042,6 +1094,7 @@
 				18E4BCE92E891895000A8657 /* MotionHandler.swift */,
 				84E1CDEB2C4F67D300547904 /* CommandManager.swift */,
 				84203F222C5F24C00032EEED /* OnScreenWidgetView.swift */,
+				C71A00000000000000000003 /* GamingWidget.swift */,
 				A1900E002F9A100100BA853A /* InputAccessoryBar.swift */,
 				A1B2C3D32F90000100ABCDEF /* AbstractGamepadOverlayWidgetView.swift */,
 				1817B61D2E6FD04D000D938D /* SafeTimer.swift */,
@@ -1052,6 +1105,7 @@
 		FB89460E19F646E200339C8A /* Network */ = {
 			isa = PBXGroup;
 			children = (
+				E7A100000000000000000020 /* Integrations/EasyTier */,
 				FB9AFD2F1A7C979700872C98 /* Http */,
 				FB9AFD341A7D877B00872C98 /* Discovery */,
 				FB9AFD331A7D876F00872C98 /* AppList */,
@@ -1185,6 +1239,9 @@
 		FB9AFD2F1A7C979700872C98 /* Http */ = {
 			isa = PBXGroup;
 			children = (
+				F5C110000000000000000001 /* FoundationClipboardProtocol.swift */,
+				F5C110000000000000000002 /* FoundationClipboardHTTP.swift */,
+				F5C110000000000000000003 /* ClipboardHelper.swift */,
 				E82000000000000000000003 /* FoundationSunUtils.swift */,
 				FB89460F19F646E200339C8A /* HttpManager.h */,
 				FB89461019F646E200339C8A /* HttpManager.m */,
@@ -1294,28 +1351,6 @@
 			productReference = A7000000000000000002 /* VoidLink TV.app */;
 			productType = "com.apple.product-type.application";
 		};
-		FB290CED19B2C406004C83CF /* VoidLink */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = FB290D2019B2C406004C83CF /* Build configuration list for PBXNativeTarget "VoidLink" */;
-			buildPhases = (
-				FB290CEA19B2C406004C83CF /* Sources */,
-				FB290CEB19B2C406004C83CF /* Frameworks */,
-				FB290CEC19B2C406004C83CF /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				98AB2E861CAD468B0089BB98 /* PBXTargetDependency */,
-			);
-			fileSystemSynchronizedGroups = (
-				18A0EE282EFBCBFB00BA853A /* SVGs */,
-				C76000000000000000000001 /* ThirdParty/SwiftCollections */,
-			);
-			name = VoidLink;
-			productName = Limelight;
-			productReference = FB290CEE19B2C406004C83CF /* VoidLink.app */;
-			productType = "com.apple.product-type.application";
-		};
 		D33F1100000000000000000A /* VoidLink Top Shelf */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = D33F1100000000000000000D /* Build configuration list for PBXNativeTarget "VoidLink Top Shelf" */;
@@ -1330,6 +1365,29 @@
 			productName = VoidLinkTopShelf;
 			productReference = D33F11000000000000000008 /* VoidLinkTopShelf.appex */;
 			productType = "com.apple.product-type.app-extension";
+		};
+		FB290CED19B2C406004C83CF /* VoidLink */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FB290D2019B2C406004C83CF /* Build configuration list for PBXNativeTarget "VoidLink" */;
+			buildPhases = (
+				FB290CEA19B2C406004C83CF /* Sources */,
+				FB290CEB19B2C406004C83CF /* Frameworks */,
+				FB290CEC19B2C406004C83CF /* Resources */,
+				E7A600000000000000000001 /* Embed ET Payload */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				98AB2E861CAD468B0089BB98 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				18A0EE282EFBCBFB00BA853A /* SVGs */,
+				C76000000000000000000001 /* ThirdParty/SwiftCollections */,
+			);
+			name = VoidLink;
+			productName = Limelight;
+			productReference = FB290CEE19B2C406004C83CF /* VoidLink.app */;
+			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
 
@@ -1441,6 +1499,28 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		E7A600000000000000000001 /* Embed ET Payload */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/Integrations/EasyTier/Scripts/embed-core-payload.sh",
+				"$(SRCROOT)/Integrations/EasyTier/Artifacts/VoidLinkEasyTier.xcframework",
+			);
+			name = "Embed ET Payload";
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(FRAMEWORKS_FOLDER_PATH)/VoidLinkEasyTierPayload.framework",
+				"$(DERIVED_FILE_DIR)/easytier-payload-exports.txt",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/bash;
+			shellScript = "bash \"$SRCROOT/Integrations/EasyTier/Scripts/embed-core-payload.sh\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		2A039E522F72892B00546768 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -1512,6 +1592,7 @@
 				A7010000000000000000002C /* MicHandler.swift in Sources */,
 				A7010000000000000000002D /* SWRevealViewController.m in Sources */,
 				A7010000000000000000002E /* OnScreenWidgetView.swift in Sources */,
+				C71A00000000000000000002 /* GamingWidget.swift in Sources */,
 				A70100000000000000000031 /* GenericUtils.swift in Sources */,
 				A70100000000000000000032 /* imgui_impl_metal.mm in Sources */,
 				A70100000000000000000033 /* Shaders-Linear.metal in Sources */,
@@ -1557,6 +1638,7 @@
 				A7010000000000000000005B /* main.m in Sources */,
 				A7010000000000000000005C /* X1Kit.swift in Sources */,
 				A7010000000000000000005D /* AppAssetManager.m in Sources */,
+				E7A500000000000000000012 /* Swift/EasyTierDiscoveryCoordinator.swift in Sources */,
 				A7010000000000000000005E /* DiscoveryWorker.m in Sources */,
 				A7010000000000000000005F /* LayoutOnScreenControls.m in Sources */,
 				A70100000000000000000060 /* GameSirG8MFiRumbler.swift in Sources */,
@@ -1580,11 +1662,29 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D33F1100000000000000000C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D33F11000000000000000006 /* TopShelfStore.swift in Sources */,
+				D33F11000000000000000009 /* ContentProvider.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		FB290CEA19B2C406004C83CF /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E7A400000000000000000011 /* Swift/EasyTierNetworkManager.swift in Sources */,
+				E7A400000000000000000012 /* Swift/EasyTierNetworksViewController.swift in Sources */,
+				E7A300000000000000000012 /* Diagnostics/EasyTierProbeDiagnostics.swift in Sources */,
+				E7A100000000000000000013 /* Swift/EasyTierStreamTunnel.swift in Sources */,
+				E7A100000000000000000012 /* Swift/EasyTierService.swift in Sources */,
+				E7A100000000000000000011 /* Swift/EasyTierBridge.swift in Sources */,
 				C0DE12380000000000000002 /* IMEHelper.swift in Sources */,
+				F5C11000000000000000000B /* FoundationClipboardProtocol.swift in Sources */,
+				F5C11000000000000000000C /* FoundationClipboardHTTP.swift in Sources */,
+				F5C11000000000000000000D /* ClipboardHelper.swift in Sources */,
 				E82000000000000000000004 /* FoundationSunUtils.swift in Sources */,
 				D7319C4B31AF000100000002 /* HostSettingsSwiftUI.swift in Sources */,
 				A5E771022FFF100100000002 /* SettingsSwiftUI.swift in Sources */,
@@ -1643,6 +1743,7 @@
 				1850C82A2E667E4000845308 /* MicHandler.swift in Sources */,
 				FBD3495319FF36FB002D2A60 /* SWRevealViewController.m in Sources */,
 				84203F232C5F24C00032EEED /* OnScreenWidgetView.swift in Sources */,
+				C71A00000000000000000001 /* GamingWidget.swift in Sources */,
 				A1900E012F9A100100BA853A /* InputAccessoryBar.swift in Sources */,
 				A1B2C3D42F90000100ABCDEF /* AbstractGamepadOverlayWidgetView.swift in Sources */,
 				2AC1E3832F507D80004F76C0 /* GenericUtils.swift in Sources */,
@@ -1696,6 +1797,7 @@
 				FB290D0019B2C406004C83CF /* main.m in Sources */,
 				9896219723D15C7000211983 /* X1Kit.swift in Sources */,
 				FBD3494319FC9C04002D2A60 /* AppAssetManager.m in Sources */,
+				E7A500000000000000000011 /* Swift/EasyTierDiscoveryCoordinator.swift in Sources */,
 				FB6549561A57907E001C8F39 /* DiscoveryWorker.m in Sources */,
 				84351B0E2C29ACCB00A77989 /* LayoutOnScreenControls.m in Sources */,
 				A76B00032FFCC00100000003 /* GameSirG8MFiRumbler.swift in Sources */,
@@ -1717,15 +1819,6 @@
 				84351B2D2C29AD6100A77989 /* ToolBarContainerView.m in Sources */,
 				18E4BCEA2E891895000A8657 /* MotionHandler.swift in Sources */,
 				988FCD41293B091B003050E2 /* KeyboardInputField.m in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		D33F1100000000000000000C /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				D33F11000000000000000006 /* TopShelfStore.swift in Sources */,
-				D33F11000000000000000009 /* ContentProvider.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1895,6 +1988,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				"CODE_SIGNING_ALLOWED[sdk=appletvsimulator*]" = NO;
 				"CODE_SIGNING_REQUIRED[sdk=appletvsimulator*]" = NO;
+				CODE_SIGN_ENTITLEMENTS = "VoidLink TV/Top Shelf/TopShelf.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				"CODE_SIGN_IDENTITY[sdk=appletvsimulator*]" = "";
 				CODE_SIGN_STYLE = Automatic;
@@ -1943,7 +2037,6 @@
 				"OTHER_LDFLAGS[sdk=appletvos*]" = "$(PROJECT_DIR)/libs/opus/lib/tvOS/libopus.a";
 				"OTHER_LDFLAGS[sdk=appletvsimulator*]" = "$(PROJECT_DIR)/libs/opus/lib/tvOS-Sim/libopus.a";
 				PRODUCT_BUNDLE_IDENTIFIER = "$(VOIDLINK_TV_BUNDLE_ID)";
-				CODE_SIGN_ENTITLEMENTS = "VoidLink TV/Top Shelf/TopShelf.entitlements";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE = "";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1969,6 +2062,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				"CODE_SIGNING_ALLOWED[sdk=appletvsimulator*]" = NO;
 				"CODE_SIGNING_REQUIRED[sdk=appletvsimulator*]" = NO;
+				CODE_SIGN_ENTITLEMENTS = "VoidLink TV/Top Shelf/TopShelf.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				"CODE_SIGN_IDENTITY[sdk=appletvsimulator*]" = "";
 				CODE_SIGN_STYLE = Automatic;
@@ -2017,7 +2111,6 @@
 				"OTHER_LDFLAGS[sdk=appletvos*]" = "$(PROJECT_DIR)/libs/opus/lib/tvOS/libopus.a";
 				"OTHER_LDFLAGS[sdk=appletvsimulator*]" = "$(PROJECT_DIR)/libs/opus/lib/tvOS-Sim/libopus.a";
 				PRODUCT_BUNDLE_IDENTIFIER = "$(VOIDLINK_TV_BUNDLE_ID)";
-				CODE_SIGN_ENTITLEMENTS = "VoidLink TV/Top Shelf/TopShelf.entitlements";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE = "";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -2035,10 +2128,65 @@
 			};
 			name = Release;
 		};
+		D33F1100000000000000000E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D33F11000000000000000013 /* Deeplink.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = "VoidLink TV/Top Shelf/TopShelf.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = x;
+				DEVELOPMENT_TEAM = FRL23UV4N9;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "VoidLink TV/Top Shelf/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(VOIDLINK_TV_BUNDLE_ID).topshelf";
+				PRODUCT_NAME = VoidLinkTopShelf;
+				SDKROOT = appletvos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "appletvos appletvsimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = 16.0;
+			};
+			name = Debug;
+		};
+		D33F1100000000000000000F /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D33F11000000000000000013 /* Deeplink.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = "VoidLink TV/Top Shelf/TopShelf.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = x;
+				DEVELOPMENT_TEAM = FRL23UV4N9;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "VoidLink TV/Top Shelf/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(VOIDLINK_TV_BUNDLE_ID).topshelf";
+				PRODUCT_NAME = VoidLinkTopShelf;
+				SDKROOT = appletvos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "appletvos appletvsimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = 16.0;
+			};
+			name = Release;
+		};
 		FB290D1E19B2C406004C83CF /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				VOIDLINK_TV_BUNDLE_ID = com.voidlink.tf.debug10.tvOS;
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES = YES;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++0x";
@@ -2089,6 +2237,7 @@
 				SWIFT_OBJC_INTERFACE_HEADER_NAME = "";
 				SWIFT_VERSION = 4.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				VOIDLINK_TV_BUNDLE_ID = com.voidlink.tf.debug10.tvOS;
 				__DIAGNOSE_INVALID_DEPLOYMENT_TARGET_AS_ERROR = No;
 			};
 			name = Debug;
@@ -2096,7 +2245,6 @@
 		FB290D1F19B2C406004C83CF /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				VOIDLINK_TV_BUNDLE_ID = com.voidlink.tf.tvOS;
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES = YES;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++0x";
@@ -2145,6 +2293,7 @@
 				SWIFT_VERSION = 4.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VALIDATE_PRODUCT = YES;
+				VOIDLINK_TV_BUNDLE_ID = com.voidlink.tf.tvOS;
 				__DIAGNOSE_INVALID_DEPLOYMENT_TARGET_AS_ERROR = No;
 			};
 			name = Release;
@@ -2161,6 +2310,10 @@
 				DEVELOPMENT_TEAM = FRL23UV4N9;
 				GCC_PRECOMPILE_PREFIX_HEADER = YES;
 				GCC_PREFIX_HEADER = "VoidLink/Limelight-Prefix.pch";
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"VOIDLINK_EASYTIER_PROBE=1",
+				);
 				HEADER_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(PROJECT_DIR)/third_party/moonlight-audio-haptics/include",
@@ -2212,6 +2365,7 @@
 				PROVISIONING_PROFILE = "";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
 				SWIFT_OBJC_BRIDGING_HEADER = "VoidLink/VoidLink-Bridging-Header.h";
 				SWIFT_OBJC_INTERFACE_HEADER_NAME = "VoidLink-Swift.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -2293,54 +2447,6 @@
 			};
 			name = Release;
 		};
-		D33F1100000000000000000E /* Debug */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReference = D33F11000000000000000013 /* Deeplink.xcconfig */;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_ENTITLEMENTS = "VoidLink TV/Top Shelf/TopShelf.entitlements";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = x;
-				DEVELOPMENT_TEAM = FRL23UV4N9;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "VoidLink TV/Top Shelf/Info.plist";
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
-				MARKETING_VERSION = 0.0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = "$(VOIDLINK_TV_BUNDLE_ID).topshelf";
-				PRODUCT_NAME = VoidLinkTopShelf;
-				SDKROOT = appletvos;
-				SKIP_INSTALL = YES;
-				SUPPORTED_PLATFORMS = "appletvos appletvsimulator";
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 3;
-				TVOS_DEPLOYMENT_TARGET = 16.0;
-			};
-			name = Debug;
-		};
-		D33F1100000000000000000F /* Release */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReference = D33F11000000000000000013 /* Deeplink.xcconfig */;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_ENTITLEMENTS = "VoidLink TV/Top Shelf/TopShelf.entitlements";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = x;
-				DEVELOPMENT_TEAM = FRL23UV4N9;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "VoidLink TV/Top Shelf/Info.plist";
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
-				MARKETING_VERSION = 0.0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = "$(VOIDLINK_TV_BUNDLE_ID).topshelf";
-				PRODUCT_NAME = VoidLinkTopShelf;
-				SDKROOT = appletvos;
-				SKIP_INSTALL = YES;
-				SUPPORTED_PLATFORMS = "appletvos appletvsimulator";
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 3;
-				TVOS_DEPLOYMENT_TARGET = 16.0;
-			};
-			name = Release;
-		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -2362,6 +2468,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		D33F1100000000000000000D /* Build configuration list for PBXNativeTarget "VoidLink Top Shelf" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D33F1100000000000000000E /* Debug */,
+				D33F1100000000000000000F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		FB290CE919B2C406004C83CF /* Build configuration list for PBXProject "VoidLink" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -2376,15 +2491,6 @@
 			buildConfigurations = (
 				FB290D2119B2C406004C83CF /* Debug */,
 				FB290D2219B2C406004C83CF /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		D33F1100000000000000000D /* Build configuration list for PBXNativeTarget "VoidLink Top Shelf" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				D33F1100000000000000000E /* Debug */,
-				D33F1100000000000000000F /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
