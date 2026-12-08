@@ -40,11 +40,10 @@ import UIKit
         if PublicUtils.isRunningOnMacAsiPadApp {
             return
         }
-        if hardwareKeyboardAlreadyDetected {
-            _ = isFirstHardwareKeyboardOrMouseConnection()
-            return;
-        }
-        else if isFirstHardwareKeyboardOrMouseConnection() {
+        // Already-connected hardware is eligible too. Inspect its current presence
+        // before reading/consuming the one-time tip token.
+        guard vc != nil, ControllerSupport.hasKeyboardOrMouse() else { return }
+        if isFirstHardwareKeyboardOrMouseConnection() {
             AlertControllerUtil.showAlert(
                 in: vc,
                 title: LocalizationHelper.localizedString(forKey: "Keyboard/Mouse Connected"),

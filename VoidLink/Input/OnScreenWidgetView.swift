@@ -10,7 +10,102 @@ import UIKit
 import SVGKit
 import ObjectiveC.runtime
 
+// MARK: - Optional onboarding probe
+
+// Returning false preserves the normal touch path. The guide owns this weak probe
+// only while teaching the default docked folder; regular widget use is unchanged.
+enum OnScreenWidgetOnboardingTouchPhase { case began, moved, ended, cancelled }
+protocol OnScreenWidgetOnboardingProbe: AnyObject {
+    func handleOnboardingTouch(in widget: OnScreenWidgetView, touches: Set<UITouch>,
+                               phase: OnScreenWidgetOnboardingTouchPhase) -> Bool
+    func allowsOnboardingButtonAction(in widget: OnScreenWidgetView, isPress: Bool) -> Bool
+    func onboardingMousepadTouchDown(in widget: OnScreenWidgetView, quickDoubleTapDetected: Bool, previousTapInterval: TimeInterval?)
+    func onboardingMousepadDragEvaluated(in widget: OnScreenWidgetView, quickDoubleTapDetected: Bool)
+    func onboardingMousepadRightClick(in widget: OnScreenWidgetView)
+}
+
 @objc class OnScreenWidgetView: UIButton {
+    static weak var onboardingProbe: OnScreenWidgetOnboardingProbe?
+
+    // Practice-scoped cancellation prevents a delayed click from pressing the mouse
+    // again after Skip/background cleanup has already released it. Normal clicks use nil.
+    private let onboardingMousepadLock = NSLock()
+    private var onboardingMousepadGeneration: UInt64 = 0
+    private var onboardingMousepadPracticeActive = false
+    private var onboardingPreviousTapInterval: TimeInterval?
+
+    func beginOnboardingMousepadPractice() {
+        onboardingMousepadLock.lock()
+        onboardingMousepadGeneration &+= 1
+        onboardingMousepadPracticeActive = true
+        quickDoubleTapDetected = false
+        onboardingPreviousTapInterval = nil
+        touchTapTimeStamp = 0
+        onboardingMousepadLock.unlock()
+    }
+
+    func endOnboardingMousepadPractice() {
+        onboardingMousepadLock.lock()
+        if onboardingMousepadPracticeActive {
+            onboardingMousepadPracticeActive = false
+            onboardingMousepadGeneration &+= 1
+            quickDoubleTapDetected = false
+            mousePointerMoved = false
+            touchBegan = false
+            twoTouchesDetected = false
+            activeTouchesCount = 0
+            LiSendMouseButtonEvent(CChar(BUTTON_ACTION_RELEASE), BUTTON_LEFT)
+        }
+        onboardingMousepadLock.unlock()
+    }
+
+    private func mousepadOnboardingSession() -> UInt64? {
+        onboardingMousepadLock.lock()
+        defer { onboardingMousepadLock.unlock() }
+        return onboardingMousepadPracticeActive ? onboardingMousepadGeneration : nil
+    }
+
+    @discardableResult
+    private func withMousepadOnboardingSession(_ session: UInt64?, perform action: () -> Void) -> Bool {
+        guard let session else { action(); return true }
+        onboardingMousepadLock.lock()
+        defer { onboardingMousepadLock.unlock() }
+        guard onboardingMousepadPracticeActive, onboardingMousepadGeneration == session else { return false }
+        action()
+        return true
+    }
+
+    func beginOnboardingSlide(touches: Set<UITouch>) {
+        firstTouchMoved = false
+        setLock.lock()
+        capturedTouches.union(touches)
+        setLock.unlock()
+        buttonDownVisualEffect()
+    }
+
+    func updateOnboardingSlide(touches: Set<UITouch>) {
+        handleButtonSliding(touches: touches)
+    }
+
+    func finishOnboardingSlide(touches: Set<UITouch>) {
+        setLock.lock()
+        let participants = Set(Self.mapping.values).union([self]).filter { widget in
+            touches.contains { widget.capturedTouches.contains($0) }
+        }
+        setLock.unlock()
+        for widget in participants { widget.firstTouchMoved = false }
+        handleFingerUpAfterSliding(touches: touches)
+        // Hidden/disabled widgets may be skipped by the normal release path. Always
+        // balance their visual feedback and clear this lesson's captured touches too.
+        for widget in participants {
+            widget.autoTapTimer?.pause()
+            if widget.logicallyDown { widget.buttonUpVisualEffect() }
+            setLock.lock()
+            widget.capturedTouches.minus(touches)
+            setLock.unlock()
+        }
+    }
+
     @objc(widgetWithCmdString:buttonLabel:shape:profile:)
     class func widget(cmdString: String, buttonLabel: String, shape: String, profile: OSCProfile) -> OnScreenWidgetView? {
         return OnScreenWidgetView(cmdString: cmdString, buttonLabel: buttonLabel, shape: shape, profile: profile)
@@ -1966,45 +2061,63 @@ import ObjectiveC.runtime
     
     
     //===== MOUSEPAD related methods=============================================================
-    private func sendLongMouseLeftButtonClickEvent() {
+    private func sendLongMouseLeftButtonClickEvent(onboardingSession: UInt64?) {
         DispatchQueue.global(qos: .userInteractive).async {
-            // Logging the press event
-            // NSLog("Sending left mouse button press")
-            LiSendMouseButtonEvent(CChar(BUTTON_ACTION_PRESS), BUTTON_LEFT)
-            
-            // Wait 200 ms to simulate a real button press
+            guard self.withMousepadOnboardingSession(onboardingSession, perform: {
+                LiSendMouseButtonEvent(CChar(BUTTON_ACTION_PRESS), BUTTON_LEFT)
+            }) else { return }
             DispatchQueue.global().asyncAfter(deadline: .now() + self.QUICK_TAP_TIME_INTERVAL) {
-                // If quick tap is not detected, release the button
-                if !self.quickDoubleTapDetected {
+                var dragging = false
+                guard self.withMousepadOnboardingSession(onboardingSession, perform: {
+                    dragging = self.quickDoubleTapDetected
+                    if !dragging {
+                        LiSendMouseButtonEvent(CChar(BUTTON_ACTION_RELEASE), BUTTON_LEFT)
+                    }
+                    // Otherwise retain the native button-down state for double-tap dragging.
+                }) else { return }
+                if let onboardingSession {
+                    let detected = dragging
+                    DispatchQueue.main.async {
+                        guard self.mousepadOnboardingSession() == onboardingSession else { return }
+                        Self.onboardingProbe?.onboardingMousepadDragEvaluated(in: self, quickDoubleTapDetected: detected)
+                    }
+                }
+            }
+        }
+    }
+
+    private func sendShortMouseLeftButtonClickEvent(onboardingSession: UInt64?) {
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) {
+            guard self.withMousepadOnboardingSession(onboardingSession, perform: {
+                LiSendMouseButtonEvent(CChar(BUTTON_ACTION_PRESS), BUTTON_LEFT)
+            }) else { return }
+            DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) {
+                self.withMousepadOnboardingSession(onboardingSession) {
                     LiSendMouseButtonEvent(CChar(BUTTON_ACTION_RELEASE), BUTTON_LEFT)
-                    // NSLog("double click: first long click release")
                 }
-                else{
-                    // NSLog("Left mouse button release cancelled, keep pressing down, turning into dragging...")
-                }
-                // Don't release the button if we're still dragging, this will prevent the dragging from being interrupted.
             }
         }
     }
-    
-    private func sendShortMouseLeftButtonClickEvent() {
-        DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) {
-            LiSendMouseButtonEvent(CChar(BUTTON_ACTION_PRESS), BUTTON_LEFT)
-            DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) {
-                LiSendMouseButtonEvent(CChar(BUTTON_ACTION_RELEASE), BUTTON_LEFT)
-            }
-        }
-    }
-    
+
     private func sendMouseRightButtonClickEvent() {
+        let onboardingSession = mousepadOnboardingSession()
         DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) {
-            LiSendMouseButtonEvent(CChar(BUTTON_ACTION_PRESS), BUTTON_RIGHT)
+            guard self.withMousepadOnboardingSession(onboardingSession, perform: {
+                LiSendMouseButtonEvent(CChar(BUTTON_ACTION_PRESS), BUTTON_RIGHT)
+            }) else { return }
             DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) {
+                // Always balance a sent press, even if the guide was interrupted meanwhile.
                 LiSendMouseButtonEvent(CChar(BUTTON_ACTION_RELEASE), BUTTON_RIGHT)
+                if let onboardingSession {
+                    DispatchQueue.main.async {
+                        guard self.mousepadOnboardingSession() == onboardingSession else { return }
+                        Self.onboardingProbe?.onboardingMousepadRightClick(in: self)
+                    }
+                }
             }
         }
     }
-    
+
     //mousepad-trackball behavior========================================================
     private func startTrackballMomentum() {
         // stopTrackballMomentum()
@@ -2053,6 +2166,10 @@ import ObjectiveC.runtime
     
     private func handleButtonDown() {
         if !self.isUserInteractionEnabled {return}
+        if Self.onboardingProbe?.allowsOnboardingButtonAction(in: self, isPress: true) == false {
+            buttonDownVisualEffect()
+            return
+        }
 
         if !OnScreenWidgetView.editMode, !self.functionalButtonString.isEmpty {self.handleFunctionalButtonDown()}
                         
@@ -2089,6 +2206,10 @@ import ObjectiveC.runtime
     
     private func handleButtonUp(leaveNonSkillButtonAlone:Bool = false, event: UIEvent? = nil) {
         if !self.isUserInteractionEnabled {return}
+        if Self.onboardingProbe?.allowsOnboardingButtonAction(in: self, isPress: false) == false {
+            buttonUpVisualEffect()
+            return
+        }
         if !OnScreenWidgetView.editMode {
             let doubleTapButtonState = self.doubleTapButtonDown
             DispatchQueue.main.asyncAfter(deadline: .now() + (self.hasDisplacementBasedStickPad ? 0.02 : 0)) {
@@ -2525,9 +2646,14 @@ import ObjectiveC.runtime
         
         if touches.count == 1 { // to make sure touchBegan location captured properly, don't use event.alltouches.count here
             let currentTime = CACurrentMediaTime()
+            let previousTapTime = touchTapTimeStamp
             touchTapTimeInterval = currentTime - touchTapTimeStamp
             touchTapTimeStamp = currentTime
             quickDoubleTapDetected = touchTapTimeInterval < QUICK_TAP_TIME_INTERVAL
+            if touchPadString == "MOUSEPAD", mousepadOnboardingSession() != nil {
+                onboardingPreviousTapInterval = previousTapTime.isFinite && previousTapTime > 0
+                    ? touchTapTimeInterval : nil
+            }
             if quickDoubleTapDetected, handleQuickDoubleTapAction() {
                 quickDoubleTapDetected = false
                 return
@@ -3237,6 +3363,7 @@ import ObjectiveC.runtime
     }
     
     private func handleMousePadButtonActionUp(touch:UITouch?=nil){
+        let onboardingSession = mousepadOnboardingSession()
         if let touch = touch {
             let touchLocation = touch.location(in: self.superview)
              switch touchPadString {
@@ -3248,6 +3375,7 @@ import ObjectiveC.runtime
         }
         
         DispatchQueue.global(qos: .default).asyncAfter(deadline: .now() + self.mouseButtonActionDelay) {
+            guard self.withMousepadOnboardingSession(onboardingSession, perform: {}) else { return }
             switch self.mouseButtonAction{
             case .leftButtonDown:
                 LiSendMouseButtonEvent(CChar(BUTTON_ACTION_RELEASE), BUTTON_LEFT)
@@ -3256,10 +3384,10 @@ import ObjectiveC.runtime
             case .rightButtonDown:
                 LiSendMouseButtonEvent(CChar(BUTTON_ACTION_RELEASE), BUTTON_RIGHT)
             case .hovering:
-                if !self.mousePointerMoved && !self.quickDoubleTapDetected {self.sendLongMouseLeftButtonClickEvent()} // deal with single tap(click)
+                if !self.mousePointerMoved && !self.quickDoubleTapDetected {self.sendLongMouseLeftButtonClickEvent(onboardingSession: onboardingSession)} // deal with single tap(click)
                 if self.quickDoubleTapDetected { //deal with quick double tap
                     LiSendMouseButtonEvent(CChar(BUTTON_ACTION_RELEASE), BUTTON_LEFT) //must release the button anyway, because the button is likely being held down since the long click turned into a dragging event.
-                    if !self.mousePointerMoved {self.sendShortMouseLeftButtonClickEvent()}
+                    if !self.mousePointerMoved {self.sendShortMouseLeftButtonClickEvent(onboardingSession: onboardingSession)}
                     self.quickDoubleTapDetected = false
                 }
                 self.mousePointerMoved = false // reset this flag
@@ -3274,6 +3402,16 @@ import ObjectiveC.runtime
     
     
     private func handleMousePadButtonActionDown(touch:UITouch?=nil){
+        let onboardingSession = mousepadOnboardingSession()
+        if let onboardingSession {
+            let detected = quickDoubleTapDetected
+            let previousTapInterval = onboardingPreviousTapInterval
+            DispatchQueue.main.async {
+                guard self.mousepadOnboardingSession() == onboardingSession else { return }
+                Self.onboardingProbe?.onboardingMousepadTouchDown(in: self, quickDoubleTapDetected: detected,
+                                                                previousTapInterval: previousTapInterval)
+            }
+        }
         DispatchQueue.global(qos: .default).asyncAfter(deadline: .now() + self.mouseButtonActionDelay) {
             switch self.mouseButtonAction{
             case .leftButtonDown:
@@ -4014,6 +4152,7 @@ import ObjectiveC.runtime
     }
     
     @objc private func vl_autoDock_touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if Self.onboardingProbe?.handleOnboardingTouch(in: self, touches: touches, phase: .began) == true { return }
         self.functionalWidgetDelegate?.startStreamViewInteractionTimer()
         guard autoDockEnabled else {
             OnScreenWidgetView.autoDockOriginalTouchesBeganIMP?(self, #selector(OnScreenWidgetView.touchesBegan(_:with:)), touches, event)
@@ -4028,6 +4167,7 @@ import ObjectiveC.runtime
     }
     
     @objc private func vl_autoDock_touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if Self.onboardingProbe?.handleOnboardingTouch(in: self, touches: touches, phase: .moved) == true { return }
         guard autoDockEnabled else {
             OnScreenWidgetView.autoDockOriginalTouchesMovedIMP?(self, #selector(OnScreenWidgetView.touchesMoved(_:with:)), touches, event)
             return
@@ -4040,6 +4180,7 @@ import ObjectiveC.runtime
     }
     
     @objc private func vl_autoDock_touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if Self.onboardingProbe?.handleOnboardingTouch(in: self, touches: touches, phase: .ended) == true { return }
         OnScreenWidgetView.autoDockOriginalTouchesEndedIMP?(self, #selector(OnScreenWidgetView.touchesEnded(_:with:)), touches, event)
         guard autoDockEnabled else { return }
         if OnScreenWidgetView.deferSlideGestureDueToAutoDockRestore {
@@ -4051,6 +4192,7 @@ import ObjectiveC.runtime
     }
     
     @objc private func vl_autoDock_touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if Self.onboardingProbe?.handleOnboardingTouch(in: self, touches: touches, phase: .cancelled) == true { return }
         OnScreenWidgetView.autoDockOriginalTouchesCancelledIMP?(self, #selector(OnScreenWidgetView.touchesCancelled(_:with:)), touches, event)
         guard autoDockEnabled else { return }
         autoDockRestartCountdownIfNeeded()

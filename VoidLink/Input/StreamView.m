@@ -38,6 +38,9 @@
 @interface StreamView() <X1KitMouseDelegate, UITextFieldDelegate, UIPointerInteractionDelegate, InputAccessoryBarDelegate>
 #endif
 @property (weak, nonatomic) StreamFrameViewController* streamFrameVC;
+#if !TARGET_OS_TV
+@property (nonatomic) NSUInteger onboardingProfileReloadGeneration;
+#endif
 @property (assign, atomic, readwrite) StreamInputGeometry inputGeometry;
 @end
 
@@ -960,6 +963,12 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
         
         // get streamFrameVC
         if(!self.streamFrameVC) self.streamFrameVC = (StreamFrameViewController* )[PublicUtils parentViewControllerForView:self];
+#if !TARGET_OS_TV
+        NSUInteger onboardingReloadGeneration = ++self->_onboardingProfileReloadGeneration;
+        if (!OnScreenWidgetView.editMode) {
+            [self.streamFrameVC streamOnboardingWidgetProfileWillReload:profile.name widgetsReloaded:reloadWidgets];
+        }
+#endif
         
         /*
         if (@available(iOS 13.0, *)) {
@@ -1130,6 +1139,7 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
         if(reloadWidgets && !OnScreenWidgetView.editMode){
 #if !TARGET_OS_TV
             [PencilHandler.shared setupPressureLUTWithProfile:profile];
+
 #endif
         }
         
@@ -1139,6 +1149,16 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
 #endif
         [self updateTouchHandlerWithProfile:profile];
         OnScreenWidgetView.profileChangedDuringStreaming = false;
+#if !TARGET_OS_TV
+        if (!OnScreenWidgetView.editMode) {
+            NSString *widgetProfileName = [profile.name copy];
+            // Folder restoration queues work on main; notify after those queued updates.
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (onboardingReloadGeneration != self->_onboardingProfileReloadGeneration) return;
+                [self.streamFrameVC streamOnboardingWidgetProfileDidReload:widgetProfileName widgetsReloaded:reloadWidgets];
+            });
+        }
+#endif
     });
 }
 

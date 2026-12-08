@@ -1713,6 +1713,9 @@ static NSMutableSet* hostList;
     }
     
     currentPosition = position;
+#if !TARGET_OS_TV
+    [streamFrameViewController onboardingSettingsDidChangeExpanded:position != FrontViewPositionLeft];
+#endif
 }
 // #endif
 

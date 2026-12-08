@@ -398,6 +398,259 @@
         }
       }
     },
+    "Double-tap dragging succeeded!" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "双击拖移成功！"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連按兩下拖曳成功！"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連按兩下拖曳成功！"
+          }
+        }
+      }
+    },
+    "Keep holding, slide your finger to the target button, then release." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保持按住，手指滑动到目标按键再松开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保持按住，手指滑動到目標按鍵再放開"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保持按住，手指滑動到目標按鍵再放開"
+          }
+        }
+      }
+    },
+    "Mouse right-click triggered successfully." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成功触发鼠标右键"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成功觸發滑鼠右鍵"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成功觸發滑鼠右鍵"
+          }
+        }
+      }
+    },
+    "Quickly double-tap and hold, then move your finger to drag the mouse." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请快速双击并按住，完成鼠标拖移操作。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請快速連按兩下並按住，完成滑鼠拖曳操作。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請快速連按兩下並按住，完成滑鼠拖曳操作。"
+          }
+        }
+      }
+    },
+    "Quickly tap the touchpad with two fingers to right-click." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "双指快速点按触控板区域，触发鼠标右键。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "雙指快速點按觸控板區域，觸發滑鼠右鍵。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "雙指快速點按觸控板區域，觸發滑鼠右鍵。"
+          }
+        }
+      }
+    },
+    "Skip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳过"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "略過"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "略過"
+          }
+        }
+      }
+    },
+    "Slide to the target button again and release to close the secondary controls." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再次滑动到目标按键并松开，收起二级控件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再次滑動到目標按鍵並放開，收起次級控件"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再次滑動到目標按鍵並放開，收起次級控件"
+          }
+        }
+      }
+    },
+    "Swipe inward from the highlighted %@ edge by %d%% of the window width to open %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从高亮的%@边缘向内滑动窗口宽度的 %d%%，打开%@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從醒目的%@邊緣向內滑動視窗寬度的 %d%%，開啟%@。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從高亮的%@邊緣向內滑動視窗寬度的 %d%%，開啟%@。"
+          }
+        }
+      }
+    },
+    "Swipe upward from the screen edge here to open the widgets menu." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从此位置的屏幕边缘向上搓动，展开控件菜单"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從此位置的螢幕邊緣向上搓動，展開控件選單"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從此位置的螢幕邊緣向上搓動，展開控件選單"
+          }
+        }
+      }
+    },
+    "The double-tap interval was too long. Dragging was not activated." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "双击间隔过长，未触发拖移。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連按兩下的間隔過長，未觸發拖曳。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連按兩下的間隔過長，未觸發拖曳。"
+          }
+        }
+      }
+    },
+    "VoidLink's touchpad uses the same double-tap-and-hold dragging gesture as a Windows laptop. Please practice now." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoidLink 触控板采用与 Win 笔记本电脑相同的双击、按住拖动方式。现在请进行适应性操作。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoidLink 觸控板採用與 Win 筆記型電腦相同的連按兩下、按住拖曳方式。現在請進行適應性操作。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoidLink 觸控板採用與 Win 手提電腦相同的連按兩下、按住拖曳方式。現在請進行適應性操作。"
+          }
+        }
+      }
+    },
     "[ Bring up soft keyboard ]" : {
       "extractionState" : "manual",
       "localizations" : {

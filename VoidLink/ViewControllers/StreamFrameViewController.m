@@ -119,6 +119,16 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 #if !TARGET_OS_TV
     FloatingKeyboardButton* _floatingKeyboardButton;
     BOOL _streamOrientationLockEnded;
+    BOOL _streamConnected;
+    StreamViewOnboarding *_streamOnboarding;
+    BOOL _onboardingPurchaseDateResolved;
+    BOOL _onboardingPurchaseDateQueryPending;
+    NSDate *_onboardingOriginalPurchaseDate;
+    NSString *_onboardingWidgetProfileName;
+    BOOL _onboardingStartRetryScheduled;
+    BOOL _onboardingWidgetProfileReloadPending;
+    BOOL _pendingKeyboardMouseConnectionTip;
+    BOOL _pendingKeyboardMouseStreamingTip;
 #endif
     CGPoint _appliedRestingOffset; // last portrait stream position applied at 1x
     uint16_t overlayLevel;
@@ -233,8 +243,8 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     }
 }
 
-- (BOOL)isFirstStreaming {
-    if(PublicUtils.isTVOS) return false;
+- (BOOL)needsFirstStreamingTip {
+    if(!PublicUtils.isRunningOnMacAsiPadApp) return false;
     NSString *key = @"hasStreamedBefore";
     BOOL streamedBefore = [[NSUserDefaults standardUserDefaults] boolForKey:key];
 
@@ -357,6 +367,15 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     toolBoxViewController.specialEntries = [oldToolboxVC.specialEntries mutableCopy];
     if(hideWidgetLayoutToolEntry) [toolBoxViewController.specialEntries removeObject:@"widgetLayoutTool"];
     toolBoxViewController.modalPresentationStyle = UIModalPresentationOverCurrentContext;
+#if !TARGET_OS_TV
+    StreamViewOnboarding *onboarding = _streamOnboarding.awaitingToolbox ? _streamOnboarding : nil;
+    if (onboarding) {
+        [self presentViewController:toolBoxViewController animated:YES completion:^{
+            [onboarding toolboxDidOpen:self->toolBoxViewController];
+        }];
+        return;
+    }
+#endif
     if([GenericUtils isFirstOpeningNewToolbox] && !PublicUtils.isTVOS){
         [GenericUtils handleFirstOpeningNewToolboxIn:self handler:^{
             [self presentViewController:self->toolBoxViewController animated:YES completion:^{}];
@@ -364,6 +383,113 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     }
     else [self presentViewController:toolBoxViewController animated:YES completion:^{}];
 }
+
+#pragma mark - StreamView Onboarding
+
+#if !TARGET_OS_TV
+- (void)startStreamOnboardingIfNeeded {
+    if (PublicUtils.isRunningOnMacAsiPadApp || !_streamConnected ||
+        UIApplication.sharedApplication.applicationState != UIApplicationStateActive ||
+        !self.view.window || _streamOnboarding.superview || _onboardingWidgetProfileReloadPending) return;
+    __weak typeof(self) weakSelf = self;
+    if (self.presentedViewController || self.mainFrameViewcontroller.settingsViewExpanded) {
+        // A profile picker/reveal animation can still be closing when reload finishes.
+        if (!_onboardingStartRetryScheduled) {
+            _onboardingStartRetryScheduled = YES;
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                typeof(self) strongSelf = weakSelf;
+                if (!strongSelf) return;
+                strongSelf->_onboardingStartRetryScheduled = NO;
+                [strongSelf startStreamOnboardingIfNeeded];
+            });
+        }
+        return;
+    }
+    if (PublicUtils.isProductionBuild && !_onboardingPurchaseDateResolved) {
+        if (_onboardingPurchaseDateQueryPending) return;
+        _onboardingPurchaseDateQueryPending = YES;
+        [PublicUtils fetchOriginalAppPurchaseDateWithCompletion:^(NSDate *purchaseDate) {
+            typeof(self) strongSelf = weakSelf;
+            if (!strongSelf) return;
+            strongSelf->_onboardingOriginalPurchaseDate = purchaseDate;
+            strongSelf->_onboardingPurchaseDateResolved = YES;
+            strongSelf->_onboardingPurchaseDateQueryPending = NO;
+            // Recheck visibility and connection state after the asynchronous query.
+            [strongSelf startStreamOnboardingIfNeeded];
+        }];
+        return;
+    }
+    _streamOnboarding = [StreamViewOnboarding installOn:self.view
+                                         settingsEdge:_slideToSettingsRecognizer.edges
+                                             distance:_slideToSettingsRecognizer.normalizedThresholdDistance
+                                            tolerance:_slideToSettingsRecognizer.edgeTolerance
+                                 originalPurchaseDate:PublicUtils.isProductionBuild ? _onboardingOriginalPurchaseDate : nil
+                                    widgetProfileName:_onboardingWidgetProfileName
+                                        closeSettings:^{
+        [weakSelf.mainFrameViewcontroller closeSettingViewAnimated:YES];
+    }];
+    _streamOnboarding.dismissalHandler = ^{
+        // Profile reloads may replace this overlay in the same run-loop turn. Give
+        // the next eligible touch lesson priority over any queued hardware tip.
+        dispatch_async(dispatch_get_main_queue(), ^{
+            typeof(self) strongSelf = weakSelf;
+            if (!strongSelf) return;
+            if (!strongSelf->_streamOnboarding.superview) strongSelf->_streamOnboarding = nil;
+            [strongSelf startStreamOnboardingIfNeeded];
+        });
+    };
+    if (!_streamOnboarding.superview) [self presentPendingKeyboardMouseTipIfReady];
+}
+
+- (void)checkConnectedKeyboardMouseTip {
+    if (PublicUtils.isRunningOnMacAsiPadApp) return;
+    if ([ControllerSupport hasKeyboardOrMouse]) _pendingKeyboardMouseConnectionTip = YES;
+}
+
+- (void)presentPendingKeyboardMouseTipIfReady {
+    if (!_streamConnected || _streamOnboarding.superview || _onboardingPurchaseDateQueryPending ||
+        _onboardingWidgetProfileReloadPending || self.presentedViewController ||
+        self.mainFrameViewcontroller.settingsViewExpanded || !self.view.window ||
+        UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
+    BOOL connectionTip = _pendingKeyboardMouseConnectionTip;
+    BOOL streamingTip = _pendingKeyboardMouseStreamingTip;
+    _pendingKeyboardMouseConnectionTip = NO;
+    _pendingKeyboardMouseStreamingTip = NO;
+    if ((!connectionTip && !streamingTip) || ![ControllerSupport hasKeyboardOrMouse]) return;
+    if (streamingTip) {
+        // Both requests use the same message; showing one also satisfies first connection.
+        if (connectionTip) (void)[GenericUtils isFirstHardwareKeyboardOrMouseConnection];
+        [self showKeyboardAndMouseStreamingTip];
+    } else if (connectionTip) {
+        [GenericUtils handleKeyboardOrMouseConnectionTipIn:self];
+    }
+}
+
+- (void)streamOnboardingWidgetProfileWillReload:(NSString *)profileName widgetsReloaded:(BOOL)widgetsReloaded {
+    _onboardingWidgetProfileReloadPending = YES;
+    if (widgetsReloaded || ![profileName isEqualToString:@"Default"]) _onboardingWidgetProfileName = nil;
+    // Stop the old widget lesson before its views/mapping are replaced.
+    [_streamOnboarding updateWidgetProfileName:profileName widgetsReloaded:widgetsReloaded];
+}
+
+- (void)streamOnboardingWidgetProfileDidReload:(NSString *)profileName widgetsReloaded:(BOOL)widgetsReloaded {
+    _onboardingWidgetProfileReloadPending = NO;
+    _onboardingWidgetProfileName = [profileName copy];
+    [_streamOnboarding updateWidgetProfileName:profileName widgetsReloaded:widgetsReloaded];
+    [self startStreamOnboardingIfNeeded];
+}
+
+- (void)onboardingSettingsDidChangeExpanded:(BOOL)expanded {
+    [_streamOnboarding settingsDidChangeWithExpanded:expanded];
+}
+
+- (void)toolboxEdgeSwiped {
+    if (_streamOnboarding.superview && !_streamOnboarding.awaitingToolbox) return;
+    [self bringUpToolboxMenu];
+}
+#endif
+
+#pragma mark - Stream Gestures
 
 - (void)configGestures{
 #if !TARGET_OS_TV
@@ -377,7 +503,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     [self.view addGestureRecognizer:_slideToSettingsRecognizer];
     
     
-    _slideToToolboxRecognizer = [[CustomEdgeSlideGestureRecognizer alloc] initWithTarget:self action:@selector(bringUpToolboxMenu)];
+    _slideToToolboxRecognizer = [[CustomEdgeSlideGestureRecognizer alloc] initWithTarget:self action:@selector(toolboxEdgeSwiped)];
     _slideToToolboxRecognizer.excludePencilEvent = _oscProfile.disablePencilSlideGestures;
     _slideToToolboxRecognizer.edgeTolerance = _settings.edgeSlidingSensitivity.floatValue;
     if(_settings.slideToSettingsScreenEdge.intValue == UIRectEdgeLeft) _slideToToolboxRecognizer.edges = UIRectEdgeRight;
@@ -822,6 +948,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     _deviceWindow = self.view.window;
 #if !TARGET_OS_TV
     [self captureStreamOrientationIfNeeded];
+    [self startStreamOnboardingIfNeeded];
 #endif
     previousOnScreenWidgetEnabled = [_streamView isOnScreenWidgetEnabled];
     
@@ -934,6 +1061,17 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 #endif
 
 - (void)popKeyboardAndMouseStreamingTip {
+#if !TARGET_OS_TV
+    if (!PublicUtils.isRunningOnMacAsiPadApp) {
+        _pendingKeyboardMouseStreamingTip = YES;
+        [self startStreamOnboardingIfNeeded];
+        return;
+    }
+#endif
+    [self showKeyboardAndMouseStreamingTip];
+}
+
+- (void)showKeyboardAndMouseStreamingTip {
     [AlertControllerUtil showAlertIn:self
                                     title:[LocalizationHelper localizedStringForKey:@"Keyboard/Mouse Connected"]
                                   message:[LocalizationHelper localizedStringForKey:@"keyboard&MouseStreamingTip"]
@@ -942,7 +1080,10 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
                                 countdown:5
                                    action:^{}
                                completion:^{
-                    }];
+#if !TARGET_OS_TV
+        [self startStreamOnboardingIfNeeded];
+#endif
+    }];
 }
 
 - (void)popFirstStreamingTip {
@@ -965,6 +1106,9 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
                                    action:^{}
                                completion:^{
         if(!PublicUtils.isRunningOnMacAsiPadApp && GenericUtils.isHardwareKeyboardConnected) [self popKeyboardAndMouseStreamingTip];
+#if !TARGET_OS_TV
+        else [self startStreamOnboardingIfNeeded];
+#endif
     }];
     
     return;
@@ -1050,7 +1194,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     //[_streamView setupStreamView:_controllerSupport interactionDelegate:self config:self.streamConfig];
     [self reConfigStreamViewRealtime]; // call this method again to make sure all gestures are configured & added to the superview(self.view), including the gestures added from inside the streamview.
     
-    if([self isFirstStreaming] || GenericUtils.isFirstStreamingOnMac) [self popFirstStreamingTip];
+    if([self needsFirstStreamingTip] || GenericUtils.isFirstStreamingOnMac) [self popFirstStreamingTip];
     
 #if !TARGET_OS_TV
     //[self configSwipeGestures]; // swipe & exit gesture configured here
@@ -1423,6 +1567,12 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     // Only cleanup when we're being destroyed
     if (parent == nil) {
 #if !TARGET_OS_TV
+        _streamConnected = NO;
+        _pendingKeyboardMouseConnectionTip = NO;
+        _pendingKeyboardMouseStreamingTip = NO;
+        _onboardingWidgetProfileReloadPending = NO;
+        [_streamOnboarding dismiss];
+        _streamOnboarding = nil;
         [self endStreamOrientationLock];
 #endif
         [_motionHandler stopMotionUpdateWithInterruptNoneGyroInput:YES];
@@ -1610,6 +1760,12 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 
 - (void)returnToMainFrame {
 #if !TARGET_OS_TV
+    _streamConnected = NO;
+    _pendingKeyboardMouseConnectionTip = NO;
+    _pendingKeyboardMouseStreamingTip = NO;
+    _onboardingWidgetProfileReloadPending = NO;
+    [_streamOnboarding dismiss];
+    _streamOnboarding = nil;
     [self endStreamOrientationLock];
 #endif
     if (@available(iOS 13.0, *)) {
@@ -1806,6 +1962,10 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     
     [self->_streamMan.videoRenderer resetFramePacing];
     _isRestoringFromPiP = NO;
+#if !TARGET_OS_TV
+    if (_streamConnected) [self checkConnectedKeyboardMouseTip];
+    if (_streamOnboarding == nil) [self startStreamOnboardingIfNeeded];
+#endif
 }
 
 // This fires when the home button is pressed
@@ -1857,6 +2017,10 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 }
 
 - (void)edgeSwiped{
+#if !TARGET_OS_TV
+    if (_streamOnboarding.superview && !_streamOnboarding.awaitingSettings) return;
+    [_streamOnboarding settingsGestureRecognized];
+#endif
     /*
     if([self->_mainFrameViewcontroller isIPhonePortrait]){ // disable backmenu for iphone portrait mode;
         [self returnToMainFrame]; //directly quit the session
@@ -1902,6 +2066,10 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
         [self->_controllerSupport connectionEstablished];
 #if !TARGET_OS_TV
         [FoundationClipboardUI attachToStreamViewController:self];
+        self->_streamConnected = YES;
+        // Devices connected before the observers were installed emit no new connection event.
+        [self checkConnectedKeyboardMouseTip];
+        [self startStreamOnboardingIfNeeded];
 #endif
         
         if (self->_settings.statsOverlayEnabled) {
@@ -1917,6 +2085,12 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 - (void)connectionTerminated:(int)errorCode {
 #if !TARGET_OS_TV
     dispatch_async(dispatch_get_main_queue(), ^{
+        self->_streamConnected = NO;
+        self->_pendingKeyboardMouseConnectionTip = NO;
+        self->_pendingKeyboardMouseStreamingTip = NO;
+        self->_onboardingWidgetProfileReloadPending = NO;
+        [self->_streamOnboarding dismiss];
+        self->_streamOnboarding = nil;
         [self endStreamOrientationLock];
     });
 #endif
@@ -2304,10 +2478,23 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 }
 
 - (void)keyboardConnected {
-    [GenericUtils handleKeyboardOrMouseConnectionTipIn:self];
+    [self enqueueKeyboardMouseConnectionTip];
 }
 
 - (void)mouseConnected {
+    [self enqueueKeyboardMouseConnectionTip];
+}
+
+- (void)enqueueKeyboardMouseConnectionTip {
+#if !TARGET_OS_TV
+    if (!PublicUtils.isRunningOnMacAsiPadApp) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            self->_pendingKeyboardMouseConnectionTip = YES;
+            [self startStreamOnboardingIfNeeded];
+        });
+        return;
+    }
+#endif
     [GenericUtils handleKeyboardOrMouseConnectionTipIn:self];
 }
 

@@ -252,8 +252,8 @@
 		B76B00032FFCC00100000003 /* KishiV3ProXLRumbler.swift in Sources */ = {isa = PBXBuildFile; fileRef = B76B00022FFCC00100000002 /* KishiV3ProXLRumbler.swift */; };
 		B82F00010000000000000001 /* VideoBitstreamFormatProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = B82F00000000000000000001 /* VideoBitstreamFormatProbe.swift */; };
 		B82F00020000000000000001 /* VideoBitstreamFormatProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = B82F00000000000000000001 /* VideoBitstreamFormatProbe.swift */; };
-		C0DE10000000000000000001 /* HostCardOnboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE10000000000000000003 /* HostCardOnboarding.swift */; };
-		C0DE10000000000000000002 /* HostCardOnboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE10000000000000000003 /* HostCardOnboarding.swift */; };
+		C0DE10000000000000000001 /* Onboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE10000000000000000003 /* Onboarding.swift */; };
+		C0DE10000000000000000002 /* Onboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE10000000000000000003 /* Onboarding.swift */; };
 		C0DE12380000000000000002 /* IMEHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE12380000000000000001 /* IMEHelper.swift */; };
 		C0DE12380000000000000003 /* IMEHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE12380000000000000001 /* IMEHelper.swift */; };
 		C0DE5A1E2F80000100000012 /* CursorInertia.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE5A1E2F80000100000011 /* CursorInertia.swift */; };
@@ -543,7 +543,7 @@
 		A7EC06010000000000000002 /* TrackpadTouchHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackpadTouchHandler.swift; sourceTree = "<group>"; };
 		B76B00022FFCC00100000002 /* KishiV3ProXLRumbler.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KishiV3ProXLRumbler.swift; sourceTree = "<group>"; };
 		B82F00000000000000000001 /* VideoBitstreamFormatProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoBitstreamFormatProbe.swift; sourceTree = "<group>"; };
-		C0DE10000000000000000003 /* HostCardOnboarding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostCardOnboarding.swift; sourceTree = "<group>"; };
+		C0DE10000000000000000003 /* Onboarding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Onboarding.swift; sourceTree = "<group>"; };
 		C0DE12380000000000000001 /* IMEHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IMEHelper.swift; sourceTree = "<group>"; };
 		C0DE5A1E2F80000100000011 /* CursorInertia.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorInertia.swift; sourceTree = "<group>"; };
 		C0DE5A1E2F80000100000021 /* FloatingKeyboardButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingKeyboardButton.swift; sourceTree = "<group>"; };
@@ -994,7 +994,7 @@
 				18341A032DEB662C0094E5F2 /* FixedTintImageView.m */,
 				FB290D0319B2C406004C83CF /* AppDelegate.m */,
 				848F45692DDCD12500581E36 /* HostCardView.swift */,
-				C0DE10000000000000000003 /* HostCardOnboarding.swift */,
+				C0DE10000000000000000003 /* Onboarding.swift */,
 				2A7113FC2F5A6C65001D852D /* ThemeManager.swift */,
 				847D2FDA2DDA015F00937A62 /* MenuSectionView.swift */,
 				2A7113FE2F5A6C65001D852D /* UIAppView.swift */,
@@ -1614,7 +1614,7 @@
 				A70100000000000000000044 /* Logger.m in Sources */,
 				A70100000000000000000045 /* AppCollectionView.m in Sources */,
 				A70100000000000000000046 /* HostCardView.swift in Sources */,
-				C0DE10000000000000000002 /* HostCardOnboarding.swift in Sources */,
+				C0DE10000000000000000002 /* Onboarding.swift in Sources */,
 				A70100000000000000000047 /* StreamFrameViewController.m in Sources */,
 				A70100000000000000000048 /* HapticContext.m in Sources */,
 				A70100000000000000000049 /* TemporaryApp.m in Sources */,
@@ -1771,7 +1771,7 @@
 				FBD1C8E21A8AD71400C6703C /* Logger.m in Sources */,
 				FB1D599A1BBCCD7E00F482CA /* AppCollectionView.m in Sources */,
 				848F456A2DDCD12500581E36 /* HostCardView.swift in Sources */,
-				C0DE10000000000000000001 /* HostCardOnboarding.swift in Sources */,
+				C0DE10000000000000000001 /* Onboarding.swift in Sources */,
 				FB89463619F646E200339C8A /* StreamFrameViewController.m in Sources */,
 				9827E7A32514366900F25707 /* HapticContext.m in Sources */,
 				9832D1361BBCD5C50036EF48 /* TemporaryApp.m in Sources */,

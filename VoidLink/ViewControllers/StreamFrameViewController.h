@@ -56,6 +56,9 @@
 + (StreamFrameViewController *)sharedInstance;
 
 #if !TARGET_OS_TV
+- (void)onboardingSettingsDidChangeExpanded:(BOOL)expanded;
+- (void)streamOnboardingWidgetProfileWillReload:(NSString *)profileName widgetsReloaded:(BOOL)widgetsReloaded;
+- (void)streamOnboardingWidgetProfileDidReload:(NSString *)profileName widgetsReloaded:(BOOL)widgetsReloaded;
 // Zero when this stream has no active orientation lock.
 @property (nonatomic, readonly) UIInterfaceOrientationMask streamOrientationMask;
 #endif
