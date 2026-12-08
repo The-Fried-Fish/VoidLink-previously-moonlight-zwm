@@ -912,12 +912,17 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
         if(widget.relocatedDuringStreaming) [relocatedWidgetSequences addObject:@(widget.sequence)];
         if(!hasFolderStateChanged) hasFolderStateChanged = widget.folded != widget.persistedFolded;
     }
-        
-    if(relocatedWidgetSequences.count == 0 && !hasFolderStateChanged && !OnScreenWidgetView.profileChangedDuringStreaming) return;
-    NSLog(@"relocatedWidgetSequences.count %lu, hasFolderStateChanged %d    %F", relocatedWidgetSequences.count, hasFolderStateChanged, CACurrentMediaTime());
     
     oscProfileMan = [OSCProfilesManager sharedManager:self->_streamFrameTopLayerView.bounds];
     OSCProfile *newProfile = [oscProfileMan getSelectedProfile];
+    
+    bool isDefaultProfile = [newProfile.name isEqualToString:@"Default"];
+    if(isDefaultProfile) {
+        [relocatedWidgetSequences removeAllObjects];
+    }
+    
+    if(relocatedWidgetSequences.count == 0 && !hasFolderStateChanged && !OnScreenWidgetView.profileChangedDuringStreaming) return;
+    NSLog(@"relocatedWidgetSequences.count %lu, hasFolderStateChanged %d    %F", relocatedWidgetSequences.count, hasFolderStateChanged, CACurrentMediaTime());
     
     for (NSInteger i = 0; i < newProfile.buttonStatesEncoded.count; i++) {
         NSData* buttonStateEncoded = newProfile.buttonStatesEncoded[i];
@@ -926,7 +931,7 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
         NSData *newButtonStateEncoded;
         if([relocatedWidgetSequences containsObject:@(widget.sequence)]
            || widget.isFolder){
-            newButtonState.position = [oscProfileMan normalizeWidgetPosition:widget.storedCenter];
+            if(!isDefaultProfile) newButtonState.position = [oscProfileMan normalizeWidgetPosition:widget.storedCenter];
             newButtonState.folded = widget.folded;
             newButtonStateEncoded = [NSKeyedArchiver archivedDataWithRootObject:newButtonState requiringSecureCoding:YES error:nil];
             newProfile.buttonStatesEncoded[i] = newButtonStateEncoded;
