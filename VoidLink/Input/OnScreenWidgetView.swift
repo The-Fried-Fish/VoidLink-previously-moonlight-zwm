@@ -2626,7 +2626,88 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
     //==============================================================================
     // Touch event handling
     
+    // MARK: - Negotiated native mousepad gestures
+
+    private enum NativeMousepadTouchPhase { case began, moved, ended, cancelled }
+    private var nativeMousepadHandler: TrackpadTouchHandler?
+    private var nativeMousepadStartPoints: [UITouch: CGPoint] = [:]
+    private var nativeMousepadMoved = false
+    private var nativeMousepadUsesMacSimulation = false
+
+    private func resetNativeMousepadGesture() {
+        nativeMousepadHandler?.reset()
+        nativeMousepadHandler = nil
+        nativeMousepadStartPoints.removeAll()
+        nativeMousepadMoved = false
+        twoTouchesDetected = false
+        quickDoubleTapDetected = false
+        mousePointerMoved = false
+        touchTapTimeStamp = 0
+        activeTouchesCount = 0
+        touchBegan = false
+    }
+
+    private func handleNativeMousepadTouches(_ touches: Set<UITouch>, with event: UIEvent?,
+                                            phase: NativeMousepadTouchPhase) -> Bool {
+        let current = UITouchUtil.touches(in: self, from: event).filter { $0.type == .direct }
+        if nativeMousepadHandler == nil {
+            // These flags come from RTSP negotiation and are reset on each new
+            // connection. Never infer support from the host's name or brand.
+            let features = LiGetHostFeatureFlags()
+            let macSimulation = LiGetHostMacTrackpadSimulation()
+            guard phase == .began, !Self.editMode, widgetType == .touchPad,
+                  touchPadString == "MOUSEPAD", mouseButtonAction == .hovering,
+                  current.count == 2,
+                  macSimulation || features & UInt32(LI_FF_TOUCHPAD_EVENTS | LI_FF_TOUCHPAD_FRAME_EVENTS) != 0,
+                  // Practice reports actual locally generated clicks through its probe.
+                  mousepadOnboardingSession() == nil,
+                  let controller = parentViewController as? StreamFrameViewController,
+                  let view = controller.streamView, let settings = DataManager().getSettings() else { return false }
+            nativeMousepadHandler = TrackpadTouchHandler(view: view, touchSurface: self, settings: settings)
+            nativeMousepadUsesMacSimulation = macSimulation
+            nativeMousepadStartPoints = Dictionary(uniqueKeysWithValues: current.map { ($0, $0.location(in: self)) })
+            nativeMousepadMoved = false
+            quickDoubleTapDetected = false
+            twoTouchesDetected = true
+            mousePointerMoved = false
+            LiSendMouseButtonEvent(CChar(BUTTON_ACTION_RELEASE), BUTTON_LEFT)
+            nativeMousepadHandler?.touchesBegan(current, with: event)
+            return true
+        }
+
+        switch phase {
+        case .began:
+            nativeMousepadMoved = true // Additional fingers must not produce a right click.
+            nativeMousepadHandler?.touchesBegan(touches, with: event)
+        case .moved:
+            for touch in current {
+                if let start = nativeMousepadStartPoints[touch] {
+                    let point = touch.location(in: self)
+                    if hypot(point.x - start.x, point.y - start.y) > 5 { nativeMousepadMoved = true }
+                }
+            }
+            nativeMousepadHandler?.touchesMoved(touches, with: event)
+        case .ended, .cancelled:
+            if phase == .cancelled {
+                nativeMousepadMoved = true
+                nativeMousepadHandler?.touchesCancelled(touches, with: event)
+            } else {
+                nativeMousepadHandler?.touchesEnded(touches, with: event)
+            }
+            let remaining = current.subtracting(touches).filter { $0.phase != .ended && $0.phase != .cancelled }
+            if remaining.isEmpty {
+                // macTrackpadSimulation handles scroll/pinch/rotate; unlike the
+                // native touchpad protocol it does not synthesize tap clicks.
+                let rightClick = nativeMousepadUsesMacSimulation && !nativeMousepadMoved
+                resetNativeMousepadGesture()
+                if rightClick { sendMouseRightButtonClickEvent() }
+            }
+        }
+        return true
+    }
+
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if handleNativeMousepadTouches(touches, with: event, phase: .began) { return }
         
         self.touchBegan = true
         self.directionPadTouchBegan = true
@@ -3078,6 +3159,7 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
     }
     
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if handleNativeMousepadTouches(touches, with: event, phase: .moved) { return }
         // super.touchesMoved(touches, with: event)
         if OnScreenWidgetView.editMode {self.parentViewController?.touchesMoved(touches, with: event)}
 
@@ -3697,6 +3779,7 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
     }
     
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if handleNativeMousepadTouches(touches, with: event, phase: .cancelled) { return }
         touchesEnded(touches, with: event)
     }
     
@@ -3705,6 +3788,7 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
     }
     
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if handleNativeMousepadTouches(touches, with: event, phase: .ended) { return }
         self.touchBegan = false
         // super.touchesEnded(touches, with: event)
         if OnScreenWidgetView.editMode {self.parentViewController?.touchesEnded(touches, with: event)}
@@ -4821,7 +4905,10 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        guard window != nil else { return }
+        guard window != nil else {
+            resetNativeMousepadGesture()
+            return
+        }
         // Factors may have been assigned while the workspace itself was detached.
         // Resolve them now against the attached workspace viewport.
         resizeWidgetView()
