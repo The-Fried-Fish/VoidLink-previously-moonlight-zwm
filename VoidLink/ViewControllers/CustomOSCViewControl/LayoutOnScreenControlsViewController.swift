@@ -1689,7 +1689,8 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
             if let subStack = view as? UIStackView {
                 for subview in subStack.arrangedSubviews {
                     if let label = subview as? UILabel {
-                        label.backgroundColor = UIColor.black.withAlphaComponent(0.5)
+                        label.backgroundColor = (label === widgetAlphaLabel || label === decelerationRateLabel)
+                            ? .clear : UIColor.black.withAlphaComponent(0.5)
                         label.layer.cornerRadius = 6
                         label.clipsToBounds = true
                         label.textAlignment = .center
@@ -1914,6 +1915,15 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
         decelerationRateSlider.addTarget(self, action: #selector(decelerationRateSliderMoved(_:)), for: .valueChanged)
         decelerationRateLabel.text = LocalizationHelper.localizedString(forKey: "Deceleration Rate")
         decelerationRateStack.isHidden = true
+
+        // Keep the storyboard labels and their tap gestures; outline only their bounds.
+        for label in [widgetAlphaLabel!, decelerationRateLabel!] {
+            label.backgroundColor = .clear
+            label.layer.cornerRadius = 6
+            label.layer.cornerCurve = .continuous
+            label.layer.borderWidth = 1
+            label.layer.borderColor = UIColor.white.withAlphaComponent(0.5).cgColor
+        }
         
         stickIndicatorOffsetSlider.addTarget(self, action: #selector(stickIndicatorOffsetSliderMoved(_:)), for: .valueChanged)
         stickIndicatorOffsetLabel.text = LocalizationHelper.localizedString(forKey: "Indicator offset")
@@ -2595,9 +2605,10 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
             if widgetPanelMovedByTouch {
                 latestTouchLocation = touch.location(in: view)
             }
+            /*
             if widgetPanelTouched(touch), selectedWidget != nil {
                 GenericUtils.handleWidgetPanelTip(in: self)
-            }
+            } */
             if bulkEditButtonTouched(touch), selectedWidget?.isFolder == true, selectedWidget?.folded == true {
                 self.popBulkEditTip()
             }
