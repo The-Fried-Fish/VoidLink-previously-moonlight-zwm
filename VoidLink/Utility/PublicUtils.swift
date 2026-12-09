@@ -103,6 +103,11 @@ import StoreKit
         return UIDevice.current.userInterfaceIdiom == .pad
     }()
 
+    private static let isKnownFoldablePhone: Bool = {
+        let pool: Set<String> = ["iPhone19,4"]
+        return pool.contains(hardwareModelName)
+    }()
+    
     @objc public static let isFoldableIPhoneUserDefaultsKey = "isFoldableIPhone"
 
     /// Do not register a default for this key: nil means detection is still needed.
@@ -125,6 +130,8 @@ import StoreKit
 
     /// Resolve once on the main actor; subsequent callers only read memory.
     @objc public static var isFoldableRAMCached: Bool {
+        if isKnownFoldablePhone {return true}
+        
         foldableRAMCacheLock.lock()
         let cached = foldableRAMCacheValue
         foldableRAMCacheLock.unlock()
