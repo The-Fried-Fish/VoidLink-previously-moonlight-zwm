@@ -48,7 +48,14 @@ final class KishiV3ProXLRumbler: NSObject, StreamDelegate {
     deinit { NotificationCenter.default.removeObserver(self) }
 
     func isTargetController(_ controller: GCController) -> Bool {
-        controller.vendorName?.range(of: "Razer Kishi", options: [.caseInsensitive, .diacriticInsensitive]) != nil
+        let protocols = Bundle.main.object(
+            forInfoDictionaryKey: "UISupportedExternalAccessoryProtocols"
+        ) as? [String] ?? []
+        
+        return controller.vendorName?.range(
+            of: "Razer Kishi",
+            options: [.caseInsensitive, .diacriticInsensitive]
+        ) != nil && protocols.contains(Self.accessoryProtocol)
     }
 
     private func accessory() -> EAAccessory? {
