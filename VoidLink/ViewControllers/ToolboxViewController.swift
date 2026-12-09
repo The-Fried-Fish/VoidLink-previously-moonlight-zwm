@@ -614,6 +614,9 @@ private typealias ToolboxWidgetPickerDelegateConformance = WidgetPickerViewContr
             persistEntryOrder()
         }
         isEditingMode.toggle()
+        if isEditingMode && !PublicUtils.isTVOS && GenericUtils.isFirstEditingToolbox() {
+            GenericUtils.handleFirstEditingToolbox(in: self)
+        }
     }
 
     @objc public func reloadTableView() {

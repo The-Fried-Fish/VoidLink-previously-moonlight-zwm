@@ -632,27 +632,25 @@ import UIKit
     }
 
 
-    @objc public static func isFirstOpeningNewToolbox() -> Bool {
-        let key = "isFirstOpeningNewToolbox6"
+    @objc public static func isFirstEditingToolbox() -> Bool {
+        let key = "isFirstEditingToolbox"
         let defaults = UserDefaults.standard
-        let launchedBefore = defaults.bool(forKey: key)
-        if !launchedBefore {
+        let hasEditedBefore = defaults.bool(forKey: key)
+        if !hasEditedBefore {
             defaults.set(true, forKey: key)
             return true
         }
         return false
     }
-    @objc public static func handleFirstOpeningNewToolbox(in vc: UIViewController?, handler: @escaping () -> Void) {
+    @objc public static func handleFirstEditingToolbox(in vc: UIViewController?) {
         AlertControllerUtil.showAlert(
             in: vc,
             title: "Tips".localized,
-            message: "newToolboxTip".localized,
+            message: "toolboxEditingReorderTip".localized,
             withCancel: false,
             buttonTitle: "Got it!".localized,
             countdown: 4,
-            completion: {
-                handler()
-            }
+            completion: {}
         )
     }
     
