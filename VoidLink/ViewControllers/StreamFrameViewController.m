@@ -115,6 +115,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     NSTimer *_statsUpdateTimer;
     PaddedLabel *_overlayView;
     PaddedLabel *_transientHUDView;
+    NSArray<NSLayoutConstraint *> *_transientHUDPositionConstraints;
     ToolboxViewController* toolBoxViewController;
 #if !TARGET_OS_TV
     FloatingKeyboardButton* _floatingKeyboardButton;
@@ -1718,9 +1719,13 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 }
 
 - (void)updateTransientHUDText:(NSString*)text {
+    [self updateTransientHUDText:text position:TransientHUDPositionTopLeft];
+}
+
+- (void)updateTransientHUDText:(NSString*)text position:(TransientHUDPosition)position {
     if (![NSThread isMainThread]) {
         dispatch_async(dispatch_get_main_queue(), ^{
-            [self updateTransientHUDText:text];
+            [self updateTransientHUDText:text position:position];
         });
         return;
     }
@@ -1747,11 +1752,26 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
         [self.view addSubview:_transientHUDView];
         UILayoutGuide *safeArea = self.view.safeAreaLayoutGuide;
         [NSLayoutConstraint activateConstraints:@[
-            [_transientHUDView.leadingAnchor constraintEqualToAnchor:safeArea.leadingAnchor constant:35],
-            [_transientHUDView.topAnchor constraintEqualToAnchor:safeArea.topAnchor constant:12],
             [_transientHUDView.widthAnchor constraintLessThanOrEqualToAnchor:safeArea.widthAnchor multiplier:0.8]
         ]];
     }
+
+    [NSLayoutConstraint deactivateConstraints:_transientHUDPositionConstraints ?: @[]];
+    if (position == TransientHUDPositionCenter) {
+        _transientHUDPositionConstraints = @[
+            [_transientHUDView.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+            [_transientHUDView.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor]
+        ];
+        _transientHUDView.textAlignment = NSTextAlignmentCenter;
+    } else {
+        UILayoutGuide *safeArea = self.view.safeAreaLayoutGuide;
+        _transientHUDPositionConstraints = @[
+            [_transientHUDView.leadingAnchor constraintEqualToAnchor:safeArea.leadingAnchor constant:35],
+            [_transientHUDView.topAnchor constraintEqualToAnchor:safeArea.topAnchor constant:12]
+        ];
+        _transientHUDView.textAlignment = NSTextAlignmentLeft;
+    }
+    [NSLayoutConstraint activateConstraints:_transientHUDPositionConstraints];
 
     _transientHUDView.text = text;
     _transientHUDView.hidden = NO;
@@ -2648,6 +2668,15 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 
 - (void)handleTouchDisableButtonUp {
     [_streamView toggleTouchDisabled:self.touchDisabled];
+    AlertControllerUtil.autoCompletion = true;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [self updateTransientHUDText:[LocalizationHelper localizedStringForKey:self.touchDisabled ? @"Touch input disabled" : @"Touch input enabled"]
+                          position:TransientHUDPositionCenter];
+        __weak StreamFrameViewController *weakSelf = self;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            [weakSelf updateTransientHUDText:nil];
+        });
+    });
 }
 
 - (void)presentPressureCurveVC{

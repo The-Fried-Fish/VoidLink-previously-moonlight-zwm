@@ -23,6 +23,11 @@
 
 @class LayoutOnScreenControlsViewController;
 
+typedef NS_ENUM(NSInteger, TransientHUDPosition) {
+    TransientHUDPositionTopLeft,
+    TransientHUDPositionCenter,
+};
+
 #if TARGET_OS_TV
 @import GameController;
 
@@ -88,5 +93,6 @@
 - (void)remoteTextInputForTvOS;
 - (void)updateOverlayText:(NSString*)text;
 - (void)updateTransientHUDText:(NSString*)text;
+- (void)updateTransientHUDText:(NSString*)text position:(TransientHUDPosition)position;
 
 @end
