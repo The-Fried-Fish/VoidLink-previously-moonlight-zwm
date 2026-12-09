@@ -12921,35 +12921,6 @@
         }
       }
     },
-    "folderTutorialTip" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "\nCollect widgets into folder: drag other widgets (buttons or touchpads). Release when the touch point enters the folder’s bounding frame.\n\n- When the folder is unfolded, the collected widget will snap back to its original position. Otherwise, the collected widget will be hidden\n\n- Drag a sub-widget or a folder over the trash icon (do not release) to detach it from the collection.\n\n- The [Widgets] folder button (you just selected) can be dragged & relocated during streaming by quick double tap and keep holding-down."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "\n收纳控件：拖动其他控件(按键或触控板)，当手指触点进入控件夹按键边框时松开即可。\n\n- 当控件夹展开时，被收纳控件将弹回原先的位置，反之则隐藏。\n\n- 拖动子控件或控件夹划过垃圾桶图标(不要松开)，即可解除收纳关系。\n\n您刚刚选择的 [控件菜单] 控件夹，在串流时也能通过快速双击并保持长按，拖动改变其位置。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "\n收納控制項：拖動其他螢幕控制項（按鍵或觸控板），當手指觸點進入控制項夾按键邊框時放開即可。\n\n- 當控制項夾處於展開狀態時，被收納的控制項會彈回原本的位置。反之被收納的控制項會隱藏。\n\n- 拖動子控制項或控制項夾按键，劃過垃圾桶圖示（不要放開），即可解除收納關係。\n\n您剛剛選擇的 [控制項選單] 控制項夾，在串流時可透過快速雙擊後持續按住，拖曳變更其位置。"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "\n收納控制項：拖動其他螢幕控制項（按鍵或觸控板），當手指觸點進入控制項夾按键邊框時放開即可。\n\n- 當控制項夾處於展開狀態時，被收納的控制項會彈回原本的位置。反之被收納的控制項會隱藏。\n\n- 拖動子控制項或控制項夾按键，劃過垃圾桶圖示（不要放開），即可解除收納關係。\n\n您剛剛選擇的 [控制項選單] 控制項夾，在串流時可透過快速雙擊後持續按住，拖曳變更其位置。"
-          }
-        }
-      }
-    },
     "folderTutorialUrl" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13863,35 +13834,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "此設定保存在［遊戲配置］中。遊戲配置切換入口：\n- 點擊導覽列的手把圖示\n- 串流時，由螢幕 %@ 邊緣向內滑動 %@ 螢幕寬度，在工具箱選單中開啟［切換遊戲配置］\n- 手把使用者請在環形選單 -> [更多] 中開啟"
-          }
-        }
-      }
-    },
-    "gamingLayoutFolderTip" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Best way to edit your gaming widgets for this universal template:\n\n- Edit on another profile instead of current complicated layout\n- Unfold current folder\n- Tap “clear” to remove sub-widgets\n- Tap “import” and select the edited target profile\n- Gaming widgets will be imported to current folder\n(“Widgets”, “Layouts” & “Edit layout” buttons will be filtered automatically)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "为全能型方案编辑游戏布局的最佳方法：\n\n- 当前布局层级较多， 建议先在其他配置文件中编辑游戏布局。\n- 完成后，展开当前控件夹\n- 点“清空” 移除子控件\n- 点“导入”并选择已编辑好的目标配置文件\n- 选中配置的布局将导入到当前控件夹中\n(App自动过滤”控件菜单”, “切换布局”, “修改布局”按键)"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "適用於全能型方案的遊戲佈局編輯最佳方式：\n\n- 目前佈局層級較多，建議先在其他配置檔中編輯遊戲佈局。\n- 完成後，展開目前的控制項夾。\n- 點擊「清空」移除所有子控制項。\n- 點擊「匯入」，並選擇已編輯完成的目標遊戲配置。\n- 所選遊戲配置中的佈局將匯入至目前的控制項夾中。\n（系統會自動過濾「控制項選單」、「切換佈局」、「修改佈局」按鍵。"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "適用於全能型方案的遊戲佈局編輯最佳方式：\n\n- 目前佈局層級較多，建議先在其他配置檔中編輯遊戲佈局。\n- 完成後，展開目前的控制項夾。\n- 點擊「清空」移除所有子控制項。\n- 點擊「匯入」，並選擇已編輯完成的目標遊戲配置。\n- 所選遊戲配置中的佈局將匯入至目前的控制項夾中。\n（系統會自動過濾「控制項選單」、「切換佈局」、「修改佈局」按鍵。"
           }
         }
       }
@@ -16320,35 +16262,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "https://voidlink.yuque.com/org-wiki-voidlink-znirha/fa3tgr/zrg0ga93avz4s747"
-          }
-        }
-      }
-    },
-    "layoutToolTip" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Welcome to the world of touch control game streaming!\n\n- The “Default” layout can’t be modified, please tap the “tray / drawer” icon to duplicate it and edit the copy instead.\n\n-  Please carefully read the one-time pop-up tips that appear during use. They will help you understand how to use this layout tool."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "欢迎来到触屏串流的世界！\n\n- “Default” 即默认布局无法被修改保存，请点击 [抽屉] 图标，将其复制并修改其副本。\n\n- 请仔细阅读使用过程中弹出的其他一次性提示， 这将帮助您理解如何使用布局修改工具。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "歡迎來到觸控串流的世界！\n\n- 「Default」即預設佈局，無法被修改儲存。請點選「抽屜」圖示，將其複製後再修改副本。\n\n- 請仔細閱讀使用過程中彈出的其他一次性提示，這將幫助您理解如何使用佈局修改工具。"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "歡迎來到觸控串流的世界！\n\n- 「Default」即預設佈局，無法被修改儲存。請點選「抽屜」圖示，將其複製後再修改副本。\n\n- 請仔細閱讀使用過程中彈出的其他一次性提示，這將幫助您理解如何使用佈局修改工具。"
           }
         }
       }

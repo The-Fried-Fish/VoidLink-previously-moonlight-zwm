@@ -536,9 +536,6 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
         if profileSelectorLoadingMode == .selectProfileFromLayoutTool, layoutEditorOnboarding == nil {
             layoutEditorOnboarding = LayoutEditorOnboarding.install(using: self)
         }
-        if !toolbarStackView.isHidden, layoutEditorOnboarding?.superview == nil {
-            GenericUtils.handleLayoutToolTip(in: self)
-        }
     }
 
     override func viewDidDisappear(_ animated: Bool) {
@@ -1388,27 +1385,8 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
         autoFitStack(widgetPanelStack)
     }
 
-    private func popFolderTutorialTip() {
-        AlertControllerUtil.cancelButtonString = LocalizationHelper.localizedString(forKey: "Detailed Tutorial")
-        AlertControllerUtil.showAlert(
-            in: self,
-            title: LocalizationHelper.localizedString(forKey: "Folder Button"),
-            message: LocalizationHelper.localizedString(forKey: "folderTutorialTip"),
-            withCancel: true,
-            buttonTitle: LocalizationHelper.localizedString(forKey: "Got it!"),
-            countdown: 5,
-            completion: {
-                if AlertControllerUtil.actionCancelled {
-                    PublicUtils.openUrl(LocalizationHelper.localizedString(forKey: "folderTutorialUrl"))
-                }
-                else {return}
-            }
-        )
-    }
-    
     @objc private func widgetViewTapped(_ notification: Notification) {
         guard let widgetView = notification.object as? OnScreenWidgetView else { return }
-        let teachingFolders = layoutEditorOnboarding?.layoutEditorOnboardingFolderLessonActive == true
         selectedWidget = widgetView
         layoutOSC.updateGuidelinesFor(onScreenWidget: widgetView)
         if bulkEditEnabled {
@@ -1431,15 +1409,6 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
         if widgetView === onboardingFolderWidget, let folder = onboardingStorageFolder,
            folder.folded, onboardingCreatedWidget?.parentSequence == folder.sequence {
             layoutEditorOnboarding?.layoutEditorOnboardingDidPerform(.rootFolderSelected)
-        }
-
-        if !teachingFolders,
-           widgetView.isFolder && GenericUtils.isFirstTappingFolderInLayoutTool() {
-            self.popFolderTutorialTip()
-        }
-        if !teachingFolders,
-           widgetView.widgetLabel == "=virtualGamepad" || widgetView.widgetLabel == "=kbm" {
-            GenericUtils.handleGamingLayoutFolderTip(in: self)
         }
     }
 
