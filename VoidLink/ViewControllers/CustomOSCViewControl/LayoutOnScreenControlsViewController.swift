@@ -58,6 +58,7 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
     @IBOutlet weak var saveButton: UIButton!
     @IBOutlet weak var exitButton: UIButton!
     @IBOutlet weak var loadButton: UIButton!
+    @IBOutlet weak var helpButton: UIButton!
     @IBOutlet weak var addButton: UIButton!
     @IBOutlet weak var editButton: UIButton!
 
@@ -189,7 +190,210 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
     @IBOutlet private weak var toolbarTopConstraintiPad: NSLayoutConstraint!
 
     var profileSelectorViewController: ProfileSelectorViewController?
+
+    // MARK: - Widget panel label appearance
+
+    private let widgetAlphaOutline = CAShapeLayer()
+    private let widgetAlphaOutlineLeftPadding: CGFloat = 3
+    private var widgetAlphaOutlineBounds: CGRect {
+        guard let label = widgetAlphaLabel else { return .zero }
+        return CGRect(x: label.bounds.minX - widgetAlphaOutlineLeftPadding, y: label.bounds.minY,
+                      width: label.bounds.width + widgetAlphaOutlineLeftPadding, height: label.bounds.height)
+    }
+
+    private func updateWidgetAlphaOutline() {
+        guard let label = widgetAlphaLabel else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        widgetAlphaOutline.frame = label.bounds
+        widgetAlphaOutline.path = UIBezierPath(roundedRect: widgetAlphaOutlineBounds, cornerRadius: 6).cgPath
+        CATransaction.commit()
+    }
+
+    // MARK: - BEGIN Layout editor onboarding support
+
+    // MARK: - Layout editor onboarding: state and UI references
+
+    private var layoutEditorOnboarding: LayoutEditorOnboarding?
+    private var layoutEditorOnboardingActive = false
+    private var widgetPanelBackgroundColor: UIColor {
+        UIColor.black.withAlphaComponent(layoutEditorOnboardingActive ? 0.77 : 0.5)
+    }
+    private weak var onboardingSaveAlert: UIAlertController?
+    private weak var onboardingWidgetPicker: WidgetPickerViewController?
+    private weak var onboardingCreatedWidget: OnScreenWidgetView?
+    // MARK: - Layout editor onboarding: size limits and gesture probes
+
+    private struct OnboardingResizeLimits {
+        let minimum: Float
+        let maximum: Float
+        let initialSize: Float
+    }
+    private var onboardingResizeLimits: OnboardingResizeLimits?
+    private var onboardingResizeChanged = false
+
+    private var resizingCreatedWidgetForOnboarding: Bool {
+        layoutEditorOnboarding?.layoutEditorOnboardingResizeLessonActive == true
+            && selectedWidget === onboardingCreatedWidget && onboardingResizeLimits != nil
+    }
+
+    private func restoreOnboardingResizeLimits() {
+        guard let limits = onboardingResizeLimits else { return }
+        onboardingResizeLimits = nil
+        onboardingResizeChanged = false
+        let value = widgetSizeSlider.value
+        widgetSizeSlider.minimumValue = limits.minimum
+        widgetSizeSlider.maximumValue = limits.maximum
+        widgetSizeSlider.value = value
+    }
+
+    @objc private func onboardingSizeTouchReset(_ sender: UISlider) {
+        onboardingResizeChanged = false
+    }
+
+    // MARK: - Layout onboarding: native drag validation and rollback
+
+    private struct OnboardingDragSnapshot {
+        let center: CGPoint
+        let storedCenter: CGPoint
+        let history: [CGPoint]
+        let parentSequence: Int16
+        let hidden: Bool
+    }
+    private struct OnboardingDragSession {
+        let touch: UITouch
+        let stage: LayoutEditorOnboardingDragStage
+        let snapshot: OnboardingDragSnapshot
+    }
+    private var onboardingDragSession: OnboardingDragSession?
+    private var onboardingPlacementOrigin = CGPoint.zero
+    private var onboardingStorageOrigin = CGPoint.zero
+
+    private var onboardingStorageFolder: OnScreenWidgetView? {
+        // The complete layout is imported into =virtualGamepad itself in lesson 3.
+        // It does not create an additional child folder named =vGamepad.
+        onboardingImportFolderWidget
+    }
+
+    private var onboardingPlacementRect: CGRect? {
+        guard let widget = onboardingCreatedWidget else { return nil }
+        let liveWidgets = onScreenWidgetViews.allObjects.compactMap { $0 as? OnScreenWidgetView }.filter {
+            $0 !== widget && OnScreenWidgetView.mapping[$0.sequence] === $0 && $0.isDescendant(of: view)
+        }
+        let center: CGPoint
+        if PublicUtils.isIPhone && !PublicUtils.isFoldableRAMCached {
+            func button(_ command: String) -> OnScreenWidgetView? {
+                let exact = liveWidgets.filter { $0.cmdString == command }
+                return exact.first(where: { $0.parentSequence == onboardingStorageFolder?.sequence }) ?? exact.first
+            }
+            guard let root = onboardingFolderWidget, let rt = button("RT"), let rb = button("RB") else { return nil }
+            center = CGPoint(x: root.storedCenter.x, y: (rt.storedCenter.y + rb.storedCenter.y) / 2)
+        } else {
+            let matches = liveWidgets.filter { $0.widgetLabel.lowercased() == "rspad" || $0.touchPadString == "RSPAD" }
+            guard let reference = matches.first(where: { $0.parentSequence == onboardingStorageFolder?.sequence }) ?? matches.first else { return nil }
+            center = CGPoint(x: view.bounds.midX, y: reference.storedCenter.y)
+        }
+        return onboardingWidgetRect(center: center, size: widget.frame.size)
+    }
+
+    private func onboardingWidgetRect(center: CGPoint, size: CGSize) -> CGRect {
+        CGRect(x: center.x - size.width / 2, y: center.y - size.height / 2, width: size.width, height: size.height)
+    }
+
+    private func beginOnboardingWidgetDrag(_ touches: Set<UITouch>) {
+        guard onboardingDragSession == nil, let stage = layoutEditorOnboarding?.layoutEditorOnboardingDragStage,
+              let widget = onboardingCreatedWidget,
+              let touch = touches.first(where: { $0.view === widget || $0.view?.isDescendant(of: widget) == true }) else { return }
+        let snapshot = OnboardingDragSnapshot(center: widget.center, storedCenter: widget.storedCenter,
+                                             history: widget.layoutChanges, parentSequence: widget.parentSequence, hidden: widget.isHidden)
+        onboardingDragSession = OnboardingDragSession(touch: touch, stage: stage == .store ? .store : .place, snapshot: snapshot)
+        if stage == .hold { layoutEditorOnboarding?.layoutEditorOnboardingDidPerform(.dragBegan) }
+    }
+
+    private func endOnboardingWidgetDrag(_ touches: Set<UITouch>) {
+        guard let session = onboardingDragSession, touches.contains(session.touch), let widget = onboardingCreatedWidget else { return }
+        let cancelled = session.touch.phase == .cancelled
+        let moved = widget.firstTouchMoved && hypot(widget.center.x - session.snapshot.center.x, widget.center.y - session.snapshot.center.y) > 2
+        // The widget forwards its release before native folder collection and
+        // snapping. Validate on the next main-loop turn, after both have finished.
+        DispatchQueue.main.async { [weak self, weak widget] in
+            guard let self, let widget, self.onboardingDragSession?.touch === session.touch else { return }
+            self.onboardingDragSession = nil
+            let success: Bool
+            if session.stage == .place {
+                success = !cancelled && moved && self.onboardingPlacementRect?.contains(widget.center) == true
+                    && widget.parentSequence == session.snapshot.parentSequence
+                if success { self.onboardingStorageOrigin = widget.center }
+            } else {
+                success = !cancelled && moved && self.onboardingStorageFolder.map {
+                    widget.parentSequence == $0.sequence && $0.sequenceSet.contains(widget.sequence)
+                } == true
+            }
+            if !success { self.restoreOnboardingDrag(widget, snapshot: session.snapshot) }
+            self.layoutEditorOnboarding?.layoutEditorOnboardingDidPerform(session.stage == .place
+                ? (success ? .widgetPlaced : .placementFailed) : (success ? .widgetStored : .storageFailed))
+        }
+    }
+
+    private func restoreOnboardingDrag(_ widget: OnScreenWidgetView, snapshot: OnboardingDragSnapshot) {
+        UIView.performWithoutAnimation {
+            widget.layer.removeAllAnimations()
+            OnScreenWidgetView.mapping[widget.parentSequence]?.sequenceSet.remove(widget.sequence)
+            widget.parentSequence = snapshot.parentSequence
+            OnScreenWidgetView.mapping[snapshot.parentSequence]?.sequenceSet.insert(widget.sequence)
+            widget.isHidden = snapshot.hidden
+            widget.storedCenter = snapshot.storedCenter
+            widget.layoutChanges = snapshot.history
+            widget.center = snapshot.center
+            if let parent = widget.superview {
+                for constraint in parent.constraints where constraint.firstItem as? UIView === widget && constraint.secondItem as? UIView === parent {
+                    switch (constraint.firstAttribute, constraint.secondAttribute) {
+                    case (.leading, .leading), (.left, .left): constraint.constant = widget.frame.minX
+                    case (.top, .top): constraint.constant = widget.frame.minY
+                    default: break
+                    }
+                }
+                parent.layoutIfNeeded()
+            }
+            widget.center = snapshot.center
+            widget.isOverlappingWithTrashcan = false
+            layoutOSC.updateGuidelinesFor(onScreenWidget: widget)
+            refreshPanelForSelectedWidget(widget)
+        }
+    }
+
+    // MARK: - Layout editor onboarding: folder state and target lookup
+
+    private var preparingOnboardingFolderLesson = false
+    private var onboardingBulkAlphaChanged = false
+
+    private var onboardingFolderWidget: OnScreenWidgetView? {
+        onScreenWidgetViews.allObjects.compactMap { $0 as? OnScreenWidgetView }.first {
+            $0.widgetLabel == "=widgets" && $0.isFolder && $0.parentSequence == -1
+                && OnScreenWidgetView.mapping[$0.sequence] === $0 && $0.isDescendant(of: view)
+        }
+    }
+
+    // MARK: - END Layout editor onboarding support
+
+    // MARK: - Editor profile manager
+
+    // Shared profile storage used by normal editing and the onboarding adapter.
     private var profilesManager: OSCProfilesManager!
+    // MARK: - BEGIN Layout editor onboarding imported-folder target
+
+    private var onboardingImportFolderWidget: OnScreenWidgetView? {
+        guard let root = onboardingFolderWidget else { return nil }
+        return onScreenWidgetViews.allObjects.compactMap { $0 as? OnScreenWidgetView }.first {
+            $0.widgetLabel == "=virtualGamepad" && $0.isFolder && $0.parentSequence == root.sequence
+                && OnScreenWidgetView.mapping[$0.sequence] === $0 && $0.isDescendant(of: view)
+        }
+    }
+
+    // MARK: - END Layout editor onboarding imported-folder target
+
+    // MARK: - Editor selection and widget panel state
+
     private var bulkEditEnabled: Bool = false
     private var selectedWidget: OnScreenWidgetView?
     private var alphaSliderMode: AlphaSliderMode = .widgetAlpha
@@ -299,8 +503,28 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
         widgetPanelStack.isHidden = true
     }
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        updateWidgetAlphaOutline()
+    }
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        if layoutEditorOnboarding?.layoutEditorOnboardingTerminationLessonActive == true {
+            OnScreenWidgetView.editMode = true
+            return
+        }
+        if (layoutEditorOnboarding?.layoutEditorOnboardingEditingLessonActive == true
+            || layoutEditorOnboarding?.layoutEditorOnboardingDragLessonActive == true), onboardingCreatedWidget != nil {
+            // Returning from the picker must preserve this unsaved, newly created
+            // widget rather than rebuilding the profile before lesson 5 can select it.
+            OnScreenWidgetView.editMode = true
+            if let selectedWidget, selectedWidget === onboardingCreatedWidget {
+                widgetPanelStack.isHidden = false
+                refreshPanelForSelectedWidget(selectedWidget)
+            }
+            return
+        }
         bulkEditStacks = [bulkWidthStack, bulkHeightStack, bulkAlphaStack, bulkBorderAlphaStack, bulkLabelAlphaStack, bulkBorderWidthStack, bulkHighlightAlphaStack, bulkHighlightSizeStack]
         bulkEditEnabled = false
         OnScreenWidgetView.editMode = true
@@ -309,13 +533,20 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
         setupWidgetPanel()
         // print("loadingMode \(profileSelectorLoadingMode)")
         profileRefresh()
-        if !toolbarStackView.isHidden {
+        if profileSelectorLoadingMode == .selectProfileFromLayoutTool, layoutEditorOnboarding == nil {
+            layoutEditorOnboarding = LayoutEditorOnboarding.install(using: self)
+        }
+        if !toolbarStackView.isHidden, layoutEditorOnboarding?.superview == nil {
             GenericUtils.handleLayoutToolTip(in: self)
         }
     }
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
+        if isBeingDismissed || isMovingFromParent || navigationController?.isBeingDismissed == true {
+            layoutEditorOnboarding?.dismiss()
+            layoutEditorOnboarding = nil
+        }
         NotificationCenter.default.removeObserver(self)
     }
 
@@ -591,6 +822,13 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
         controller.modalPresentationStyle = .overCurrentContext
         controller.loadingMode = loadingMode
         controller.pickedProfileDataHandler = pickedProfileDataHandler
+        if loadingMode == .selectProfileFromLayoutTool, layoutEditorOnboarding?.superview != nil {
+            controller.layoutEditorOnboardingProbe = layoutEditorOnboarding
+        }
+        if loadingMode == .pickProfileData, layoutEditorOnboarding?.superview != nil,
+           layoutEditorOnboarding?.layoutEditorOnboardingImportProfileName != nil {
+            controller.layoutEditorImportOnboardingProbe = layoutEditorOnboarding
+        }
         widgetPanelStack.isHidden = true
         profileSelectorViewController = controller
         controller.needToUpdateOscLayoutTVC = { [weak self] in
@@ -599,10 +837,56 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
                 self.reloadOnScreenWidgetViews()
             }
         }
-        present(controller, animated: animated)
+        present(controller, animated: animated) { [weak controller] in
+            controller?.layoutEditorOnboardingProbe?.layoutEditorOnboardingDidPerform(.fileManagerOpened)
+            controller?.layoutEditorImportOnboardingProbe?.layoutEditorOnboardingDidPerform(.importProfilesOpened)
+        }
     }
 
     private var loadJustTapped:Bool = false
+    // MARK: - Editor help menu and onboarding restart
+
+    @IBAction func helpTapped(_ sender: Any?) {
+        let sheet = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
+        sheet.addAction(UIAlertAction(title: "Restart the Layout Editor Guide".localized, style: .default) { [weak self, weak sheet] _ in
+            AlertControllerUtil.afterActionDismissal(of: sheet) { [weak self] in
+                self?.restartLayoutEditorOnboarding()
+            }
+        })
+        sheet.addAction(UIAlertAction(title: "View Online Documentation".localized, style: .default) { [weak sheet] _ in
+            AlertControllerUtil.afterActionDismissal(of: sheet) {
+                PublicUtils.openUrl("layoutEditorDocLink".localized)
+            }
+        })
+        sheet.addAction(UIAlertAction(title: "Cancel".localized, style: .cancel))
+        if let popover = sheet.popoverPresentationController {
+            popover.sourceView = view
+            popover.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+            popover.permittedArrowDirections = []
+        }
+        present(sheet, animated: true)
+    }
+
+    // MARK: - BEGIN Layout editor onboarding restart adapter
+
+    private func restartLayoutEditorOnboarding() {
+        layoutEditorOnboarding?.dismiss()
+        layoutEditorOnboarding = nil
+        onboardingDragSession = nil
+        onboardingCreatedWidget = nil
+        onboardingWidgetPicker = nil
+        onboardingSaveAlert = nil
+        selectedWidget = nil
+        widgetViewSelected = false
+        controllerLayerSelected = false
+        bulkEditEnabled = false
+        layoutEditorOnboarding = LayoutEditorOnboarding.install(using: self, restarting: true)
+    }
+
+    // MARK: - END Layout editor onboarding restart adapter
+
+    // MARK: - Layout profile actions
+
     @IBAction func loadTapped(_ sender: Any?) {
         // saveTapped(nil)
         loadJustTapped = true
@@ -612,14 +896,23 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
     @IBAction func importFromOtherButtonTapped(_ sender: Any?) {
         // importFromOtherButton.setTitle(LocalizationHelper.localizedString(forKey: "Import"), for: .normal)
         presentProfileSelector(with: .pickProfileData) { [weak self] profile in
-            if profile.name == self?.profilesManager.getSelectedProfile().name {return}
-            self?.loadWidgets(from: profile, to: self?.selectedWidget)
+            guard let self, profile.name != self.profilesManager.getSelectedProfile().name else { return }
+            let destination = self.selectedWidget
+            self.loadWidgets(from: profile, to: destination)
+            if let destination, destination === self.onboardingImportFolderWidget,
+               profile.name == self.layoutEditorOnboarding?.layoutEditorOnboardingImportProfileName,
+               !destination.sequenceSet.isEmpty {
+                self.layoutEditorOnboarding?.layoutEditorOnboardingDidPerform(.layoutImported)
+            }
         }
     }
 
     @IBAction func clearFolderButtonTapped(_ sender: Any?) {
         if let selectedWidget = selectedWidget {
             OnScreenWidgetView.clearSubWidgets(for: selectedWidget, recursive: true)
+            if selectedWidget === onboardingImportFolderWidget, selectedWidget.sequenceSet.isEmpty {
+                layoutEditorOnboarding?.layoutEditorOnboardingDidPerform(.importFolderCleared)
+            }
         }
     }
     
@@ -665,6 +958,9 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
         
         setBulkEditStackHidden(!bulkEditEnabled)
         if selectedWidgetView.parentSequence != -1 || !bulkEditEnabled { refreshPanelForSelectedWidget(selectedWidgetView)
+        }
+        if selectedWidgetView === onboardingFolderWidget {
+            layoutEditorOnboarding?.layoutEditorOnboardingDidPerform(bulkEditEnabled ? .folderBulkEditStarted : .folderBulkEditFinished)
         }
     }
 
@@ -790,6 +1086,7 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
         alphaSliderMode = AlphaSliderMode(rawValue: (alphaSliderMode.rawValue + 1) % 4) ?? .widgetAlpha
         OnScreenWidgetView.isTweakingHighlight = alphaSliderMode == .highlightAlpha || borderWidthSliderMode == .highlightSize
         loadWidgetAlphas()
+        layoutEditorOnboarding?.layoutEditorOnboardingDidPerform(.opacityLabelTapped)
     }
 
     @objc private func switchBorderWidthSlider(_ sender: UITapGestureRecognizer) {
@@ -1111,6 +1408,7 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
     
     @objc private func widgetViewTapped(_ notification: Notification) {
         guard let widgetView = notification.object as? OnScreenWidgetView else { return }
+        let teachingFolders = layoutEditorOnboarding?.layoutEditorOnboardingFolderLessonActive == true
         selectedWidget = widgetView
         layoutOSC.updateGuidelinesFor(onScreenWidget: widgetView)
         if bulkEditEnabled {
@@ -1118,12 +1416,29 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
             return
         }
         refreshPanelForSelectedWidget(widgetView)
-        
-        if widgetView.isFolder && GenericUtils.isFirstTappingFolderInLayoutTool() {
+        if widgetView === onboardingFolderWidget {
+            layoutEditorOnboarding?.layoutEditorOnboardingDidPerform(.folderSelected)
+        }
+        if widgetView === onboardingImportFolderWidget {
+            layoutEditorOnboarding?.layoutEditorOnboardingDidPerform(.importFolderSelected)
+        }
+        if widgetView === onboardingCreatedWidget {
+            layoutEditorOnboarding?.layoutEditorOnboardingDidPerform(.createdWidgetSelected)
+        }
+        if widgetView === onboardingStorageFolder {
+            layoutEditorOnboarding?.layoutEditorOnboardingDidPerform(.storedFolderSelected)
+        }
+        if widgetView === onboardingFolderWidget, let folder = onboardingStorageFolder,
+           folder.folded, onboardingCreatedWidget?.parentSequence == folder.sequence {
+            layoutEditorOnboarding?.layoutEditorOnboardingDidPerform(.rootFolderSelected)
+        }
+
+        if !teachingFolders,
+           widgetView.isFolder && GenericUtils.isFirstTappingFolderInLayoutTool() {
             self.popFolderTutorialTip()
         }
-        if widgetView.widgetLabel == "=virtualGamepad"
-            || widgetView.widgetLabel == "=kbm" {
+        if !teachingFolders,
+           widgetView.widgetLabel == "=virtualGamepad" || widgetView.widgetLabel == "=kbm" {
             GenericUtils.handleGamingLayoutFolderTip(in: self)
         }
     }
@@ -1420,6 +1735,10 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
         let componentSizeFactor = widgetView.componentSizeFactor
         widgetView.componentSizeFactor = componentSizeFactor
         widgetView.setVibration(style: Int(UIImpactFeedbackGenerator.FeedbackStyle.light.rawValue))
+        if layoutEditorOnboarding?.layoutEditorOnboardingPickerLessonActive == true {
+            onboardingCreatedWidget = widgetView
+        }
+        layoutEditorOnboarding?.layoutEditorOnboardingDidPerform(.compositeCreated)
     }
 
     private func configureWidgetAlertTextField(
@@ -1573,6 +1892,17 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
             pickerViewController.delegate = self
             pickerViewController.tabIdentifiers = ["gamepad", "keyboard", "functional","shortcuts"]
             pickerViewController.initialTabIdentifier = "gamepad"
+            if let tour = layoutEditorOnboarding, tour.layoutEditorOnboardingPickerLessonActive {
+                let bridge = WidgetPickerOnboardingBridge()
+                bridge.onOpened = { [weak tour] in tour?.layoutEditorOnboardingDidPerform(.pickerOpened) }
+                bridge.onClosed = { [weak tour] in tour?.layoutEditorOnboardingDidPerform(.pickerClosed) }
+                bridge.onSelectionChanged = { [weak tour] in tour?.layoutEditorOnboardingPickerSelectionChanged($0) }
+                bridge.onSheetChanged = { [weak tour] visible in
+                    tour?.layoutEditorOnboardingDidPerform(visible ? .createSheetOpened : .createSheetClosed)
+                }
+                pickerViewController.onboardingBridge = bridge
+                onboardingWidgetPicker = pickerViewController
+            }
             pickerViewController.presentOverFullScreen(from: self)
             return
         }
@@ -1613,6 +1943,15 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
             pickerViewController.initialButtonLabel = selectedWidget.widgetLabel
             pickerViewController.initialShape = selectedWidget.shape
             pickerViewController.initialAdditionalPayload = WidgetAdditionalPayload(gamingWidgetStyle: selectedWidget.gamingWidgetStyle)
+            if let tour = layoutEditorOnboarding, tour.layoutEditorOnboardingEditingLessonActive,
+               selectedWidget === onboardingCreatedWidget {
+                let bridge = WidgetPickerOnboardingBridge()
+                bridge.stage = .editCombination
+                bridge.onOpened = { [weak tour] in tour?.layoutEditorOnboardingDidPerform(.pickerOpened) }
+                bridge.onClosed = { [weak tour] in tour?.layoutEditorOnboardingDidPerform(.pickerClosed) }
+                pickerViewController.onboardingBridge = bridge
+                onboardingWidgetPicker = pickerViewController
+            }
             pickerViewController.presentOverFullScreen(from: self)
             return
         }
@@ -1640,11 +1979,14 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
             ? LocalizationHelper.localizedString(forKey: "profileSaveTip")
             : LocalizationHelper.localizedString(forKey: "Profile Default can not be overwritten")
         let alert = UIAlertController(title: success ? LocalizationHelper.localizedString(forKey: "Profile updated successfully") : "", message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: LocalizationHelper.localizedString(forKey: "Ok"), style: .default) { _ in
-            if !success {
-            }
+        alert.addAction(UIAlertAction(title: LocalizationHelper.localizedString(forKey: "Ok"), style: .default) { [weak self] _ in
+            self?.onboardingSaveAlert = nil
+            if success { self?.layoutEditorOnboarding?.layoutEditorOnboardingDidPerform(.layoutSaveConfirmed) }
         })
-        present(alert, animated: true)
+        if success { onboardingSaveAlert = alert }
+        present(alert, animated: true) { [weak self] in
+            if success { self?.layoutEditorOnboarding?.layoutEditorOnboardingDidPerform(.saveDialogOpened) }
+        }
     }
 
     @objc func updateGuidelinesForOnScreenWidget(_ sender: Any) {
@@ -1692,7 +2034,7 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
                         label.backgroundColor = (label === widgetAlphaLabel || label === decelerationRateLabel)
                             ? .clear : UIColor.black.withAlphaComponent(0.5)
                         label.layer.cornerRadius = 6
-                        label.clipsToBounds = true
+                        label.clipsToBounds = label !== widgetAlphaLabel
                         label.textAlignment = .center
                     } else {
                         subview.tintColor = .systemTeal
@@ -1824,7 +2166,7 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
         widgetPanelStack.isLayoutMarginsRelativeArrangement = true
         widgetPanelStack.layer.cornerRadius = 16
         widgetPanelStack.clipsToBounds = true
-        widgetPanelStack.backgroundColor = UIColor.black.withAlphaComponent(0.5)
+        widgetPanelStack.backgroundColor = widgetPanelBackgroundColor
 
         currentProfileLabel.text = LocalizationHelper.localizedString(forKey: "Profile: %@", profilesManager.getSelectedProfile().name.localizedProfileName)
         currentProfileLabel.layer.cornerRadius = isIPhone() ? 9 : 12
@@ -1841,6 +2183,7 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
         }
 
         widgetSizeSlider.addTarget(self, action: #selector(widgetSizeSliderMoved(_:)), for: .valueChanged)
+        widgetSizeSlider.addTarget(self, action: #selector(onboardingSizeTouchReset(_:)), for: [.touchDown, .touchCancel])
         widgetSizeSlider.addTarget(self, action: #selector(widgetSizeSliderTouchUp(_:)), for: [.touchUpInside, .touchUpOutside])
         widgetSizeLabel.text = LocalizationHelper.localizedString(forKey: "Size")
         widgetSizeStack.isHidden = true
@@ -1924,6 +2267,14 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
             label.layer.borderWidth = 1
             label.layer.borderColor = UIColor.white.withAlphaComponent(0.5).cgColor
         }
+        // Expand only the outline; keep the label's text and storyboard layout unchanged.
+        widgetAlphaLabel.layer.borderWidth = 0
+        widgetAlphaLabel.clipsToBounds = false
+        widgetAlphaOutline.fillColor = UIColor.clear.cgColor
+        widgetAlphaOutline.strokeColor = UIColor.white.withAlphaComponent(0.5).cgColor
+        widgetAlphaOutline.lineWidth = 1
+        if widgetAlphaOutline.superlayer == nil { widgetAlphaLabel.layer.addSublayer(widgetAlphaOutline) }
+        updateWidgetAlphaOutline()
         
         stickIndicatorOffsetSlider.addTarget(self, action: #selector(stickIndicatorOffsetSliderMoved(_:)), for: .valueChanged)
         stickIndicatorOffsetLabel.text = LocalizationHelper.localizedString(forKey: "Indicator offset")
@@ -1974,6 +2325,8 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
         bulkHeightLabel.text = LocalizationHelper.localizedString(forKey: "Height")
         
         bulkAlphaSlider.addTarget(self, action: #selector(bulkAlphaSliderMoved(_:)), for: .valueChanged)
+        bulkAlphaSlider.addTarget(self, action: #selector(onboardingBulkAlphaTouchReset(_:)), for: [.touchDown, .touchCancel])
+        bulkAlphaSlider.addTarget(self, action: #selector(onboardingBulkAlphaTouchEnded(_:)), for: [.touchUpInside, .touchUpOutside])
         bulkAlphaLabel.text = LocalizationHelper.localizedString(forKey: "Opacity")
         
         bulkBorderWidthSlider.addTarget(self, action: #selector(bulkBorderWidthSliderMoved(_:)), for: .valueChanged)
@@ -2009,8 +2362,23 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
         view.bringSubviewToFront(toolbarRootView)
         view.insertSubview(widgetPanelStack, belowSubview: toolbarRootView)
         widgetPanelStack.translatesAutoresizingMaskIntoConstraints = true
-        widgetPanelStack.frame = CGRect(x: view.bounds.width / 2 - widgetPanelStack.frame.width / 2, y: 100, width: widgetPanelStack.frame.width, height: widgetPanelStack.frame.height)
         autoFitStack(widgetPanelStack)
+        let panelTop: CGFloat
+        if isIPhone() {
+            view.layoutIfNeeded()
+            // Anchor below the expanded toolbar body.
+            // Collapsing the toolbar should not change the panel's default position.
+            let hiddenOffset = isToolbarHidden ? toolbarRootView.bounds.height : 0
+            let toolbarBottom = toolbarRootView.convert(toolbarRootView.bounds, to: view).maxY
+            panelTop = max(view.safeAreaInsets.top, toolbarBottom + hiddenOffset) + 8
+        } else {
+            panelTop = 100
+        }
+        widgetPanelStack.frame.origin = CGPoint(
+            x: view.bounds.midX - widgetPanelStack.bounds.width / 2,
+            y: panelTop
+        )
+        widgetPanelStoredCenter = widgetPanelStack.center
 
         if isIPhone() {
             for view in widgetPanelStack.arrangedSubviews {
@@ -2067,6 +2435,9 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
     }
 
     @objc private func widgetSizeSliderMoved(_ sender: UISlider) {
+        if sender === widgetSizeSlider, resizingCreatedWidgetForOnboarding, let limits = onboardingResizeLimits {
+            sender.value = min(2.0, max(limits.initialSize, sender.value))
+        }
         if let selectedWidget, widgetViewSelected {
             selectedWidget.translatesAutoresizingMaskIntoConstraints = true
             let aspectRatio = selectedWidget.heightFactor / selectedWidget.widthFactor
@@ -2082,6 +2453,9 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
             widgetHeightLabel.text = LocalizationHelper.localizedString(forKey: "Height: %.2f", sender.value)
             widgetHeightSlider.value = sender.value
         }
+        if sender === widgetSizeSlider, resizingCreatedWidgetForOnboarding, let limits = onboardingResizeLimits {
+            onboardingResizeChanged = Float(selectedWidget?.denormalizedWidthFactor ?? 0) > limits.initialSize + 0.001
+        }
     }
     
     @objc private func widgetSizeSliderTouchUp(_ sender: UISlider) {
@@ -2090,6 +2464,10 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
                 selectedWidget.isBeingResized = false
             }
         }
+        guard sender === widgetSizeSlider, resizingCreatedWidgetForOnboarding, onboardingResizeChanged,
+              let limits = onboardingResizeLimits,
+              Float(selectedWidget?.denormalizedWidthFactor ?? 0) > limits.initialSize + 0.001 else { return }
+        layoutEditorOnboarding?.layoutEditorOnboardingDidPerform(.createdWidgetResized)
     }
 
     @objc private func widgetHeightSliderMoved(_ sender: UISlider) {
@@ -2196,6 +2574,10 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
     
     @objc private func bulkAlphaSliderMoved(_ sender: UISlider) {
         guard let selectedWidget = selectedWidget else {return}
+        if layoutEditorOnboarding?.layoutEditorOnboardingFolderLessonActive == true,
+           bulkEditEnabled, selectedWidget === onboardingFolderWidget {
+            onboardingBulkAlphaChanged = true
+        }
         bulkAlphaLabel.text = LocalizationHelper.localizedString(forKey: "Opacity: %.2f", sender.value)
         if selectedWidget.isFolder {
             for sequence in selectedWidget.sequenceSet {
@@ -2212,6 +2594,22 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
         }
     }
     
+    // MARK: - BEGIN Layout editor onboarding bulk-opacity probes
+
+    @objc private func onboardingBulkAlphaTouchReset(_ sender: UISlider) {
+        onboardingBulkAlphaChanged = false
+    }
+
+    @objc private func onboardingBulkAlphaTouchEnded(_ sender: UISlider) {
+        defer { onboardingBulkAlphaChanged = false }
+        guard onboardingBulkAlphaChanged, bulkEditEnabled, let selectedWidget, selectedWidget === onboardingFolderWidget else { return }
+        layoutEditorOnboarding?.layoutEditorOnboardingDidPerform(.folderOpacityAdjusted)
+    }
+
+    // MARK: - END Layout editor onboarding bulk-opacity probes
+
+    // MARK: - Widget property actions
+
     @objc private func bulkLabelAlphaSliderMoved(_ sender: UISlider) {
         guard let selectedWidget = selectedWidget else {return}
         bulkLabelAlphaLabel.text = LocalizationHelper.localizedString(forKey: "Label opacity: %.2f", sender.value)
@@ -2389,6 +2787,15 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
         self.importFromOtherButton.isEnabled = sender.selectedSegmentIndex == 0
         self.clearFolderButton.isEnabled = sender.selectedSegmentIndex  == 0
         self.widgetAlphaSlider.isEnabled = sender.selectedSegmentIndex == 1
+        if let selectedWidget, selectedWidget === onboardingStorageFolder {
+            layoutEditorOnboarding?.layoutEditorOnboardingDidPerform(selectedWidget.folded ? .storedFolderFolded : .storedFolderUnfolded)
+        }
+        if sender.selectedSegmentIndex == 0, let selectedWidget, selectedWidget === onboardingFolderWidget {
+            layoutEditorOnboarding?.layoutEditorOnboardingDidPerform(.folderExpanded)
+        }
+        if sender.selectedSegmentIndex == 0, let selectedWidget, selectedWidget === onboardingImportFolderWidget {
+            layoutEditorOnboarding?.layoutEditorOnboardingDidPerform(.importFolderExpanded)
+        }
     }
 
     @objc private func bulkMoveChanged(_ sender: UISegmentedControl) {
@@ -2600,6 +3007,7 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        beginOnboardingWidgetDrag(touches)
         if let touch = touches.first {
             widgetPanelMovedByTouch = widgetPanelTouched(touch)
             if widgetPanelMovedByTouch {
@@ -2641,6 +3049,7 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        endOnboardingWidgetDrag(touches)
         widgetPanelStack.isUserInteractionEnabled = true
         if let selectedWidget {
             view.insertSubview(selectedWidget, belowSubview: widgetPanelStack)
@@ -2648,7 +3057,8 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
                 view.sendSubviewToBack(selectedWidget)
             }
         }
-        if !isToolbarHidden, let selectedWidget, layerIsOverlappingWithTrashcanButton(selectedWidget.layer), selectedWidget.firstTouchMoved {
+        if onboardingDragSession == nil, !isToolbarHidden, let selectedWidget,
+           layerIsOverlappingWithTrashcanButton(selectedWidget.layer), selectedWidget.firstTouchMoved {
             OnScreenWidgetView.setFree(widget: selectedWidget)
             OnScreenWidgetView.removeWidgetFromMappings(key: selectedWidget.sequence)
             selectedWidget.removeFromSuperview()
@@ -2689,3 +3099,338 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
 
 @available(iOS 13.0, *)
 extension LayoutOnScreenControlsViewController: WidgetPickerViewControllerDelegate {}
+
+// MARK: - BEGIN Layout editor onboarding UI adapter and geometry provider
+
+extension LayoutOnScreenControlsViewController: LayoutEditorOnboardingGeometryProvider {
+    // MARK: - Onboarding adapter: termination presentation and modal cleanup
+
+    func layoutEditorOnboardingPresentTerminationAlert(_ alert: UIAlertController) -> Bool {
+        guard var presenter = layoutEditorOnboardingWindow?.rootViewController else { return false }
+        while let presented = presenter.presentedViewController { presenter = presented }
+        guard presenter.viewIfLoaded?.window != nil, !presenter.isBeingDismissed else { return false }
+        presenter.present(alert, animated: true)
+        return true
+    }
+
+    func layoutEditorOnboardingPrepareTerminationLesson(completion: @escaping () -> Void) {
+        if let widget = onboardingCreatedWidget, let session = onboardingDragSession {
+            restoreOnboardingDrag(widget, snapshot: session.snapshot)
+        }
+        onboardingDragSession = nil
+        restoreOnboardingResizeLimits()
+        let finish = { [weak self] in
+            guard let self else { return }
+            self.onboardingWidgetPicker = nil
+            self.onboardingSaveAlert = nil
+            self.toolbarStackView.isHidden = false
+            self.toolbarRootView.isHidden = false
+            if self.isToolbarHidden { self.moveToolbar(UITapGestureRecognizer()) }
+            self.view.bringSubviewToFront(self.toolbarRootView)
+            completion()
+        }
+        let modal: UIViewController?
+        if let picker = onboardingWidgetPicker, picker.presentingViewController != nil {
+            modal = picker
+        } else if let selector = profileSelectorViewController, selector.presentingViewController != nil {
+            modal = selector
+        } else if let alert = onboardingSaveAlert, alert.presentingViewController != nil {
+            modal = alert
+        } else {
+            modal = presentedViewController
+        }
+        // Dismiss from the presenter to remove the picker/selector together with
+        // any creation sheet or copy alert it is currently presenting.
+        if let modal, let presenter = modal.presentingViewController {
+            presenter.dismiss(animated: true, completion: finish)
+        } else if let modal {
+            modal.dismiss(animated: true, completion: finish)
+        } else {
+            finish()
+        }
+    }
+
+    // MARK: - Onboarding adapter: native lesson preparation and appearance
+
+    func layoutEditorOnboardingTemplatesDidRefresh() {
+        profileRefresh()
+    }
+
+    func layoutEditorOnboardingSetActive(_ active: Bool) {
+        layoutEditorOnboardingActive = active
+        if !active { restoreOnboardingResizeLimits() }
+        widgetPanelStack.backgroundColor = widgetPanelBackgroundColor
+    }
+
+    func layoutEditorOnboardingPrepareResizeLesson() {
+        guard let widget = onboardingCreatedWidget, selectedWidget === widget else { return }
+        let initialSize = Float(widget.denormalizedWidthFactor)
+        onboardingResizeLimits = OnboardingResizeLimits(minimum: widgetSizeSlider.minimumValue,
+                                                       maximum: widgetSizeSlider.maximumValue,
+                                                       initialSize: initialSize)
+        onboardingResizeChanged = false
+        widgetPanelStack.isHidden = false
+        widgetSizeSlider.minimumValue = initialSize
+        widgetSizeSlider.maximumValue = 2.0
+        widgetSizeSlider.value = initialSize
+    }
+
+    func layoutEditorOnboardingFinishResizeLesson() {
+        restoreOnboardingResizeLimits()
+    }
+
+    func layoutEditorOnboardingPreparePanelLesson() {
+        guard let folder = onboardingFolderWidget else { return }
+        selectedWidget = folder
+        widgetViewSelected = true
+        alphaSliderMode = .widgetAlpha
+        widgetPanelStack.isHidden = false
+        refreshPanelForSelectedWidget(folder)
+    }
+
+    func layoutEditorOnboardingPrepareSaveLesson() {
+        if isToolbarHidden { moveToolbar(UITapGestureRecognizer()) }
+    }
+
+    func layoutEditorOnboardingArrowFrame(for target: LayoutEditorOnboardingTarget, in coordinateView: UIView) -> CGRect? {
+        guard target == .panelFeatures, let label = widgetAlphaLabel, label.window != nil else { return nil }
+        return label.convert(widgetAlphaOutlineBounds, to: coordinateView)
+    }
+
+    func layoutEditorOnboardingPrepareDragLesson() {
+        widgetPanelStack.isHidden = true
+        onboardingDragSession = nil
+        if let widget = onboardingCreatedWidget {
+            onboardingPlacementOrigin = widget.center
+            onboardingStorageOrigin = widget.center
+        }
+        // Preserve the folder hierarchy left by normal picker dismissal. Reopening
+        // ancestors here triggers exclusive-folder rules and queued visibility changes.
+    }
+
+    func layoutEditorOnboardingPrepareFolderVerification() {
+        guard let folder = onboardingStorageFolder else { return }
+        widgetPanelStack.isHidden = false
+        selectedWidget = folder
+        OnScreenWidgetView.set(folded: false, for: folder)
+        refreshPanelForSelectedWidget(folder)
+    }
+
+    // MARK: - Onboarding adapter: picker bridge and spotlight regions
+
+    @available(iOS 13.0, *)
+    private func onboardingPickerStage(for target: LayoutEditorOnboardingTarget) -> WidgetPickerOnboardingStage? {
+        switch target {
+        case .pickerGamepadX: return .gamepadX
+        case .pickerKeyboardButtons: return .keyboardButtons
+        case .pickerMousepad: return .mousepad
+        case .pickerPool: return .pool
+        case .pickerCreate: return .create
+        case .pickerLabel: return .label
+        case .pickerConfirm: return .confirm
+        case .editCombination: return .editCombination
+        case .editActions, .closingEditPicker: return .editActions
+        default: return nil
+        }
+    }
+
+    func layoutEditorOnboardingFrames(for target: LayoutEditorOnboardingTarget, in coordinateView: UIView) -> [CGRect] {
+        if target == .placeCreatedWidget || target == .storeCreatedWidget, let widget = onboardingCreatedWidget {
+            let origin = target == .placeCreatedWidget ? onboardingPlacementOrigin : onboardingStorageOrigin
+            let original = onboardingWidgetRect(center: origin, size: widget.frame.size)
+            let destination = target == .placeCreatedWidget ? onboardingPlacementRect
+                : onboardingStorageFolder.map { $0.convert($0.bounds, to: view) }
+            guard let destination else { return [] }
+            let regions = original.intersects(destination) ? [original.union(destination)] : [original, destination]
+            return regions.map { view.convert($0, to: coordinateView) }
+        }
+        if #available(iOS 13.0, *), let stage = onboardingPickerStage(for: target) {
+            guard let picker = onboardingWidgetPicker, picker.layoutEditorOnboardingWindow != nil,
+                  let bridge = picker.onboardingBridge else { return [] }
+            if bridge.stage != stage { bridge.stage = stage }
+            return bridge.frames(in: coordinateView)
+        }
+        return layoutEditorOnboardingFrame(for: target, in: coordinateView).map { [$0] } ?? []
+    }
+
+    func layoutEditorOnboardingDismissPicker(completion: @escaping () -> Void) {
+        guard #available(iOS 13.0, *), let picker = onboardingWidgetPicker,
+              picker.onboardingBridge != nil else { return }
+        picker.dismiss(animated: true, completion: completion)
+    }
+
+    // MARK: - Onboarding adapter: profile import and folder lesson preparation
+
+    func layoutEditorOnboardingPrepareImportLesson() {
+        // Lesson 2 already restored the single-widget panel. Reveal the child
+        // folder, but leave it closed for the user's explicit expansion in 3.2.
+        if let root = onboardingFolderWidget { OnScreenWidgetView.set(folded: false, for: root) }
+        if let folder = onboardingImportFolderWidget { OnScreenWidgetView.set(folded: true, for: folder) }
+    }
+
+    func layoutEditorOnboardingPrepareFolderLesson() {
+        preparingOnboardingFolderLesson = true
+        onboardingBulkAlphaChanged = false
+        // Let UIKit finish the Save action's automatic alert dismissal before
+        // dismissing the selector. The tour only requests this semantic operation.
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            let prepareCopiedLayout = { [weak self] in
+                guard let self else { return }
+                self.profileRefresh() // Reload the newly selected copy, not the selector's stale Default row.
+                DispatchQueue.main.async { [weak self] in
+                    guard let self else { return }
+                    if let folder = self.onboardingFolderWidget {
+                        OnScreenWidgetView.set(folded: true, for: folder)
+                    }
+                    self.preparingOnboardingFolderLesson = false
+                }
+            }
+            let closeSelector = { [weak self] in
+                guard let self else { return }
+                if self.presentedViewController != nil {
+                    self.dismiss(animated: false, completion: prepareCopiedLayout)
+                } else {
+                    prepareCopiedLayout()
+                }
+            }
+            if let transition = self.presentedViewController?.presentedViewController?.transitionCoordinator,
+               transition.animate(alongsideTransition: nil, completion: { _ in closeSelector() }) {
+                return
+            }
+            closeSelector()
+        }
+    }
+
+    // MARK: - Onboarding geometry: frames, windows and exclusive touch routing
+
+    func layoutEditorOnboardingContextFrame(for target: LayoutEditorOnboardingTarget, in coordinateView: UIView) -> CGRect? {
+        if target == .verifyStoredFolder, let selector = collectedWidgetsSelector, selector.window != nil {
+            return selector.convert(selector.bounds, to: coordinateView)
+        }
+        return profileSelectorViewController?.layoutEditorOnboardingContextFrame(for: target, in: coordinateView)
+    }
+
+    func layoutEditorOnboardingInteractionView(for target: LayoutEditorOnboardingTarget) -> UIView? {
+        target == .selectStoredFolder ? onboardingStorageFolder : nil
+    }
+
+    func layoutEditorOnboardingInteractionFrames(in coordinateView: UIView) -> [CGRect] {
+        guard let selector = profileSelectorViewController, presentedViewController === selector else { return [] }
+        return selector.layoutEditorOnboardingInteractionFrames(in: coordinateView)
+    }
+
+    var layoutEditorOnboardingWindow: UIWindow? {
+        onboardingWidgetPicker?.layoutEditorOnboardingWindow
+            ?? onboardingSaveAlert?.viewIfLoaded?.window
+            ?? profileSelectorViewController?.layoutEditorOnboardingWindow
+            ?? viewIfLoaded?.window
+    }
+
+    func layoutEditorOnboardingFrame(for target: LayoutEditorOnboardingTarget, in coordinateView: UIView) -> CGRect? {
+        switch target {
+        case .terminationHelp:
+            guard let button = helpButton, button.window != nil, !button.isHidden,
+                  !toolbarStackView.isHidden, !isToolbarHidden else { return nil }
+            return button.convert(button.bounds, to: coordinateView)
+        case .panelFeatures:
+            guard presentedViewController == nil, !widgetPanelStack.isHidden,
+                  let label = widgetAlphaLabel, let slider = widgetAlphaSlider,
+                  label.window != nil, slider.window != nil else { return nil }
+            return label.convert(widgetAlphaOutlineBounds, to: coordinateView).union(slider.convert(slider.bounds, to: coordinateView))
+        case .editorSave:
+            guard presentedViewController == nil, !isToolbarHidden,
+                  let button = saveButton, button.window != nil else { return nil }
+            return button.convert(button.bounds, to: coordinateView)
+        case .confirmLayoutSave:
+            guard let alert = onboardingSaveAlert, alert.viewIfLoaded?.window != nil, !alert.isBeingDismissed else { return nil }
+            let title = LocalizationHelper.localizedString(forKey: "Ok")
+            func findTitle(in view: UIView) -> UILabel? {
+                if let label = view as? UILabel, label.text == title, !label.isHidden { return label }
+                return view.subviews.lazy.compactMap { findTitle(in: $0) }.first
+            }
+            guard let label = findTitle(in: alert.view) else { return nil }
+            var row: UIView = label
+            while let parent = row.superview, parent !== alert.view, parent.bounds.height <= 70 { row = parent }
+            return row.convert(row.bounds, to: coordinateView)
+        case .holdCreatedWidget:
+            guard let widget = onboardingCreatedWidget, widget.window != nil else { return nil }
+            return view.convert(onboardingWidgetRect(center: onboardingPlacementOrigin, size: widget.frame.size), to: coordinateView)
+        case .placeCreatedWidget, .storeCreatedWidget: return nil // Two drag regions use the frames adapter.
+        case .selectStoredFolder:
+            guard let folder = onboardingStorageFolder, folder.window != nil, !folder.isHidden else { return nil }
+            return folder.convert(folder.bounds, to: coordinateView)
+        case .verifyStoredFolder:
+            guard selectedWidget === onboardingStorageFolder, let selector = collectedWidgetsSelector,
+                  let folded = layoutEditorOnboarding?.layoutEditorOnboardingExpectedFolded else { return nil }
+            let half = selector.bounds.width / 2
+            let index = folded ? 1 : 0
+            let rtl = selector.effectiveUserInterfaceLayoutDirection == .rightToLeft
+            let visualIndex = rtl ? 1 - index : index
+            let segment = CGRect(x: selector.bounds.minX + CGFloat(visualIndex) * half, y: selector.bounds.minY,
+                                 width: half, height: selector.bounds.height)
+            return selector.convert(segment, to: coordinateView)
+        case .selectRootFolder:
+            guard let folder = onboardingFolderWidget, folder.window != nil, !folder.isHidden else { return nil }
+            return folder.convert(folder.bounds, to: coordinateView)
+        case .createdWidget:
+            guard presentedViewController == nil, let widget = onboardingCreatedWidget,
+                  widget.window != nil, !widget.isHidden else { return nil }
+            return widget.convert(widget.bounds, to: coordinateView)
+        case .resizeCreatedWidget:
+            guard presentedViewController == nil, selectedWidget === onboardingCreatedWidget,
+                  !widgetPanelStack.isHidden, let stack = widgetSizeStack, stack.window != nil else { return nil }
+            return stack.convert(stack.bounds, to: coordinateView)
+        case .editorEdit:
+            guard presentedViewController == nil, selectedWidget === onboardingCreatedWidget,
+                  let editButton, editButton.window != nil, !editButton.isHidden else { return nil }
+            return editButton.convert(editButton.bounds, to: coordinateView)
+        case .editorAdd:
+            guard presentedViewController == nil, let addButton, addButton.window != nil, !addButton.isHidden else { return nil }
+            return addButton.convert(addButton.bounds, to: coordinateView)
+        case .pickerGamepadX, .pickerKeyboardButtons, .pickerMousepad, .pickerPool, .pickerCreate, .pickerLabel, .pickerConfirm,
+             .editCombination, .editActions, .closingEditPicker:
+            return nil // These stages use multiple SwiftUI anchors via the frames adapter.
+        case .layoutFiles:
+            guard presentedViewController == nil, let loadButton, let toolbarStackView,
+                  loadButton.window != nil, !loadButton.isHidden, !toolbarStackView.isHidden else { return nil }
+            return loadButton.convert(loadButton.bounds, to: coordinateView)
+        case .duplicateDefault, .saveCopy, .importProfile:
+            guard let selector = profileSelectorViewController, selector.layoutEditorOnboardingWindow != nil else { return nil }
+            return selector.layoutEditorOnboardingFrame(for: target, in: coordinateView)
+        case .folderWidget, .folderContents, .folderBulkEdit, .folderOpacity, .finishFolderBulkEdit,
+             .importFolderWidget, .importFolderContents, .clearImportFolder, .importLayout:
+            let importing: Bool
+            switch target {
+            case .importFolderWidget, .importFolderContents, .clearImportFolder, .importLayout: importing = true
+            default: importing = false
+            }
+            guard !preparingOnboardingFolderLesson, presentedViewController == nil,
+                  let folder = importing ? onboardingImportFolderWidget : onboardingFolderWidget,
+                  folder.window != nil else { return nil }
+            let focusView: UIView?
+            switch target {
+            case .folderWidget, .importFolderWidget: focusView = folder
+            case .folderContents, .importFolderContents: focusView = selectedWidget === folder ? collectedWidgetsStack : nil
+            case .clearImportFolder: focusView = selectedWidget === folder ? clearFolderButton : nil
+            case .importLayout: focusView = selectedWidget === folder ? importFromOtherButton : nil
+            case .folderBulkEdit, .finishFolderBulkEdit: focusView = selectedWidget === folder ? bulkEditButton : nil
+            case .folderOpacity: focusView = selectedWidget === folder && bulkEditEnabled ? bulkAlphaStack : nil
+            default: focusView = nil
+            }
+            guard let focusView, focusView.window != nil, !focusView.isHidden else { return nil }
+            view.layoutIfNeeded()
+            var focusBounds = focusView.bounds
+            if target == .folderContents || target == .importFolderContents {
+                guard let collectedWidgetsSelector else { return nil }
+                // Keep the folder label and expand/collapse control in the hole,
+                // excluding the reveal-mode controls on the right of this row.
+                let selectorFrame = collectedWidgetsSelector.convert(collectedWidgetsSelector.bounds, to: focusView)
+                focusBounds.size.width = min(focusBounds.width, max(0, selectorFrame.maxX - focusBounds.minX))
+            }
+            return focusView.convert(focusBounds, to: coordinateView)
+        }
+    }
+}
+
+// MARK: - END Layout editor onboarding UI adapter and geometry provider

@@ -10,6 +10,155 @@ import SwiftUI
 import UIKit
 import Combine
 
+// MARK: - Optional layout onboarding UI bridge
+
+@available(iOS 13.0, *)
+enum WidgetPickerOnboardingStage { case gamepadX, keyboardButtons, mousepad, pool, create, label, confirm, editCombination, editActions }
+
+@available(iOS 13.0, *)
+final class WidgetPickerOnboardingBridge: ObservableObject {
+    @Published var stage: WidgetPickerOnboardingStage? = .gamepadX
+    var onSelectionChanged: ((Set<String>) -> Void)?
+    var onSheetChanged: ((Bool) -> Void)?
+    var onClosed: (() -> Void)?
+    var onOpened: (() -> Void)?
+    var visibleTab: String?
+    private(set) var sheetVisible = false
+    private(set) var commands: Set<String> = []
+    private class Anchor { weak var view: UIView?; init(_ view: UIView) { self.view = view } }
+    private var anchors: [String: [Anchor]] = [:]
+
+    func register(_ view: UIView, for key: String) {
+        // SwiftUI can update outgoing and incoming key views in either order.
+        // Keep weak candidates so a detached old view cannot replace a live one.
+        var candidates = anchors[key] ?? []
+        candidates.removeAll { $0.view == nil || $0.view === view }
+        candidates.append(Anchor(view))
+        anchors[key] = candidates
+    }
+
+    func updateSelection(_ selection: Set<String>) {
+        let normalized = Set(selection.map { $0 == "QMAC" ? "Q" : $0 })
+        guard normalized != commands else { return }
+        commands = normalized
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.commands == normalized else { return }
+            self.onSelectionChanged?(normalized)
+        }
+    }
+
+    func updateSheet(_ visible: Bool) {
+        guard sheetVisible != visible else { return }
+        sheetVisible = visible
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.sheetVisible == visible else { return }
+            self.onSheetChanged?(visible)
+        }
+    }
+
+    func allowsSelection(_ command: String) -> Bool {
+        let key = command == "QMAC" ? "Q" : command
+        guard let stage else { return true }
+        guard !commands.contains(key) else { return false }
+        switch stage {
+        case .gamepadX: return key == "OSCX"
+        case .keyboardButtons: return key == "Q" || key == "MLEFT"
+        case .mousepad: return key == "MOUSEPAD"
+        default: return false
+        }
+    }
+
+    func frames(in coordinateView: UIView) -> [CGRect] {
+        guard let stage else { return [] }
+        if stage == .gamepadX && visibleTab != "gamepad" { return [] }
+        if (stage == .keyboardButtons || stage == .mousepad) && visibleTab != "keyboard" { return [] }
+        guard sheetVisible == (stage == .label || stage == .confirm) else { return [] }
+        let keys: [String]
+        switch stage {
+        case .gamepadX: keys = ["command.OSCX"]
+        case .keyboardButtons: keys = ["command.Q", "command.MLEFT"]
+        case .mousepad: keys = ["command.MOUSEPAD"]
+        case .pool: keys = ["pool.tip", "pool.grid"]
+        case .create: keys = ["create"]
+        case .label: keys = ["label"]
+        case .confirm: keys = ["confirm"]
+        case .editCombination: keys = ["pool.panel", "picker.panel", "pool.actions", "reset"]
+        case .editActions: keys = ["create", "modify"]
+        }
+        let rects = keys.compactMap { key -> CGRect? in
+            for candidate in (anchors[key] ?? []).reversed() {
+                guard let view = candidate.view, view.window != nil,
+                      view.window === coordinateView.window, !view.isHidden, !view.bounds.isEmpty else { continue }
+                let rect = view.convert(view.bounds, to: coordinateView)
+                if rect.intersects(coordinateView.bounds) { return rect }
+            }
+            return nil
+        }
+        guard rects.count == keys.count else { return [] }
+        if stage == .editCombination {
+            let pool = rects[0], picker = rects[1], actions = rects[2], reset = rects[3]
+            let region: CGRect
+            if pool.maxX <= picker.minX + 1 || picker.maxX <= pool.minX + 1 {
+                let panels = pool.union(picker)
+                region = CGRect(x: panels.minX, y: panels.minY, width: panels.width,
+                                height: max(0, min(panels.maxY, actions.minY - 12) - panels.minY))
+            } else {
+                // In a vertical layout, keep the picker and Reset as disjoint holes.
+                region = picker
+            }
+            return region.isEmpty ? [] : [region, reset]
+        }
+        return stage == .pool || stage == .editActions
+            ? [rects.reduce(CGRect.null) { $0.union($1) }] : rects
+    }
+}
+
+@available(iOS 13.0, *)
+private struct WidgetPickerOnboardingEnvironmentKey: EnvironmentKey {
+    static let defaultValue: WidgetPickerOnboardingBridge? = nil
+}
+
+@available(iOS 13.0, *)
+extension EnvironmentValues {
+    var widgetPickerOnboardingBridge: WidgetPickerOnboardingBridge? {
+        get { self[WidgetPickerOnboardingEnvironmentKey.self] }
+        set { self[WidgetPickerOnboardingEnvironmentKey.self] = newValue }
+    }
+}
+
+@available(iOS 13.0, *)
+private struct WidgetPickerOnboardingAnchor: UIViewRepresentable {
+    let key: String
+    let bridge: WidgetPickerOnboardingBridge
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        bridge.register(view, for: key)
+        return view
+    }
+    func updateUIView(_ view: UIView, context: Context) { bridge.register(view, for: key) }
+}
+
+@available(iOS 13.0, *)
+private struct WidgetPickerOnboardingAnchorModifier: ViewModifier {
+    @Environment(\.widgetPickerOnboardingBridge) var bridge
+    let key: String
+    @ViewBuilder func body(content: Content) -> some View {
+        if let bridge {
+            content.background(WidgetPickerOnboardingAnchor(key: key, bridge: bridge))
+        } else {
+            content
+        }
+    }
+}
+
+@available(iOS 13.0, *)
+extension View {
+    func widgetPickerOnboardingAnchor(_ key: String) -> some View {
+        modifier(WidgetPickerOnboardingAnchorModifier(key: key))
+    }
+}
+
 /// Optional widget configuration travels alongside the legacy command payload.
 /// Add independent typed fields here as more controls acquire configuration options.
 struct WidgetAdditionalPayload: Codable, Equatable {
@@ -534,6 +683,7 @@ struct WidgetPickerView: View {
     private let shortcutPickerTipText: String?
     private let shortcutIdentifier: String?
     @ObservedObject private var presentationState: WidgetPickerPresentationState
+    var onboardingBridge: WidgetPickerOnboardingBridge?
     var onWidgetCreated: (([String: Any]) -> Void)? = nil
     var onCloseRequested: (() -> Void)? = nil
 
@@ -599,6 +749,7 @@ struct WidgetPickerView: View {
         shortcutPickerTipText: String? = nil,
         shortcutIdentififier: String? = nil,
         presentationState: WidgetPickerPresentationState = WidgetPickerPresentationState(),
+        onboardingBridge: WidgetPickerOnboardingBridge? = nil,
         onWidgetCreated: (([String: Any]) -> Void)? = nil,
         onCloseRequested: (() -> Void)? = nil
     ) {
@@ -617,6 +768,7 @@ struct WidgetPickerView: View {
         self.shortcutPickerTipText = shortcutPickerTipText
         self.shortcutIdentifier = shortcutIdentififier
         self.presentationState = presentationState
+        self.onboardingBridge = onboardingBridge
         self.onWidgetCreated = onWidgetCreated
         self.onCloseRequested = onCloseRequested
         _selectedGamingWidgetStyle = SwiftUI.State(initialValue: initialAdditionalPayload.gamingWidgetStyle)
@@ -1077,6 +1229,14 @@ struct WidgetPickerView: View {
                     .zIndex(1002)
             }
         }
+        .environment(\.widgetPickerOnboardingBridge, onboardingBridge)
+        .onReceive(onboardingBridge?.$stage.eraseToAnyPublisher() ?? Just(nil).eraseToAnyPublisher()) { stage in
+            if stage == .gamepadX { selectedTab = .gamepad }
+            if stage == .keyboardButtons || stage == .mousepad { selectedTab = .keyboard }
+        }
+        .onReceive(Just(Set(poolItems.map(\.cmd)))) { onboardingBridge?.updateSelection($0) }
+        .onReceive(Just(selectedTab.persistenceIdentifier)) { onboardingBridge?.visibleTab = $0 }
+        .onReceive(Just(showCreateWidgetSheet)) { onboardingBridge?.updateSheet($0) }
         .transaction { transaction in
             if suppressKeyboardDrivenLayoutAnimation {
                 transaction.animation = nil
@@ -1353,6 +1513,7 @@ struct WidgetPickerView: View {
         .background(panelCardFill(metrics: metrics))
         .overlay(panelCardStroke(metrics: metrics))
         .shadow(color: Color.black.opacity(0.08), radius: metrics.panelShadowRadius, x: 0, y: metrics.panelShadowYOffset)
+        .widgetPickerOnboardingAnchor("picker.panel")
     }
 
     private func isContentVisible(for tab: WidgetPickerTab) -> Bool {
@@ -1540,6 +1701,7 @@ struct WidgetPickerView: View {
             }
 
             poolTipArea(metrics: metrics, customHeight: poolTipHeight, customFontSize: poolTipFontSize)
+                .widgetPickerOnboardingAnchor("pool.tip")
 
             WidgetPoolGridView(
                 items: poolItems,
@@ -1550,6 +1712,7 @@ struct WidgetPickerView: View {
                 scrollRequestToken: poolAutoScrollRequestToken
             )
                 .id(poolGridInteractionResetToken)
+                .widgetPickerOnboardingAnchor("pool.grid")
                 .aspectRatio(1, contentMode: .fit)
                 .frame(maxWidth: poolGridWidth ?? .infinity, alignment: .center)
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -1614,6 +1777,7 @@ struct WidgetPickerView: View {
                 ) {
                     presentCreateWidgetSheet(for: .create)
                 }
+                .widgetPickerOnboardingAnchor("create")
 
                 if isEditMode {
                     PoolActionChip(
@@ -1625,6 +1789,7 @@ struct WidgetPickerView: View {
                     ) {
                         presentCreateWidgetSheet(for: .modify)
                     }
+                    .widgetPickerOnboardingAnchor("modify")
                 }
 
                 PoolActionChip(
@@ -1642,13 +1807,16 @@ struct WidgetPickerView: View {
                     resetToken += 1
                     selectionSyncToken += 1
                 }
+                .widgetPickerOnboardingAnchor("reset")
             }
+            .widgetPickerOnboardingAnchor("pool.actions")
         }
         .padding(metrics.panelPadding)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(panelCardFill(metrics: metrics))
         .overlay(panelCardStroke(metrics: metrics))
         .shadow(color: Color.black.opacity(0.08), radius: metrics.panelShadowRadius, x: 0, y: metrics.panelShadowYOffset)
+        .widgetPickerOnboardingAnchor("pool.panel")
     }
 
     private func poolTipArea(metrics: WidgetPickerMetrics, customHeight: CGFloat? = nil, customFontSize: CGFloat? = nil) -> some View {
@@ -2402,6 +2570,7 @@ struct WidgetPickerView: View {
     }
 
     private func canSelectCommand(_ cmd: String, source: WidgetPoolSource) -> Bool {
+        if onboardingBridge?.allowsSelection(cmd) == false { return false }
         if selectedCmds.contains(Self.selectionIdentifier(for: cmd)) {
             return canAppendDuplicateCommand(cmd, source: source)
         }
@@ -2653,6 +2822,7 @@ struct WidgetPickerView: View {
                                     text: $widgetButtonLabel
                                 )
                                 .frame(height: fieldHeight)
+                                .widgetPickerOnboardingAnchor("label")
                             }
                             .zIndex(40)
                         }
@@ -2743,6 +2913,7 @@ struct WidgetPickerView: View {
                     ) {
                         submitWidgetPayload()
                     }
+                    .widgetPickerOnboardingAnchor("confirm")
                 }
                 .padding(.top, usePhoneLayout ? 2 : 0)
                 .zIndex(0)

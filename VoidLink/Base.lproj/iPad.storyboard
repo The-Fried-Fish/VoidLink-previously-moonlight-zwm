@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="25098" targetRuntime="iOS.CocoaTouch.iPad" propertyAccessControl="none" useAutolayout="YES" colorMatched="YES" initialViewController="EVd-wq-ego">
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="24765" targetRuntime="iOS.CocoaTouch.iPad" propertyAccessControl="none" useAutolayout="YES" colorMatched="YES" initialViewController="EVd-wq-ego">
     <device id="ipad11_0rounded" orientation="portrait" layout="fullscreen" appearance="light"/>
     <dependencies>
         <deployment identifier="iOS"/>
-        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="25073"/>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="24743"/>
         <capability name="Image references" minToolsVersion="12.0"/>
         <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
     </dependencies>
@@ -197,7 +197,7 @@
                                         <rect key="frame" x="0.0" y="0.0" width="1300" height="50"/>
                                         <subviews>
                                             <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="7bp-Wn-j9n" userLabel="Exit">
-                                                <rect key="frame" x="0.0" y="0.0" width="173" height="50"/>
+                                                <rect key="frame" x="0.0" y="0.0" width="131" height="50"/>
                                                 <constraints>
                                                     <constraint firstAttribute="width" constant="50" id="qtH-gP-Fjj"/>
                                                     <constraint firstAttribute="height" constant="50" id="tqU-Lh-NQA"/>
@@ -214,7 +214,7 @@
                                                 </connections>
                                             </button>
                                             <button autoresizesSubviews="NO" opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="F7X-l4-cl3" userLabel="Undo">
-                                                <rect key="frame" x="188" y="0.0" width="172.5" height="50"/>
+                                                <rect key="frame" x="146" y="0.0" width="131" height="50"/>
                                                 <constraints>
                                                     <constraint firstAttribute="width" constant="50" id="9OY-7z-dfc"/>
                                                     <constraint firstAttribute="height" constant="50" id="AIZ-4k-ob1"/>
@@ -230,8 +230,25 @@
                                                     <action selector="undoTapped:" destination="xSZ-i2-Jts" eventType="touchUpInside" id="54z-kO-oCo"/>
                                                 </connections>
                                             </button>
+                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="cHM-QW-Ew6" userLabel="Help">
+                                                <rect key="frame" x="292" y="0.0" width="131.5" height="50"/>
+                                                <constraints>
+                                                    <constraint firstAttribute="height" constant="50" id="Y3L-l9-hAn"/>
+                                                    <constraint firstAttribute="width" constant="50" id="obs-nB-cuG"/>
+                                                </constraints>
+                                                <color key="tintColor" systemColor="systemTealColor"/>
+                                                <inset key="imageEdgeInsets" minX="0.0" minY="0.0" maxX="2.2250738585072014e-308" maxY="0.0"/>
+                                                <state key="normal">
+                                                    <color key="titleColor" red="0.34534250659999999" green="0.68327885720000003" blue="0.76859849690000004" alpha="1" colorSpace="custom" customColorSpace="displayP3"/>
+                                                    <imageReference key="image" image="questionmark.circle" catalog="system" symbolScale="large"/>
+                                                    <preferredSymbolConfiguration key="preferredSymbolConfiguration" weight="bold"/>
+                                                </state>
+                                                <connections>
+                                                    <action selector="helpTapped:" destination="xSZ-i2-Jts" eventType="touchUpInside" id="VL-HELP-ACT"/>
+                                                </connections>
+                                            </button>
                                             <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="OId-gk-Wkg" userLabel="Load">
-                                                <rect key="frame" x="375.5" y="0.0" width="173" height="50"/>
+                                                <rect key="frame" x="438.5" y="0.0" width="131" height="50"/>
                                                 <constraints>
                                                     <constraint firstAttribute="width" constant="50" id="XlA-qH-mSO"/>
                                                     <constraint firstAttribute="height" constant="50" id="xSe-dW-zjg"/>
@@ -248,10 +265,10 @@
                                                 </connections>
                                             </button>
                                             <stackView opaque="NO" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="EPu-dl-Tv8">
-                                                <rect key="frame" x="563.5" y="0.0" width="173" height="50"/>
+                                                <rect key="frame" x="584.5" y="0.0" width="131" height="50"/>
                                                 <subviews>
                                                     <button opaque="NO" tag="20" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="qJs-n8-eV7" userLabel="Trash">
-                                                        <rect key="frame" x="0.0" y="0.0" width="173" height="50"/>
+                                                        <rect key="frame" x="0.0" y="0.0" width="131" height="50"/>
                                                         <constraints>
                                                             <constraint firstAttribute="height" constant="50" id="0UR-Tv-X69"/>
                                                             <constraint firstAttribute="width" constant="50" id="MyN-Qt-jL7"/>
@@ -273,7 +290,7 @@
                                                 </constraints>
                                             </stackView>
                                             <button autoresizesSubviews="NO" opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="uda-zt-xrG" userLabel="Save">
-                                                <rect key="frame" x="751.5" y="0.0" width="173" height="50"/>
+                                                <rect key="frame" x="730.5" y="0.0" width="131" height="50"/>
                                                 <accessibility key="accessibilityConfiguration" identifier="saveButton"/>
                                                 <constraints>
                                                     <constraint firstAttribute="width" constant="50" id="TEB-dw-YGo"/>
@@ -292,7 +309,7 @@
                                                 </connections>
                                             </button>
                                             <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="fKN-ja-TRi" userLabel="Add">
-                                                <rect key="frame" x="939.5" y="0.0" width="172.5" height="50"/>
+                                                <rect key="frame" x="876.5" y="0.0" width="131.5" height="50"/>
                                                 <constraints>
                                                     <constraint firstAttribute="width" constant="50" id="g75-DA-uPz"/>
                                                     <constraint firstAttribute="height" constant="50" id="nJF-Od-j7Y"/>
@@ -309,7 +326,7 @@
                                                 </connections>
                                             </button>
                                             <button autoresizesSubviews="NO" opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="R45-lM-YPl" userLabel="Edit">
-                                                <rect key="frame" x="1127" y="0.0" width="173" height="50"/>
+                                                <rect key="frame" x="1023" y="0.0" width="131" height="50"/>
                                                 <constraints>
                                                     <constraint firstAttribute="height" constant="50" id="SpF-xI-pOI"/>
                                                     <constraint firstAttribute="width" constant="50" id="p01-nF-Ee8"/>
@@ -325,6 +342,19 @@
                                                 <connections>
                                                     <action selector="editTapped:" destination="xSZ-i2-Jts" eventType="touchUpInside" id="hfu-ay-iKZ"/>
                                                 </connections>
+                                            </button>
+                                            <button autoresizesSubviews="NO" opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="bww-gW-UPc" userLabel="placeHolderButton">
+                                                <rect key="frame" x="1169" y="0.0" width="131" height="50"/>
+                                                <constraints>
+                                                    <constraint firstAttribute="width" constant="50" id="Jor-eQ-tZI"/>
+                                                    <constraint firstAttribute="height" constant="50" id="xbU-AX-JXQ"/>
+                                                </constraints>
+                                                <color key="tintColor" systemColor="systemTealColor"/>
+                                                <inset key="imageEdgeInsets" minX="0.0" minY="0.0" maxX="2.2250738585072014e-308" maxY="0.0"/>
+                                                <state key="normal">
+                                                    <color key="titleColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                                    <color key="titleShadowColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                                </state>
                                             </button>
                                         </subviews>
                                         <constraints>
@@ -1450,6 +1480,7 @@
                         <outlet property="editButton" destination="R45-lM-YPl" id="DNS-7N-3Kh"/>
                         <outlet property="exitButton" destination="7bp-Wn-j9n" id="Kku-3T-RSO"/>
                         <outlet property="importFromOtherButton" destination="cyH-Fh-vW6" id="Jpb-qI-5LQ"/>
+                        <outlet property="helpButton" destination="cHM-QW-Ew6" id="VL-HELP-OUT"/>
                         <outlet property="loadButton" destination="OId-gk-Wkg" id="adP-54-1ir"/>
                         <outlet property="minStickOffsetLabel" destination="F1n-T2-jX6" id="WBo-P5-xs2"/>
                         <outlet property="minStickOffsetSlider" destination="YBB-sq-fpO" id="Lwk-r4-rKh"/>
@@ -1538,14 +1569,15 @@
     </scenes>
     <resources>
         <image name="ChevronCompactUp" width="35" height="10"/>
-        <image name="arrow.left.square.fill" catalog="system" width="128" height="119"/>
+        <image name="arrow.left.square.fill" catalog="system" width="128" height="114"/>
         <image name="arrow.uturn.backward" width="19.06089973449707" height="18.594499588012695"/>
-        <image name="plus.rectangle.fill.on.rectangle.fill" catalog="system" width="128" height="105"/>
+        <image name="plus.rectangle.fill.on.rectangle.fill" catalog="system" width="128" height="102"/>
+        <image name="questionmark.circle" catalog="system" width="128" height="123"/>
         <image name="rectangle.and.pencil.and.ellipsis" width="36.005599975585938" height="24.95680046081543"/>
-        <image name="square.and.arrow.down.fill" catalog="system" width="117" height="128"/>
-        <image name="trash.fill" catalog="system" width="113" height="128"/>
-        <image name="tray.full.fill" catalog="system" width="128" height="91"/>
-        <image name="video.and.waveform" catalog="system" width="128" height="97"/>
+        <image name="square.and.arrow.down.fill" catalog="system" width="121" height="128"/>
+        <image name="trash.fill" catalog="system" width="117" height="128"/>
+        <image name="tray.full.fill" catalog="system" width="128" height="88"/>
+        <image name="video.and.waveform" catalog="system" width="128" height="94"/>
         <systemColor name="systemBackgroundColor">
             <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
         </systemColor>

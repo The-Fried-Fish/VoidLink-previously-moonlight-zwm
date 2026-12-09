@@ -299,6 +299,23 @@ final class ProfileSelectorViewController: UIViewController, UICollectionViewDat
     var currentFileOperation: FileOperation = .importOperation
     private var currentExportScope: ProfileExportScope = .allProfiles
     var needToUpdateOscLayoutTVC: (() -> Void)?
+    // MARK: - BEGIN Layout editor onboarding adapter state
+
+    @nonobjc weak var layoutEditorOnboardingProbe: LayoutEditorOnboardingProbe?
+    // Import picking is opt-in from the editor, independent of ordinary pickProfileData callers.
+    @nonobjc weak var layoutEditorImportOnboardingProbe: LayoutEditorOnboardingProbe?
+    @nonobjc private var activeLayoutEditorImportOnboardingProbe: LayoutEditorOnboardingProbe? {
+        loadingMode == .pickProfileData ? layoutEditorImportOnboardingProbe : nil
+    }
+    @nonobjc private var activeLayoutEditorOnboardingProbe: LayoutEditorOnboardingProbe? {
+        loadingMode == .selectProfileFromLayoutTool ? layoutEditorOnboardingProbe : nil
+    }
+    private weak var onboardingCopyAlert: UIAlertController?
+
+    // MARK: - END Layout editor onboarding adapter state
+
+    // MARK: - Profile selection modes and normal UI state
+
     var loadingMode: ProfileSelectorLoadingMode = .selectProfileFromLayoutTool
     @nonobjc var pickedProfileDataHandler: ((OSCProfile) -> Void)?
     weak var currentOSCButtonLayers: NSMutableSet?
@@ -379,6 +396,8 @@ final class ProfileSelectorViewController: UIViewController, UICollectionViewDat
             ControllerNavigator.restorePreviousUINavigationDelegate(ifCurrentDelegateIs: self)
         }
         if isBeingDismissed || navigationController?.isBeingDismissed == true {
+            activeLayoutEditorOnboardingProbe?.layoutEditorOnboardingDidPerform(.fileManagerClosed)
+            activeLayoutEditorImportOnboardingProbe?.layoutEditorOnboardingDidPerform(.importProfilesClosed)
             presentationWindow?.isHidden = true
             presentationWindow = nil
         }
@@ -388,6 +407,7 @@ final class ProfileSelectorViewController: UIViewController, UICollectionViewDat
         super.viewDidLoad()
 
         profilesManager = OSCProfilesManager.sharedManager(layoutViewBounds)
+        _ = selectDefaultProfileForLayoutOnboarding()
         observeThemeChanges()
         setupProfilePanel()
         updateHorizontalLayoutConstraints()
@@ -808,7 +828,45 @@ final class ProfileSelectorViewController: UIViewController, UICollectionViewDat
         return 0
     }
 
+    // MARK: - BEGIN Layout editor onboarding copy preparation
+
+    // Only the layout editor's active copy lesson may change the initial profile.
+    // Run before the first profile-list load so the selection and highlight agree.
+    @discardableResult
+    private func selectDefaultProfileForLayoutOnboarding() -> Bool {
+        guard loadingMode == .selectProfileFromLayoutTool,
+              let probe = activeLayoutEditorOnboardingProbe,
+              !probe.layoutEditorOnboardingFolderLessonActive else { return false }
+        let available = profilesManager.getAllProfiles()
+        let index = available.indexOfObject(passingTest: { object, _, _ in
+            (object as? OSCProfile)?.name == "Default"
+        })
+        guard index != NSNotFound, let defaultProfile = available[index] as? OSCProfile else { return false }
+        if !defaultProfile.isSelected {
+            profilesManager.setProfileToSelected(UInt32(index))
+        }
+        profiles = available
+        markProfileSelectedLocally(at: index)
+        profileCollectionView?.reloadData()
+        return true
+    }
+
+    private func availableLayoutOnboardingCopyName(_ baseName: String) -> String {
+        var candidate = baseName
+        while profilesManager.profileNameAlreadyExist(candidate) {
+            candidate = "\(baseName)-\(Int.random(in: 1000...999999))"
+        }
+        return candidate
+    }
+
+    // MARK: - END Layout editor onboarding copy preparation
+
+    // MARK: - Profile duplication and file actions
+
     @IBAction func duplicateTapped(_ sender: Any?) {
+        let onboardingName = activeLayoutEditorOnboardingProbe?.layoutEditorOnboardingCopyName
+            .map { availableLayoutOnboardingCopyName($0) }
+        if onboardingName != nil, !selectDefaultProfileForLayoutOnboarding() { return }
         let inputAlert = UIAlertController(
             title: LocalizationHelper.localizedString(forKey: "Enter the name you want to save this profile as"),
             message: "",
@@ -822,12 +880,29 @@ final class ProfileSelectorViewController: UIViewController, UICollectionViewDat
             textField.clearButtonMode = .whileEditing
             textField.borderStyle = .none
         }
-        inputAlert.addAction(UIAlertAction(title: LocalizationHelper.localizedString(forKey: "Cancel"), style: .default) { _ in
+        inputAlert.textFields?.first?.text = onboardingName
+        if onboardingName != nil {
+            // The tour supplies an available name; no keyboard is needed.
+            inputAlert.textFields?.first?.isEnabled = false
+            onboardingCopyAlert = inputAlert
+        }
+        inputAlert.addAction(UIAlertAction(title: LocalizationHelper.localizedString(forKey: "Cancel"), style: .default) { [weak self] _ in
+            self?.activeLayoutEditorOnboardingProbe?.layoutEditorOnboardingDidPerform(.copyDialogCancelled)
             inputAlert.dismiss(animated: false)
         })
         inputAlert.addAction(UIAlertAction(title: LocalizationHelper.localizedString(forKey: "Save"), style: .default) { [weak self] _ in
             guard let self else { return }
-            let enteredProfileName = inputAlert.textFields?.first?.text ?? ""
+            var enteredProfileName = inputAlert.textFields?.first?.text ?? ""
+            // Recheck at Save in case another operation claimed the suggested name
+            // while the alert was open. Ordinary copies retain their validation.
+            if let baseName = self.activeLayoutEditorOnboardingProbe?.layoutEditorOnboardingCopyName,
+               self.profilesManager.profileNameAlreadyExist(enteredProfileName) {
+                enteredProfileName = self.availableLayoutOnboardingCopyName(baseName)
+                inputAlert.textFields?.first?.text = enteredProfileName
+            }
+            if enteredProfileName == "Default" || enteredProfileName.isEmpty || self.profilesManager.profileNameAlreadyExist(enteredProfileName) {
+                self.activeLayoutEditorOnboardingProbe?.layoutEditorOnboardingDidPerform(.copyRejected)
+            }
 
             if enteredProfileName == "Default" {
                 let alert = UIAlertController(
@@ -837,7 +912,9 @@ final class ProfileSelectorViewController: UIViewController, UICollectionViewDat
                 )
                 alert.addAction(UIAlertAction(title: LocalizationHelper.localizedString(forKey: "Ok"), style: .default) { _ in
                     alert.dismiss(animated: false) {
-                        self.present(inputAlert, animated: true)
+                        self.present(inputAlert, animated: true) {
+                            self.activeLayoutEditorOnboardingProbe?.layoutEditorOnboardingDidPerform(.copyDialogOpened)
+                        }
                     }
                 })
                 self.present(alert, animated: true)
@@ -849,7 +926,9 @@ final class ProfileSelectorViewController: UIViewController, UICollectionViewDat
                 )
                 alert.addAction(UIAlertAction(title: LocalizationHelper.localizedString(forKey: "Ok"), style: .default) { _ in
                     alert.dismiss(animated: false) {
-                        self.present(inputAlert, animated: true)
+                        self.present(inputAlert, animated: true) {
+                            self.activeLayoutEditorOnboardingProbe?.layoutEditorOnboardingDidPerform(.copyDialogOpened)
+                        }
                     }
                 })
                 self.present(alert, animated: true)
@@ -863,6 +942,13 @@ final class ProfileSelectorViewController: UIViewController, UICollectionViewDat
                 self.present(alert, animated: true)
             } else {
                 self.profilesManager.duplicateSelectedProfile(withName: enteredProfileName)
+                if self.profilesManager.getSelectedProfile().name == enteredProfileName {
+                    let guidedCopy = self.activeLayoutEditorOnboardingProbe?.layoutEditorOnboardingCopyName != nil
+                    self.activeLayoutEditorOnboardingProbe?.layoutEditorOnboardingDidPerform(.copySaved)
+                    // The editor adapter dismisses this selector and prepares the
+                    // copied layout for lesson 2. Normal copies retain their alert.
+                    if guidedCopy { return }
+                }
                 let alert = UIAlertController(
                     title: "",
                     message: LocalizationHelper.localizedString(forKey: "Profile %@ duplicated from current layout", enteredProfileName),
@@ -876,7 +962,9 @@ final class ProfileSelectorViewController: UIViewController, UICollectionViewDat
             }
         })
 
-        present(inputAlert, animated: true)
+        present(inputAlert, animated: true) { [weak self] in
+            self?.activeLayoutEditorOnboardingProbe?.layoutEditorOnboardingDidPerform(.copyDialogOpened)
+        }
     }
 
     func profileViewRefresh() {
@@ -1183,6 +1271,8 @@ final class ProfileSelectorViewController: UIViewController, UICollectionViewDat
 
         if loadingMode == .pickProfileData,
            let pickedProfile = profiles.object(at: index) as? OSCProfile {
+            if let requiredName = activeLayoutEditorImportOnboardingProbe?.layoutEditorOnboardingImportProfileName,
+               pickedProfile.name != requiredName { return }
             pickedProfileDataHandler?(pickedProfile)
             dismiss(animated: false)
             return
@@ -1658,3 +1748,86 @@ extension ProfileSelectorViewController: ControllerCollectionNavigationDelegate 
         updateVisibleReorderHiddenCells()
     }
 }
+
+// MARK: - BEGIN Layout editor onboarding profile geometry adapter
+
+extension ProfileSelectorViewController {
+    // MARK: - Onboarding geometry: visible presentation window
+
+    @nonobjc var layoutEditorOnboardingWindow: UIWindow? {
+        onboardingCopyAlert?.viewIfLoaded?.window ?? viewIfLoaded?.window
+    }
+
+    // MARK: - Onboarding geometry: import profile cell lookup
+
+    @nonobjc private func layoutEditorOnboardingImportProfileFrame(in coordinateView: UIView) -> CGRect? {
+        guard let name = activeLayoutEditorImportOnboardingProbe?.layoutEditorOnboardingImportProfileName,
+              let collection = profileCollectionView, collection.window != nil else { return nil }
+        let index = profiles.indexOfObject(passingTest: { object, _, _ in
+            (object as? OSCProfile)?.name == name
+        })
+        guard index != NSNotFound else { return nil }
+        let indexPath = IndexPath(item: index, section: 0)
+        collection.layoutIfNeeded()
+        if collection.cellForItem(at: indexPath).map({ collection.bounds.contains($0.frame) }) != true {
+            collection.scrollToItem(at: indexPath, at: .centeredVertically, animated: false)
+            collection.layoutIfNeeded()
+        }
+        guard let cell = collection.cellForItem(at: indexPath), !cell.isHidden else { return nil }
+        return cell.convert(cell.bounds, to: coordinateView)
+    }
+
+    // MARK: - Onboarding geometry: copy dialog focus and permitted interaction
+
+    @nonobjc func layoutEditorOnboardingContextFrame(for target: LayoutEditorOnboardingTarget, in coordinateView: UIView) -> CGRect? {
+        guard loadingMode == .selectProfileFromLayoutTool, target == .saveCopy, let alert = onboardingCopyAlert, alert.viewIfLoaded?.window != nil, !alert.isBeingDismissed else { return nil }
+        return alert.view.convert(alert.view.bounds, to: coordinateView)
+    }
+
+    @nonobjc func layoutEditorOnboardingInteractionFrames(in coordinateView: UIView) -> [CGRect] {
+        guard loadingMode == .selectProfileFromLayoutTool, let alert = onboardingCopyAlert, alert.viewIfLoaded?.window != nil, !alert.isBeingDismissed else { return [] }
+        return (alert.textFields ?? []).filter { $0.isEnabled }.map { $0.convert($0.bounds, to: coordinateView) }
+    }
+
+    @nonobjc func layoutEditorOnboardingFrame(for target: LayoutEditorOnboardingTarget, in coordinateView: UIView) -> CGRect? {
+        if target == .importProfile { return layoutEditorOnboardingImportProfileFrame(in: coordinateView) }
+        guard loadingMode == .selectProfileFromLayoutTool else { return nil }
+        switch target {
+        case .layoutFiles, .folderWidget, .folderContents, .folderBulkEdit, .folderOpacity, .finishFolderBulkEdit,
+             .importFolderWidget, .importFolderContents, .clearImportFolder, .importLayout, .importProfile,
+             .editorAdd, .pickerGamepadX, .pickerKeyboardButtons, .pickerMousepad, .pickerPool, .pickerCreate, .pickerLabel, .pickerConfirm,
+             .createdWidget, .resizeCreatedWidget, .editorEdit, .editCombination, .editActions, .closingEditPicker,
+             .holdCreatedWidget, .placeCreatedWidget, .storeCreatedWidget, .selectStoredFolder, .verifyStoredFolder, .selectRootFolder,
+             .panelFeatures, .editorSave, .confirmLayoutSave, .terminationHelp: return nil
+        case .duplicateDefault:
+            guard presentedViewController == nil, duplicateButton.window != nil else { return nil }
+            return duplicateButton.convert(duplicateButton.bounds, to: coordinateView)
+        case .saveCopy:
+            guard loadingMode == .selectProfileFromLayoutTool, let alert = onboardingCopyAlert, alert.viewIfLoaded?.window != nil, !alert.isBeingDismissed else { return nil }
+            // UIAlertAction exposes no public button view. Resolve its visible
+            // title through public UIView/UILabel geometry, without KVC/private APIs.
+            let title = LocalizationHelper.localizedString(forKey: "Save")
+            func findTitle(in view: UIView) -> UILabel? {
+                if let label = view as? UILabel, label.text == title, !label.isHidden { return label }
+                for child in view.subviews {
+                    if let label = findTitle(in: child) { return label }
+                }
+                return nil
+            }
+            guard let label = findTitle(in: alert.view) else { return nil }
+            let otherTitles = Set(alert.actions.compactMap(\.title)).subtracting([title])
+            func containsOtherAction(in view: UIView) -> Bool {
+                if let label = view as? UILabel, let text = label.text, otherTitles.contains(text) { return true }
+                return view.subviews.contains { containsOtherAction(in: $0) }
+            }
+            var row: UIView = label
+            while let parent = row.superview, parent !== alert.view {
+                if parent.bounds.height > 70 || containsOtherAction(in: parent) { break }
+                row = parent
+            }
+            return row.convert(row.bounds, to: coordinateView)
+        }
+    }
+}
+
+// MARK: - END Layout editor onboarding profile geometry adapter

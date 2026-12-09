@@ -37,6 +37,18 @@ public final class WidgetPickerViewController: UIViewController {
     @objc public var shortcutIdentifier: String?
     public var usesOverlayPresentation: Bool = false
 
+    // MARK: - BEGIN Layout editor onboarding bridge and window adapter
+
+    @nonobjc var onboardingBridge: WidgetPickerOnboardingBridge?
+
+    // SwiftUI may present the create sheet above the picker's own hosting view.
+    @nonobjc var layoutEditorOnboardingWindow: UIWindow? {
+        presentedViewController?.viewIfLoaded?.window ?? viewIfLoaded?.window
+    }
+    // MARK: - END Layout editor onboarding bridge and window adapter
+
+    // MARK: - Normal picker presentation state and SwiftUI hosting
+
     private let presentationState = WidgetPickerPresentationState()
     private var hostingViewController: UIHostingController<WidgetPickerView>?
 
@@ -59,12 +71,15 @@ public final class WidgetPickerViewController: UIViewController {
             shortcutPickerTipText: shortcutPickerTipText,
             shortcutIdentififier: shortcutIdentifier,
             presentationState: presentationState,
+            onboardingBridge: onboardingBridge,
             onWidgetCreated: { [weak self] payload in
                 guard let self else { return }
                 self.delegate?.widgetPickerViewController(self, didCreateWidget: payload as NSDictionary)
                 self.closeSelf(animated: true)
             },
             onCloseRequested: { [weak self] in
+                // Onboarding probe: report user-requested picker closure.
+                self?.onboardingBridge?.onClosed?()
                 self?.closeSelf(animated: true)
             }
         )
@@ -116,6 +131,8 @@ public final class WidgetPickerViewController: UIViewController {
     public override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         presentationState.hasHostAppeared = true
+        // Onboarding probe: report completed native presentation.
+        onboardingBridge?.onOpened?()
     }
 
     public override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
@@ -142,6 +159,8 @@ public final class WidgetPickerViewController: UIViewController {
         guard let initialTabIdentifier else { return nil }
         return WidgetPickerTab(identifier: initialTabIdentifier)
     }
+
+    // MARK: - Native picker presentation and dismissal
 
     public func presentOverFullScreen(from presenter: UIViewController, animated: Bool = true) {
         modalPresentationStyle = .overFullScreen

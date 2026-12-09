@@ -29,12 +29,12 @@ final class HostCardOnboarding: UIView, UIGestureRecognizerDelegate {
     }
 
     private let messages = [
-        LocalizationHelper.localizedString(forKey: "Tap the host icon to open Host Settings."),
+        "Tap the host icon to open Host Settings.".localized,
         LocalizationHelper.localizedString(forKey: "Tap “%@” or the upper-right area to open the app list.",
-                                           LocalizationHelper.localizedString(forKey: "Applications")),
+                                           "Applications".localized),
         LocalizationHelper.localizedString(forKey: "Tap “%@” to stream the first app directly.",
-                                           LocalizationHelper.localizedString(forKey: "  Launch").trimmingCharacters(in: .whitespacesAndNewlines)),
-        LocalizationHelper.localizedString(forKey: "When online, a beacon icon means the host runs Sunshine that supports display policies configured by VoidLink, such as Foundation Sunshine. A Wi-Fi signal icon means the host runs standard Sunshine.")
+                                           "  Launch".localized.trimmingCharacters(in: .whitespacesAndNewlines)),
+        "When online, a beacon icon means the host runs Sunshine that supports display policies configured by VoidLink, such as Foundation Sunshine. A Wi-Fi signal icon means the host runs standard Sunshine.".localized
     ]
     private weak var sourceCard: HostCardView?
     private var originalCardRect = CGRect.zero
@@ -76,7 +76,7 @@ final class HostCardOnboarding: UIView, UIGestureRecognizerDelegate {
         message.font = .preferredFont(forTextStyle: .body)
         message.adjustsFontForContentSizeCategory = true
         message.numberOfLines = 0
-        nextButton.setTitle(LocalizationHelper.localizedString(forKey: "Next"), for: .normal)
+        nextButton.setTitle("Next".localized, for: .normal)
         nextButton.setTitleColor(.white, for: .normal)
         nextButton.backgroundColor = ThemeManager.appPrimaryColor
         nextButton.layer.cornerRadius = 10
@@ -278,6 +278,14 @@ private enum OnboardingStyle {
         layer.lineCap = .round
     }
 
+    static func calloutAboveTarget(_ target: CGRect, size: CGSize, within safe: CGRect)
+        -> (frame: CGRect, start: CGPoint, end: CGPoint) {
+        let frame = CGRect(x: min(max(target.midX - size.width / 2, safe.minX), safe.maxX - size.width),
+                           y: max(safe.minY, target.minY - size.height - 24),
+                           width: size.width, height: size.height)
+        return (frame, CGPoint(x: frame.midX, y: frame.maxY), CGPoint(x: target.midX, y: target.minY - 5))
+    }
+
     static func appendArrow(from box: CGRect, to focus: CGRect, path: UIBezierPath) {
         let start: CGPoint
         let end: CGPoint
@@ -305,6 +313,31 @@ private enum OnboardingStyle {
             path.move(to: end)
             path.addLine(to: CGPoint(x: end.x - 9 * cos(angle + offset), y: end.y - 9 * sin(angle + offset)))
         }
+    }
+}
+
+// MARK: - Shared onboarding termination UI
+
+/// Modules supply their warning and exit behavior; button styling and actions are shared.
+@MainActor
+enum OnboardingTerminationUI {
+    static func configureButton(_ button: UIButton, target: Any, action: Selector) {
+        button.setTitle("End Guide".localized, for: .normal)
+        button.setTitleColor(.systemBlue, for: .normal)
+        button.titleLabel?.font = .systemFont(ofSize: 13)
+        button.addTarget(target, action: action, for: .touchUpInside)
+    }
+
+    static func confirmation(message: String, onTerminate: @escaping () -> Void,
+                             onContinue: @escaping () -> Void) -> UIAlertController {
+        let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "End Guide".localized, style: .destructive) { [weak alert] _ in
+            AlertControllerUtil.afterActionDismissal(of: alert, then: onTerminate)
+        })
+        alert.addAction(UIAlertAction(title: "Continue Guide".localized, style: .cancel) { [weak alert] _ in
+            AlertControllerUtil.afterActionDismissal(of: alert, then: onContinue)
+        })
+        return alert
     }
 }
 
@@ -451,8 +484,8 @@ private enum OnboardingStyle {
             button.isHidden = true
             panel.addSubview(button)
         }
-        startPracticeButton.setTitle(LocalizationHelper.localizedString(forKey: "Start"), for: .normal)
-        skipPracticeButton.setTitle(LocalizationHelper.localizedString(forKey: "Skip"), for: .normal)
+        startPracticeButton.setTitle("Start".localized, for: .normal)
+        skipPracticeButton.setTitle("Skip".localized, for: .normal)
         startPracticeButton.addTarget(self, action: #selector(startMousepadPractice), for: .touchUpInside)
         skipPracticeButton.addTarget(self, action: #selector(skipMousepadPractice), for: .touchUpInside)
         practiceFeedback.font = .preferredFont(forTextStyle: .body)
@@ -602,7 +635,7 @@ private enum OnboardingStyle {
                     : "Quickly double-tap and hold, then move your finger to drag the mouse.")
                 if isRightClickLesson {
                     progress.text = LocalizationHelper.localizedString(forKey: "Step %d of %d", 2, 2) + " · 2.3"
-                    message.text = LocalizationHelper.localizedString(forKey: "Quickly tap the touchpad with two fingers to right-click.")
+                    message.text = "Quickly tap the touchpad with two fingers to right-click.".localized
                 }
             }
         }
@@ -931,7 +964,7 @@ private enum OnboardingStyle {
         suppressedPracticeTouches.formUnion(rightClickTouches)
         rightClickTouches.removeAll()
         endPracticeSession()
-        practiceFeedback.text = LocalizationHelper.localizedString(forKey: "Mouse right-click triggered successfully.")
+        practiceFeedback.text = "Mouse right-click triggered successfully.".localized
         practiceFeedback.textColor = .systemGreen
         showStep()
         UIAccessibility.post(notification: .announcement, argument: practiceFeedback.text)
@@ -1135,3 +1168,678 @@ private enum OnboardingStyle {
     }
 }
 #endif
+
+// MARK: - Layout editor onboarding: UI adapter contracts
+
+// UI implementations own these anchors/events. The tour does not reference the
+// storyboard, the editor controller, the profile selector, or UIAlertController.
+enum LayoutEditorOnboardingTarget {
+    case layoutFiles, duplicateDefault, saveCopy
+    case folderWidget, folderContents, folderBulkEdit, folderOpacity, finishFolderBulkEdit
+    case importFolderWidget, importFolderContents, clearImportFolder, importLayout, importProfile
+    case editorAdd, pickerGamepadX, pickerKeyboardButtons, pickerMousepad, pickerPool, pickerCreate, pickerLabel, pickerConfirm
+    case createdWidget, resizeCreatedWidget, editorEdit, editCombination, editActions, closingEditPicker
+    case holdCreatedWidget, placeCreatedWidget, storeCreatedWidget, selectStoredFolder, verifyStoredFolder, selectRootFolder
+    case panelFeatures, editorSave, confirmLayoutSave, terminationHelp
+}
+enum LayoutEditorOnboardingEvent {
+    case fileManagerOpened, fileManagerClosed, copyDialogOpened, copyDialogCancelled, copyRejected, copySaved
+    case folderSelected, folderExpanded, folderBulkEditStarted, folderOpacityAdjusted, folderBulkEditFinished
+    case importFolderSelected, importFolderExpanded, importFolderCleared, importProfilesOpened, importProfilesClosed, layoutImported
+    case pickerOpened, pickerClosed, pickerXSelected, pickerButtonsSelected, pickerPadSelected
+    case informationNext, createSheetOpened, createSheetClosed, compositeCreated
+    case createdWidgetSelected, createdWidgetResized, editPickerDismissed
+    case dragBegan, placementFailed, widgetPlaced, storageFailed, widgetStored, storedFolderSelected
+    case storedFolderFolded, storedFolderUnfolded, rootFolderSelected
+    case opacityLabelTapped, saveDialogOpened, layoutSaveConfirmed, terminationRequested
+}
+
+enum LayoutEditorOnboardingDragStage { case hold, place, store }
+
+protocol LayoutEditorOnboardingGeometryProvider: AnyObject {
+    var layoutEditorOnboardingWindow: UIWindow? { get }
+    func layoutEditorOnboardingPresentTerminationAlert(_ alert: UIAlertController) -> Bool
+    func layoutEditorOnboardingPrepareTerminationLesson(completion: @escaping () -> Void)
+    func layoutEditorOnboardingTemplatesDidRefresh()
+    func layoutEditorOnboardingSetActive(_ active: Bool)
+    func layoutEditorOnboardingPrepareFolderLesson()
+    func layoutEditorOnboardingPrepareImportLesson()
+    func layoutEditorOnboardingPrepareResizeLesson()
+    func layoutEditorOnboardingFinishResizeLesson()
+    func layoutEditorOnboardingPrepareDragLesson()
+    func layoutEditorOnboardingPreparePanelLesson()
+    func layoutEditorOnboardingPrepareSaveLesson()
+    func layoutEditorOnboardingPrepareFolderVerification()
+    func layoutEditorOnboardingDismissPicker(completion: @escaping () -> Void)
+    func layoutEditorOnboardingFrame(for target: LayoutEditorOnboardingTarget, in view: UIView) -> CGRect?
+    func layoutEditorOnboardingFrames(for target: LayoutEditorOnboardingTarget, in view: UIView) -> [CGRect]
+    func layoutEditorOnboardingInteractionFrames(in view: UIView) -> [CGRect]
+    func layoutEditorOnboardingInteractionView(for target: LayoutEditorOnboardingTarget) -> UIView?
+    func layoutEditorOnboardingArrowFrame(for target: LayoutEditorOnboardingTarget, in view: UIView) -> CGRect?
+    func layoutEditorOnboardingContextFrame(for target: LayoutEditorOnboardingTarget, in view: UIView) -> CGRect?
+}
+
+extension LayoutEditorOnboardingGeometryProvider {
+    func layoutEditorOnboardingPresentTerminationAlert(_ alert: UIAlertController) -> Bool { false }
+    func layoutEditorOnboardingPrepareTerminationLesson(completion: @escaping () -> Void) { completion() }
+    func layoutEditorOnboardingTemplatesDidRefresh() {}
+    func layoutEditorOnboardingPrepareResizeLesson() {}
+    func layoutEditorOnboardingFinishResizeLesson() {}
+    func layoutEditorOnboardingSetActive(_ active: Bool) {}
+    func layoutEditorOnboardingPreparePanelLesson() {}
+    func layoutEditorOnboardingPrepareSaveLesson() {}
+    func layoutEditorOnboardingArrowFrame(for target: LayoutEditorOnboardingTarget, in view: UIView) -> CGRect? { nil }
+    func layoutEditorOnboardingFrames(for target: LayoutEditorOnboardingTarget, in view: UIView) -> [CGRect] {
+        layoutEditorOnboardingFrame(for: target, in: view).map { [$0] } ?? []
+    }
+    func layoutEditorOnboardingInteractionFrames(in view: UIView) -> [CGRect] { [] }
+    func layoutEditorOnboardingInteractionView(for target: LayoutEditorOnboardingTarget) -> UIView? { nil }
+    func layoutEditorOnboardingContextFrame(for target: LayoutEditorOnboardingTarget, in view: UIView) -> CGRect? { nil }
+}
+
+protocol LayoutEditorOnboardingProbe: AnyObject {
+    var layoutEditorOnboardingCopyName: String? { get }
+    var layoutEditorOnboardingFolderLessonActive: Bool { get }
+    var layoutEditorOnboardingImportProfileName: String? { get }
+    var layoutEditorOnboardingPickerLessonActive: Bool { get }
+    var layoutEditorOnboardingEditingLessonActive: Bool { get }
+    var layoutEditorOnboardingResizeLessonActive: Bool { get }
+    var layoutEditorOnboardingTerminationLessonActive: Bool { get }
+    var layoutEditorOnboardingDragLessonActive: Bool { get }
+    var layoutEditorOnboardingDragStage: LayoutEditorOnboardingDragStage? { get }
+    var layoutEditorOnboardingExpectedFolded: Bool? { get }
+    func layoutEditorOnboardingPickerSelectionChanged(_ commands: Set<String>)
+    func layoutEditorOnboardingDidPerform(_ event: LayoutEditorOnboardingEvent)
+}
+
+// MARK: - Layout editor onboarding: progress and one-time token
+
+struct LayoutEditorOnboardingProgress {
+    static let completionKey = "LayoutEditorOnboarding.v1.19.completed"
+    private(set) var target = LayoutEditorOnboardingTarget.layoutFiles
+    private(set) var completed = false
+    private(set) var verificationToggles = 0
+    private(set) var opacityLabelTaps = 0
+
+    var isFolderLesson: Bool {
+        switch target {
+        case .folderWidget, .folderContents, .folderBulkEdit, .folderOpacity, .finishFolderBulkEdit: return !completed
+        default: return false
+        }
+    }
+
+    var isImportLesson: Bool {
+        switch target {
+        case .importFolderWidget, .importFolderContents, .clearImportFolder, .importLayout, .importProfile: return !completed
+        default: return false
+        }
+    }
+
+    var isCompositeLesson: Bool {
+        switch target {
+        case .editorAdd, .pickerGamepadX, .pickerKeyboardButtons, .pickerMousepad, .pickerPool, .pickerCreate, .pickerLabel, .pickerConfirm:
+            return !completed
+        default: return false
+        }
+    }
+
+    var isEditingLesson: Bool {
+        switch target {
+        case .createdWidget, .resizeCreatedWidget, .editorEdit, .editCombination, .editActions, .closingEditPicker: return !completed
+        default: return false
+        }
+    }
+
+    var isDragLesson: Bool {
+        switch target {
+        case .holdCreatedWidget, .placeCreatedWidget, .storeCreatedWidget, .selectStoredFolder, .verifyStoredFolder, .selectRootFolder:
+            return !completed
+        default: return false
+        }
+    }
+
+    mutating func receive(_ event: LayoutEditorOnboardingEvent) {
+        guard !completed else { return }
+        switch (target, event) {
+        case (_, .terminationRequested): target = .terminationHelp
+        case (.terminationHelp, .informationNext): completed = true
+        case (.layoutFiles, .fileManagerOpened): target = .duplicateDefault
+        case (.duplicateDefault, .copyDialogOpened): target = .saveCopy
+        case (.saveCopy, .copyDialogCancelled), (.saveCopy, .copyRejected): target = .duplicateDefault
+        case (.saveCopy, .copySaved): target = .folderWidget
+        case (.folderWidget, .folderSelected): target = .folderContents
+        case (.folderContents, .folderExpanded): target = .folderBulkEdit
+        case (.folderBulkEdit, .folderBulkEditStarted): target = .folderOpacity
+        case (.folderOpacity, .folderOpacityAdjusted): target = .finishFolderBulkEdit
+        case (.finishFolderBulkEdit, .folderBulkEditFinished): target = .importFolderWidget
+        case (.importFolderWidget, .importFolderSelected): target = .importFolderContents
+        case (.importFolderContents, .importFolderExpanded): target = .clearImportFolder
+        case (.clearImportFolder, .importFolderCleared): target = .importLayout
+        case (.importLayout, .importProfilesOpened): target = .importProfile
+        case (.importProfile, .importProfilesClosed): target = .importLayout
+        case (.importProfile, .layoutImported): target = .editorAdd
+        case (.editorAdd, .pickerOpened): target = .pickerGamepadX
+        case (.pickerGamepadX, .pickerXSelected): target = .pickerKeyboardButtons
+        case (.pickerKeyboardButtons, .pickerButtonsSelected): target = .pickerMousepad
+        case (.pickerMousepad, .pickerPadSelected): target = .pickerPool
+        case (.pickerPool, .informationNext): target = .pickerCreate
+        case (.pickerCreate, .createSheetOpened): target = .pickerLabel
+        case (.pickerLabel, .informationNext): target = .pickerConfirm
+        case (.pickerLabel, .createSheetClosed), (.pickerConfirm, .createSheetClosed): target = .pickerCreate
+        case (.pickerConfirm, .compositeCreated): target = .createdWidget
+        case (.createdWidget, .createdWidgetSelected): target = .resizeCreatedWidget
+        case (.resizeCreatedWidget, .createdWidgetResized): target = .editorEdit
+        case (.editorEdit, .pickerOpened): target = .editCombination
+        case (.editCombination, .informationNext): target = .editActions
+        case (.editActions, .informationNext): target = .closingEditPicker
+        case (.closingEditPicker, .editPickerDismissed): target = .holdCreatedWidget
+        case (.holdCreatedWidget, .dragBegan): target = .placeCreatedWidget
+        case (.placeCreatedWidget, .placementFailed): target = .holdCreatedWidget
+        case (.placeCreatedWidget, .widgetPlaced): target = .storeCreatedWidget
+        case (.storeCreatedWidget, .storageFailed): break
+        case (.storeCreatedWidget, .widgetStored): target = .selectStoredFolder
+        case (.selectStoredFolder, .storedFolderSelected):
+            verificationToggles = 0
+            target = .verifyStoredFolder
+        case (.verifyStoredFolder, .storedFolderFolded) where verificationToggles % 2 == 0:
+            verificationToggles += 1
+            if verificationToggles == 5 { target = .selectRootFolder }
+        case (.verifyStoredFolder, .storedFolderUnfolded) where verificationToggles % 2 == 1:
+            verificationToggles += 1
+        case (.selectRootFolder, .rootFolderSelected): target = .panelFeatures
+        case (.panelFeatures, .opacityLabelTapped):
+            opacityLabelTaps += 1
+            if opacityLabelTaps == 4 { target = .editorSave }
+        case (.editorSave, .saveDialogOpened): target = .confirmLayoutSave
+        case (.confirmLayoutSave, .layoutSaveConfirmed): completed = true
+        case (.editCombination, .pickerClosed), (.editActions, .pickerClosed): target = .editorEdit
+        case (_, .pickerClosed) where isCompositeLesson: target = .editorAdd
+        case (.layoutFiles, .fileManagerClosed), (.duplicateDefault, .fileManagerClosed), (.saveCopy, .fileManagerClosed):
+            target = .layoutFiles
+        default: break
+        }
+    }
+}
+
+// MARK: - Layout editor onboarding: spotlight and prompts
+
+final class LayoutEditorOnboarding: UIView, LayoutEditorOnboardingProbe {
+    // Layout editor spotlight opacity (0 = clear, 1 = opaque).
+    private static let maskOpacity: CGFloat = 0.5
+    private weak var geometryProvider: LayoutEditorOnboardingGeometryProvider?
+    private var progress = LayoutEditorOnboardingProgress()
+    private let shade = CAShapeLayer()
+    private let outline = CAShapeLayer()
+    private let arrows = CAShapeLayer()
+    private let panel = UIView()
+    private let heading = UILabel()
+    private let message = UILabel()
+    private var focus = CGRect.zero
+    private var focusRegions: [CGRect] = []
+    private let nextButton = UIButton(type: .system)
+    private let terminateButton = UIButton(type: .system)
+    private var interactionFrames: [CGRect] = []
+    private var refreshTimer: Timer?
+    private var transitionWorkItem: DispatchWorkItem?
+    private var isDismissed = false
+    private var terminationPromptVisible = false
+    private var preparingTermination = false
+    private weak var terminationAlert: UIAlertController?
+
+    // MARK: - Required bundled profiles and restart token
+
+    private static func refreshRequiredTemplates() -> Bool {
+        let resource = PublicUtils.isIPhone && !PublicUtils.isFoldableRAMCached
+            ? "widgetTemplatesIPhone" : "widgetTemplates"
+        guard let path = Bundle.main.path(forResource: resource, ofType: "bin") else { return false }
+        do {
+            let file = try Data(contentsOf: URL(fileURLWithPath: path), options: .mappedIfSafe)
+            let payload = try ProfileFileContainer.unpackedData(from: file)
+            guard let encoded = try NSKeyedUnarchiver.unarchivedObject(ofClasses: [NSMutableData.self, NSMutableArray.self], from: payload) as? NSMutableArray else { return false }
+            let names: Set<String> = ["Default", "=vGamepad3Real"]
+            var templates: [String: OSCProfile] = [:]
+            for case let data as Data in encoded {
+                guard let profile = try NSKeyedUnarchiver.unarchivedObject(ofClasses: [NSString.self, NSMutableData.self, NSMutableArray.self, OSCProfile.self, OnScreenButtonState.self], from: data) as? OSCProfile else { continue }
+                if names.contains(profile.name) { templates[profile.name] = profile }
+            }
+            guard let defaultProfile = templates["Default"], let gamepadProfile = templates["=vGamepad3Real"],
+                  defaultProfile.buttonStatesEncoded.count > 0, gamepadProfile.buttonStatesEncoded.count > 0 else { return false }
+            let manager = OSCProfilesManager.sharedManager(.zero)
+            let current = manager.getAllProfiles().compactMap { $0 as? OSCProfile }
+            let selectedName = current.first(where: { $0.isSelected })?.name ?? "Default"
+            let updated = NSMutableArray()
+            var replaced: Set<String> = []
+            for profile in current {
+                if let template = templates[profile.name] {
+                    if replaced.insert(profile.name).inserted { updated.add(template) }
+                } else {
+                    updated.add(profile)
+                }
+            }
+            if !replaced.contains("=vGamepad3Real") { updated.add(gamepadProfile) }
+            // Default must remain the first profile, including when it was missing.
+            updated.remove(defaultProfile)
+            updated.insert(defaultProfile, at: 0)
+            for case let profile as OSCProfile in updated { profile.isSelected = profile.name == selectedName }
+            manager.persistProfileOrder(updated)
+            let persisted = manager.getAllProfiles().compactMap { $0 as? OSCProfile }
+            return persisted.count == updated.count && names.allSatisfy { name in
+                let matches = persisted.filter { $0.name == name }
+                return matches.count == 1 && matches[0].buttonStatesEncoded.isEqual(templates[name]!.buttonStatesEncoded)
+            }
+        } catch {
+            NSLog("Layout editor onboarding template refresh failed: %@", String(describing: error))
+            return false
+        }
+    }
+
+    static func install(using provider: LayoutEditorOnboardingGeometryProvider, restarting: Bool = false) -> LayoutEditorOnboarding? {
+#if os(tvOS)
+        return nil
+#else
+        guard restarting || !UserDefaults.standard.bool(forKey: LayoutEditorOnboardingProgress.completionKey),
+              let window = provider.layoutEditorOnboardingWindow,
+              refreshRequiredTemplates() else { return nil }
+        if restarting { UserDefaults.standard.removeObject(forKey: LayoutEditorOnboardingProgress.completionKey) }
+        provider.layoutEditorOnboardingTemplatesDidRefresh()
+        let tour = LayoutEditorOnboarding(provider: provider)
+        provider.layoutEditorOnboardingSetActive(true)
+        tour.frame = window.bounds
+        window.addSubview(tour)
+        tour.refresh()
+        let timer = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak tour] _ in tour?.refresh() }
+        tour.refreshTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+        return tour
+#endif
+    }
+
+    private init(provider: LayoutEditorOnboardingGeometryProvider) {
+        geometryProvider = provider
+        super.init(frame: .zero)
+        backgroundColor = .clear
+        autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        OnboardingStyle.configureShade(shade)
+        shade.fillColor = UIColor.black.withAlphaComponent(Self.maskOpacity).cgColor
+        layer.addSublayer(shade)
+        for shape in [outline, arrows] {
+            OnboardingStyle.configureStroke(shape)
+            layer.addSublayer(shape)
+        }
+        panel.backgroundColor = UIColor(white: 0.1, alpha: 0.96)
+        panel.layer.cornerRadius = 16
+        panel.isUserInteractionEnabled = true
+        addSubview(panel)
+        heading.text = LocalizationHelper.localizedString(forKey: "Layout Editor Guide %d: %@", 1, "Copy the default layout for editing".localized)
+        heading.font = .boldSystemFont(ofSize: PublicUtils.isIPhone ? 18 : 21)
+        heading.textColor = .white
+        heading.numberOfLines = 0
+        message.font = .systemFont(ofSize: PublicUtils.isIPhone ? 17 : 20, weight: .medium)
+        message.textColor = .white
+        message.numberOfLines = 0
+        panel.addSubview(heading)
+        panel.addSubview(message)
+        nextButton.setTitle("Next".localized, for: .normal)
+        nextButton.setTitleColor(.white, for: .normal)
+        nextButton.backgroundColor = ThemeManager.appPrimaryColor
+        nextButton.layer.cornerRadius = 10
+        nextButton.addTarget(self, action: #selector(informationNextTapped), for: .touchUpInside)
+        nextButton.isHidden = true
+        panel.addSubview(nextButton)
+        OnboardingTerminationUI.configureButton(terminateButton, target: self, action: #selector(terminateTapped))
+        panel.addSubview(terminateButton)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    var layoutEditorOnboardingCopyName: String? {
+        !progress.completed && (progress.target == .duplicateDefault || progress.target == .saveCopy) ? "test" : nil
+    }
+
+    var layoutEditorOnboardingFolderLessonActive: Bool { progress.isFolderLesson || progress.isImportLesson || progress.isDragLesson || progress.target == .panelFeatures }
+
+    var layoutEditorOnboardingImportProfileName: String? {
+        !progress.completed && (progress.target == .importLayout || progress.target == .importProfile) ? "=vGamepad3Real" : nil
+    }
+
+    var layoutEditorOnboardingPickerLessonActive: Bool { progress.isCompositeLesson }
+    var layoutEditorOnboardingEditingLessonActive: Bool { progress.isEditingLesson }
+    var layoutEditorOnboardingResizeLessonActive: Bool { !isDismissed && !progress.completed && progress.target == .resizeCreatedWidget }
+    var layoutEditorOnboardingTerminationLessonActive: Bool {
+        !isDismissed && (terminationPromptVisible || preparingTermination || progress.target == .terminationHelp)
+    }
+
+    var layoutEditorOnboardingDragLessonActive: Bool { progress.isDragLesson }
+    var layoutEditorOnboardingDragStage: LayoutEditorOnboardingDragStage? {
+        switch progress.target {
+        case .holdCreatedWidget: return .hold
+        case .placeCreatedWidget: return .place
+        case .storeCreatedWidget: return .store
+        default: return nil
+        }
+    }
+    var layoutEditorOnboardingExpectedFolded: Bool? {
+        progress.target == .verifyStoredFolder ? progress.verificationToggles % 2 == 0 : nil
+    }
+
+    func layoutEditorOnboardingPickerSelectionChanged(_ commands: Set<String>) {
+        switch progress.target {
+        case .pickerGamepadX where commands.contains("OSCX"):
+            layoutEditorOnboardingDidPerform(.pickerXSelected)
+        case .pickerKeyboardButtons where Set(["OSCX", "Q", "MLEFT"]).isSubset(of: commands):
+            layoutEditorOnboardingDidPerform(.pickerButtonsSelected)
+        case .pickerMousepad where Set(["OSCX", "Q", "MLEFT", "MOUSEPAD"]).isSubset(of: commands):
+            layoutEditorOnboardingDidPerform(.pickerPadSelected)
+        default: break
+        }
+    }
+
+    @objc private func informationNextTapped() {
+        geometryProvider?.layoutEditorOnboardingWindow?.endEditing(true)
+        layoutEditorOnboardingDidPerform(.informationNext)
+    }
+
+    // MARK: - Layout editor termination and final help spotlight
+
+    @objc private func terminateTapped() {
+        guard !isDismissed, !progress.completed, !terminationPromptVisible, !preparingTermination,
+              transitionWorkItem == nil, progress.target != .terminationHelp, let provider = geometryProvider else { return }
+        let alert = OnboardingTerminationUI.confirmation(
+            message: "This guide is important for editing VoidLink on-screen widget layouts. Are you sure you want to exit?".localized,
+            onTerminate: { [weak self] in self?.showTerminationHelp() },
+            onContinue: { [weak self] in
+                guard let self, !self.isDismissed else { return }
+                self.terminationAlert = nil
+                self.terminationPromptVisible = false
+                self.refresh()
+            })
+        terminationAlert = alert
+        terminationPromptVisible = true
+        isHidden = true // Let the system confirmation own touches above existing modals.
+        if !provider.layoutEditorOnboardingPresentTerminationAlert(alert) {
+            terminationAlert = nil
+            terminationPromptVisible = false
+            refresh()
+        }
+    }
+
+    private func showTerminationHelp() {
+        guard !isDismissed, !progress.completed, let provider = geometryProvider else { return }
+        terminationAlert = nil
+        terminationPromptVisible = false
+        preparingTermination = true
+        provider.layoutEditorOnboardingPrepareTerminationLesson { [weak self] in
+            guard let self, !self.isDismissed else { return }
+            self.preparingTermination = false
+            self.layoutEditorOnboardingDidPerform(.terminationRequested)
+        }
+    }
+
+    func layoutEditorOnboardingDidPerform(_ event: LayoutEditorOnboardingEvent) {
+        guard !isDismissed, !progress.completed, !terminationPromptVisible, !preparingTermination else { return }
+        let previousTarget = progress.target
+        let previousToggles = progress.verificationToggles
+        let wasCompleted = progress.completed
+        // Probes advance immediately so a drag release or presentation callback
+        // arriving within the delay is still validated against the correct step.
+        progress.receive(event)
+        if previousTarget == .saveCopy, progress.target == .folderWidget {
+            geometryProvider?.layoutEditorOnboardingPrepareFolderLesson()
+        }
+        if previousTarget == .finishFolderBulkEdit, progress.target == .importFolderWidget {
+            geometryProvider?.layoutEditorOnboardingPrepareImportLesson()
+        }
+        if previousTarget == .createdWidget, progress.target == .resizeCreatedWidget {
+            geometryProvider?.layoutEditorOnboardingPrepareResizeLesson()
+        }
+        if previousTarget == .resizeCreatedWidget, progress.target == .editorEdit {
+            geometryProvider?.layoutEditorOnboardingFinishResizeLesson()
+        }
+        if previousTarget == .closingEditPicker, progress.target == .holdCreatedWidget {
+            geometryProvider?.layoutEditorOnboardingPrepareDragLesson()
+        }
+        if previousTarget == .selectStoredFolder, progress.target == .verifyStoredFolder {
+            geometryProvider?.layoutEditorOnboardingPrepareFolderVerification()
+        }
+        if previousTarget == .selectRootFolder, progress.target == .panelFeatures {
+            geometryProvider?.layoutEditorOnboardingPreparePanelLesson()
+        }
+        if previousTarget == .panelFeatures, progress.target == .editorSave {
+            geometryProvider?.layoutEditorOnboardingPrepareSaveLesson()
+        }
+        guard previousTarget != progress.target || previousToggles != progress.verificationToggles
+                || wasCompleted != progress.completed else {
+            refresh()
+            return
+        }
+        transitionWorkItem?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.transitionWorkItem = nil
+            if self.progress.completed {
+                UserDefaults.standard.set(true, forKey: LayoutEditorOnboardingProgress.completionKey)
+                self.dismiss()
+            } else {
+                self.refresh()
+                if self.progress.target == .closingEditPicker {
+                    self.geometryProvider?.layoutEditorOnboardingDismissPicker { [weak self] in
+                        self?.layoutEditorOnboardingDidPerform(.editPickerDismissed)
+                    }
+                }
+            }
+        }
+        transitionWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
+    }
+
+    func dismiss() {
+        let wasDismissed = isDismissed
+        isDismissed = true
+        if !wasDismissed { geometryProvider?.layoutEditorOnboardingSetActive(false) }
+        terminationPromptVisible = false
+        preparingTermination = false
+        terminationAlert?.dismiss(animated: false)
+        terminationAlert = nil
+        transitionWorkItem?.cancel()
+        transitionWorkItem = nil
+        refreshTimer?.invalidate()
+        refreshTimer = nil
+        removeFromSuperview()
+    }
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        // An unavailable target means UIKit is transitioning or showing a normal
+        // validation dialog. Do not trap the user behind a stale spotlight.
+        guard !isHidden, !focus.isEmpty else { return nil }
+        // Block fresh touches during the delay; an existing drag keeps its owner.
+        if transitionWorkItem != nil { return self }
+        if !terminateButton.isHidden, terminateButton.convert(terminateButton.bounds, to: self).contains(point) {
+            return super.hitTest(point, with: event)
+        }
+        if !nextButton.isHidden, nextButton.convert(nextButton.bounds, to: self).contains(point) {
+            return super.hitTest(point, with: event)
+        }
+        if progress.target == .pickerPool || progress.target == .editCombination
+            || progress.target == .editActions || progress.target == .closingEditPicker
+            || progress.target == .terminationHelp { return self }
+        if progress.target == .selectStoredFolder, focusRegions.contains(where: { $0.contains(point) }) {
+            // Resolve the folder directly so overlapping sibling widgets cannot
+            // steal the touch when the window continues hit-testing below us.
+            guard let target = geometryProvider?.layoutEditorOnboardingInteractionView(for: .selectStoredFolder),
+                  target.window === window, !target.isHidden, target.isUserInteractionEnabled,
+                  target.alpha > 0.01 else { return self }
+            let localPoint = convert(point, to: target)
+            guard target.bounds.contains(localPoint) else { return self }
+            return target.hitTest(localPoint, with: event) ?? self
+        }
+        // Keep the collection destination visible, but prevent a new touch from
+        // selecting or dragging it. A drag already owned by the created widget
+        // continues to receive its move/release events and native folder capture.
+        if progress.target == .storeCreatedWidget,
+           let folder = geometryProvider?.layoutEditorOnboardingFrame(for: .selectStoredFolder, in: self),
+           folder.insetBy(dx: -4, dy: -4).contains(point) { return self }
+        guard !focusRegions.contains(where: { $0.contains(point) }),
+              !interactionFrames.contains(where: { $0.contains(point) }) else { return nil }
+        return self
+    }
+
+    private func refresh() {
+        // The timer must not reveal the next spotlight before its delay expires.
+        guard !isDismissed, !progress.completed, !terminationPromptVisible, !preparingTermination,
+              transitionWorkItem == nil else { return }
+        guard let provider = geometryProvider else {
+            dismiss()
+            return
+        }
+        // A modal transition can temporarily detach the editor's view. Keep the
+        // existing window alive for the spotlight, then follow the visible modal.
+        guard let window = provider.layoutEditorOnboardingWindow ?? window else { return }
+        if superview !== window { window.addSubview(self) }
+        frame = window.bounds
+        window.bringSubviewToFront(self)
+        let rects = provider.layoutEditorOnboardingFrames(for: progress.target, in: self)
+            .filter { !$0.isEmpty && $0.intersects(bounds) }
+        guard !rects.isEmpty else {
+            isHidden = true
+            focus = .zero
+            focusRegions = []
+            return
+        }
+        isHidden = false
+        focusRegions = rects.map { $0.insetBy(dx: -4, dy: -4).intersection(bounds) }
+        focus = focusRegions.reduce(CGRect.null) { $0.union($1) }
+        interactionFrames = provider.layoutEditorOnboardingInteractionFrames(in: self)
+        let hole = UIBezierPath()
+        for region in focusRegions { hole.append(UIBezierPath(roundedRect: region, cornerRadius: 10)) }
+        let mask = UIBezierPath(rect: bounds)
+        mask.append(hole)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        shade.frame = bounds
+        shade.path = mask.cgPath
+        outline.path = hole.cgPath
+        let section: (number: Int, title: String)
+        if progress.target == .terminationHelp {
+            section = (0, "Layout Editor Guide")
+        } else if progress.target == .panelFeatures {
+            section = (7, "Hidden features of the widget panel")
+        } else if progress.target == .editorSave || progress.target == .confirmLayoutSave {
+            section = (8, "Save layout changes")
+        } else if progress.isDragLesson {
+            section = (6, "Move the new widget into a folder")
+        } else if progress.isEditingLesson {
+            section = (5, "Edit or quickly duplicate a widget")
+        } else if progress.isCompositeLesson {
+            section = (4, "Add a composite widget")
+        } else if progress.isImportLesson {
+            section = (3, "Import an entire layout into a widget folder")
+        } else if progress.isFolderLesson {
+            section = (2, "Explore widget folders")
+        } else {
+            section = (1, "Copy the default layout for editing")
+        }
+        heading.text = progress.target == .terminationHelp
+            ? section.title.localized
+            : LocalizationHelper.localizedString(forKey: "Layout Editor Guide %d: %@", section.number, section.title.localized)
+        switch progress.target {
+        case .terminationHelp: message.text = "You can tap this button at any time to restart the guide.".localized
+        case .layoutFiles: message.text = "1.1  " + "Open the layout file manager".localized
+        case .duplicateDefault: message.text = "1.2  " + "Duplicate the default layout".localized
+        case .saveCopy: message.text = "1.3  " + "Tap Save to finish copying the layout".localized
+        case .folderWidget: message.text = "2.1  " + "Select a widget folder".localized
+        case .folderContents: message.text = "2.2  " + "Expand the widget folder".localized
+        case .folderBulkEdit: message.text = "2.3  " + "Edit child widget properties in bulk".localized
+        case .folderOpacity: message.text = "2.4  " + "Adjust child widget opacity in bulk".localized
+        case .finishFolderBulkEdit: message.text = "2.5  " + "Finish bulk editing".localized
+        case .importFolderWidget: message.text = "3.1  " + "Select a secondary widget folder".localized
+        case .importFolderContents: message.text = "3.2  " + "Expand this widget folder".localized
+        case .clearImportFolder: message.text = "3.3  " + "Clear all child widgets from this folder".localized
+        case .importLayout: message.text = "3.4  " + "Import another entire layout into this folder".localized
+        case .importProfile: message.text = "3.5  " + "Choose the complete layout to import".localized
+        case .editorAdd: message.text = "4.1  " + "Tap here to add a widget".localized
+        case .pickerGamepadX: message.text = "4.2.1  " + "Choose a button".localized
+        case .pickerKeyboardButtons: message.text = "4.2.2  " + "Choose two more buttons".localized
+        case .pickerMousepad: message.text = "4.3  " + "Choose a touchpad".localized
+        case .pickerPool: message.text = "4.4  " + "Any combination that fits in this grid can become a widget. This selection creates a composite widget that presses gamepad X, keyboard Q, and the left mouse button while also moving the mouse.".localized
+        case .pickerCreate: message.text = "4.5  " + "Tap here to create the widget".localized
+        case .pickerLabel: message.text = "4.7  " + "Customize the button label".localized
+        case .pickerConfirm: message.text = "4.8  " + "Tap here to create the widget".localized
+        case .createdWidget: message.text = "5.1  " + "Select the composite widget you just created".localized
+        case .resizeCreatedWidget: message.text = "5.1.1  " + "Make the new widget a little larger".localized
+        case .editorEdit: message.text = "5.2  " + "Tap here to edit or quickly duplicate the widget".localized
+        case .editCombination: message.text = "5.3  " + "Edit the widget combination in this area.".localized
+        case .editActions, .closingEditPicker:
+            message.text = "5.4  " + "Update the current widget here, or create another widget using the current settings.".localized
+        case .holdCreatedWidget: message.text = "6.1  " + "Press and hold this widget".localized
+        case .placeCreatedWidget: message.text = "6.2  " + "Move the widget to a suitable position".localized
+        case .storeCreatedWidget: message.text = "6.3  " + "Drag the widget into the target folder, then release your finger".localized
+        case .selectStoredFolder: message.text = "6.4  " + "Select the target widget folder".localized
+        case .verifyStoredFolder: message.text = "6.5  " + "Check how the folder stores its widgets".localized
+        case .panelFeatures: message.text = "7  " + "Tap the opacity label four times".localized
+        case .editorSave: message.text = "8.1  " + "Tap here to save layout changes.".localized
+        case .confirmLayoutSave: message.text = "8.2  " + "Tap here to confirm.".localized
+        case .selectRootFolder: message.text = "6.6  " + "Tap the parent folder again to collapse its child folders".localized
+        }
+        let safe = bounds.inset(by: window.safeAreaInsets).insetBy(dx: 16, dy: 12)
+        let context = provider.layoutEditorOnboardingContextFrame(for: progress.target, in: self) ?? focus
+        let sideSpace = max(context.minX - safe.minX, safe.maxX - context.maxX) - 24
+        let prefersSide = progress.isCompositeLesson || progress.isEditingLesson || progress.isDragLesson
+        let width = min(460, prefersSide && sideSpace >= 240 ? sideSpace : safe.width)
+        let textWidth = max(1, width - 32)
+        let headingHeight = heading.sizeThatFits(CGSize(width: textWidth, height: .greatestFiniteMagnitude)).height
+        let messageHeight = message.sizeThatFits(CGSize(width: textWidth, height: .greatestFiniteMagnitude)).height
+        nextButton.isHidden = progress.target != .pickerPool && progress.target != .pickerLabel
+            && progress.target != .editCombination && progress.target != .editActions && progress.target != .terminationHelp
+        nextButton.setTitle((progress.target == .terminationHelp ? "Done".localized : "Next".localized), for: .normal)
+        terminateButton.isHidden = progress.target == .terminationHelp
+        let terminationFooter: CGFloat = terminateButton.isHidden ? 0 : 32
+        let height = headingHeight + messageHeight + 44 + (nextButton.isHidden ? 0 : 52) + terminationFooter
+        var x = min(max(focus.midX - width / 2, safe.minX), safe.maxX - width)
+        let y: CGFloat
+        if progress.target == .selectStoredFolder {
+            // Keep the newly collected widget's area below/right of the folder clear.
+            x = min(max(context.minX - width - 24, safe.minX), safe.maxX - width)
+            y = min(max(context.minY - height - 24, safe.minY), safe.maxY - height)
+        } else if prefersSide, safe.maxX - context.maxX >= width + 24 {
+            x = context.maxX + 24
+            y = min(max(context.midY - height / 2, safe.minY), safe.maxY - height)
+        } else if prefersSide, context.minX - safe.minX >= width + 24 {
+            x = context.minX - width - 24
+            y = min(max(context.midY - height / 2, safe.minY), safe.maxY - height)
+        } else if context.minY - safe.minY >= height + 24 {
+            y = context.minY - height - 24
+        } else if safe.maxY - context.maxY >= height + 24 {
+            y = context.maxY + 24
+        } else {
+            y = focus.minY - safe.minY >= height + 24
+                ? focus.minY - height - 24 : min(focus.maxY + 24, safe.maxY - height)
+        }
+        panel.frame = CGRect(x: x, y: max(safe.minY, y), width: width, height: height)
+        var verificationArrow: (start: CGPoint, end: CGPoint)?
+        if progress.target == .verifyStoredFolder {
+            let placement = OnboardingStyle.calloutAboveTarget(focus, size: panel.frame.size, within: safe)
+            panel.frame = placement.frame
+            verificationArrow = (placement.start, placement.end)
+        }
+        if progress.target == .editCombination, let lowerFocus = focusRegions.last {
+            // Keep the separate Reset spotlight visible beneath the caption.
+            panel.frame.origin.y = min(panel.frame.minY, max(safe.minY, lowerFocus.minY - height - 16))
+        }
+        heading.frame = CGRect(x: 16, y: 16, width: textWidth, height: headingHeight)
+        message.frame = CGRect(x: 16, y: 28 + headingHeight, width: textWidth, height: messageHeight)
+        nextButton.frame = CGRect(x: 16, y: height - 56 - terminationFooter, width: textWidth, height: 40)
+        let terminateWidth = min(textWidth, terminateButton.sizeThatFits(CGSize(width: textWidth, height: 28)).width + 16)
+        terminateButton.frame = CGRect(x: width - 16 - terminateWidth, y: height - 40, width: terminateWidth, height: 28)
+        let arrow = UIBezierPath()
+        if let verificationArrow {
+            OnboardingStyle.appendArrow(from: verificationArrow.start, to: verificationArrow.end, path: arrow)
+        } else if let anchor = provider.layoutEditorOnboardingArrowFrame(for: progress.target, in: self) {
+            OnboardingStyle.appendArrow(from: panel.frame, to: anchor, path: arrow)
+        } else {
+            for region in focusRegions { OnboardingStyle.appendArrow(from: panel.frame, to: region, path: arrow) }
+        }
+        arrows.isHidden = progress.target == .editCombination
+        arrows.path = arrow.cgPath
+        CATransaction.commit()
+    }
+}

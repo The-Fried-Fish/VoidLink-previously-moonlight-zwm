@@ -1557,6 +1557,7 @@ struct KeyView: View {
                     .stroke(borderColor, lineWidth: highlightStyle == .none ? (key.visualStyle == .standard ? (PublicUtils.isIPhone ? 1.15 : 0.7) : 1.1) : 1.25)
                 
             )
+            .widgetPickerOnboardingAnchor("command.\(key.winCmdString ?? "")")
             .shadow(color: keyShadowColor, radius: isPressed || isActive ? 1 : 3, x: 0, y: isPressed || isActive ? 1 : 2)
             .simultaneousGesture(
                 DragGesture(minimumDistance: 0)
