@@ -350,13 +350,11 @@ enum OnboardingTerminationUI {
     private static let edgeCompletionKey = "StreamViewOnboarding.v13.completed"
     private static let widgetCompletionKey = "StreamViewOnboarding.widgets.v1.completed"
     @objc var dismissalHandler: (() -> Void)?
-    // Use a fixed China-time boundary so travel/device timezone changes cannot change eligibility.
-    private static let purchaseDateCutoff = ISO8601DateFormatter().date(from: "2026-10-01T00:00:00+08:00")!
-
-    static func shouldCheckCompletionToken(originalPurchaseDate: Date?) -> Bool {
-        guard PublicUtils.isProductionBuild else { return true }
-        guard let originalPurchaseDate, originalPurchaseDate.timeIntervalSince1970.isFinite else { return true }
-        return originalPurchaseDate > purchaseDateCutoff
+    // e916dac6's first-stream tip stored true in hasStreamedBefore when shown.
+    // Either generation of the edge lesson satisfies the menu introduction;
+    // the widget lesson keeps its own independent completion token.
+    static func needsEdgeLesson(defaults: UserDefaults = .standard) -> Bool {
+        !defaults.bool(forKey: "hasStreamedBefore") && !defaults.bool(forKey: edgeCompletionKey)
     }
 
     private enum Step {
@@ -414,12 +412,11 @@ enum OnboardingTerminationUI {
     }
 
     @objc static func install(on streamView: UIView, settingsEdge: UIRectEdge,
-                             distance: CGFloat, tolerance: CGFloat, originalPurchaseDate: Date?,
+                             distance: CGFloat, tolerance: CGFloat,
                              widgetProfileName: String?, closeSettings: @escaping () -> Void) -> StreamViewOnboarding? {
         guard !PublicUtils.isRunningOnMacAsiPadApp,
-              shouldCheckCompletionToken(originalPurchaseDate: originalPurchaseDate),
               let window = streamView.window else { return nil }
-        let edgesCompleted = UserDefaults.standard.bool(forKey: edgeCompletionKey)
+        let edgesCompleted = !needsEdgeLesson()
         if edgesCompleted && !needsWidgetLesson(profileName: widgetProfileName) { return nil }
         let overlay = StreamViewOnboarding(streamView: streamView, settingsEdge: settingsEdge,
                                           distance: distance, tolerance: tolerance, closeSettings: closeSettings)

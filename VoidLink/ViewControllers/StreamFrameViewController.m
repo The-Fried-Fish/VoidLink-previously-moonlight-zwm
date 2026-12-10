@@ -122,9 +122,6 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     BOOL _streamOrientationLockEnded;
     BOOL _streamConnected;
     StreamViewOnboarding *_streamOnboarding;
-    BOOL _onboardingPurchaseDateResolved;
-    BOOL _onboardingPurchaseDateQueryPending;
-    NSDate *_onboardingOriginalPurchaseDate;
     NSString *_onboardingWidgetProfileName;
     BOOL _onboardingStartRetryScheduled;
     BOOL _onboardingWidgetProfileReloadPending;
@@ -401,25 +398,10 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
         }
         return;
     }
-    if (PublicUtils.isProductionBuild && !_onboardingPurchaseDateResolved) {
-        if (_onboardingPurchaseDateQueryPending) return;
-        _onboardingPurchaseDateQueryPending = YES;
-        [PublicUtils fetchOriginalAppPurchaseDateWithCompletion:^(NSDate *purchaseDate) {
-            typeof(self) strongSelf = weakSelf;
-            if (!strongSelf) return;
-            strongSelf->_onboardingOriginalPurchaseDate = purchaseDate;
-            strongSelf->_onboardingPurchaseDateResolved = YES;
-            strongSelf->_onboardingPurchaseDateQueryPending = NO;
-            // Recheck visibility and connection state after the asynchronous query.
-            [strongSelf startStreamOnboardingIfNeeded];
-        }];
-        return;
-    }
     _streamOnboarding = [StreamViewOnboarding installOn:self.view
                                          settingsEdge:_slideToSettingsRecognizer.edges
                                              distance:_slideToSettingsRecognizer.normalizedThresholdDistance
                                             tolerance:_slideToSettingsRecognizer.edgeTolerance
-                                 originalPurchaseDate:PublicUtils.isProductionBuild ? _onboardingOriginalPurchaseDate : nil
                                     widgetProfileName:_onboardingWidgetProfileName
                                         closeSettings:^{
         [weakSelf.mainFrameViewcontroller closeSettingViewAnimated:YES];
@@ -443,7 +425,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 }
 
 - (void)presentPendingKeyboardMouseTipIfReady {
-    if (!_streamConnected || _streamOnboarding.superview || _onboardingPurchaseDateQueryPending ||
+    if (!_streamConnected || _streamOnboarding.superview ||
         _onboardingWidgetProfileReloadPending || self.presentedViewController ||
         self.mainFrameViewcontroller.settingsViewExpanded || !self.view.window ||
         UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
