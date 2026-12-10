@@ -407,6 +407,20 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
                                         closeSettings:^{
         [weakSelf.mainFrameViewcontroller closeSettingViewAnimated:YES];
     }];
+    _streamOnboarding.widgetsCompletionHandler = ^{
+        typeof(self) strongSelf = weakSelf;
+        if (!strongSelf) return;
+        NSString *completionText = [LocalizationHelper localizedStringForKey:@"Widget tutorial completed. Enjoy streaming!"];
+        [strongSelf updateTransientHUDText:completionText position:TransientHUDPositionCenter];
+        strongSelf->_transientHUDView.numberOfLines = 1;
+        strongSelf->_transientHUDView.adjustsFontSizeToFitWidth = YES;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            typeof(self) currentSelf = weakSelf;
+            if (currentSelf && [currentSelf->_transientHUDView.text isEqualToString:completionText]) {
+                [currentSelf updateTransientHUDText:nil];
+            }
+        });
+    };
     _streamOnboarding.dismissalHandler = ^{
         // Profile reloads may replace this overlay in the same run-loop turn. Give
         // the next eligible touch lesson priority over any queued hardware tip.
@@ -1762,6 +1776,8 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
         ]];
     }
 
+    _transientHUDView.numberOfLines = 0;
+    _transientHUDView.adjustsFontSizeToFitWidth = NO;
     [NSLayoutConstraint deactivateConstraints:_transientHUDPositionConstraints ?: @[]];
     if (position == TransientHUDPositionCenter) {
         _transientHUDPositionConstraints = @[

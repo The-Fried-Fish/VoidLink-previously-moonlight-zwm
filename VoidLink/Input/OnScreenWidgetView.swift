@@ -117,6 +117,19 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
         onboardingMousepadLock.unlock()
     }
 
+    // Only the guide invokes this when a held folder hides an active arrow pad.
+    func endOnboardingArrowPadInteraction() {
+        guard touchPadString == "ARROWPAD" else { return }
+        for key in ["UP_ARROW", "DOWN_ARROW", "LEFT_ARROW", "RIGHT_ARROW"] {
+            if let code = CommandManager.keyboardButtonMappings[key] {
+                LiSendKeyboardEvent(code, Int8(KEY_ACTION_UP), 0)
+            }
+        }
+        previousButtonMask = Direction.initialStatus.rawValue
+        directionPadTouchBegan = false
+        for indicator in [upIndicator, downIndicator, leftIndicator, rightIndicator] { indicator.isHidden = true }
+    }
+
     private func mousepadOnboardingSession() -> UInt64? {
         onboardingMousepadLock.lock()
         defer { onboardingMousepadLock.unlock() }
@@ -2189,20 +2202,19 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
     }
 
     private func sendMouseRightButtonClickEvent() {
-        let onboardingSession = mousepadOnboardingSession()
+        if let onboardingSession = mousepadOnboardingSession() {
+            // Practice reports the detected gesture without opening a remote context menu.
+            DispatchQueue.main.async {
+                guard self.mousepadOnboardingSession() == onboardingSession else { return }
+                Self.onboardingProbe?.onboardingMousepadRightClick(in: self)
+            }
+            return
+        }
         DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) {
-            guard self.withMousepadOnboardingSession(onboardingSession, perform: {
-                LiSendMouseButtonEvent(CChar(BUTTON_ACTION_PRESS), BUTTON_RIGHT)
-            }) else { return }
+            LiSendMouseButtonEvent(CChar(BUTTON_ACTION_PRESS), BUTTON_RIGHT)
             DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) {
-                // Always balance a sent press, even if the guide was interrupted meanwhile.
+                // Always balance a sent press, even if practice starts meanwhile.
                 LiSendMouseButtonEvent(CChar(BUTTON_ACTION_RELEASE), BUTTON_RIGHT)
-                if let onboardingSession {
-                    DispatchQueue.main.async {
-                        guard self.mousepadOnboardingSession() == onboardingSession else { return }
-                        Self.onboardingProbe?.onboardingMousepadRightClick(in: self)
-                    }
-                }
             }
         }
     }
@@ -4419,9 +4431,10 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
             autoDockStopCountdown()
             autoDockStopSettledAlphaTimer()
             if autoDockIsDocked {
+                // Restores both size and the undocked center. Restoring size again
+                // would align the widget with the edge after it has returned.
                 autoDockRestoreWidget(animated: false)
             }
-            autoDockRestoreOriginalSize()
             label.alpha = 1
             autoDockRestoreOriginalAlpha()
         }
