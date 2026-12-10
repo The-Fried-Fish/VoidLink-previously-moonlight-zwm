@@ -2051,7 +2051,7 @@ struct MagnifierOnboardingProgress {
 
 final class MagnifierOnboarding: UIView, MagnifierOnboardingProbe {
     // Bumped from the old first-touch tip's hasTappedMagnifier2 token.
-    private static let completionKey = "hasTappedMagnifier7"
+    private static let completionKey = "hasTappedMagnifier8"
     private static weak var active: MagnifierOnboarding?
 
     @discardableResult

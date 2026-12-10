@@ -110,6 +110,9 @@ protocol MagnifierOnboardingProbe: AnyObject {
                 // A fresh tap must not pair with the gesture that opened the guide.
                 touchTapTimeStamp = 0
                 quickDoubleTapDetected = false
+                touchBegan = false
+                directionPadTouchBegan = false
+                activeTouchesCount = 0
             }
         }
         magnifierOnboardingProbe?.magnifierTouchesChanged(count: magnifierOnboardingSuppressedTouches.count,
@@ -2878,9 +2881,6 @@ protocol MagnifierOnboardingProbe: AnyObject {
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        if handleMagnifierOnboardingTouch(touches, phase: .began) { return }
-        if handleNativeMousepadTouches(touches, with: event, phase: .began) { return }
-        
         self.touchBegan = true
         self.directionPadTouchBegan = true
         self.firstTouchMoved = false
@@ -2888,12 +2888,21 @@ protocol MagnifierOnboardingProbe: AnyObject {
         self.scrollEventSent = false
         self.tickFlag = 0
         // super.touchesBegan(touches, with: event)
-        if OnScreenWidgetView.editMode {self.parentViewController?.touchesBegan(touches, with: event)}
         
-        if !OnScreenWidgetView.editMode && self.touchPadString == "TRACKBALL" {
-            stopTrackballMomentum()
+        if !Self.editMode || nativeMousepadHandler != nil {
+            switch touchPadString {
+            case "TRACKBALL":
+                stopTrackballMomentum()
+            case "MAGNIFIER" where widgetType == .touchPad:
+                if handleMagnifierOnboardingTouch(touches, phase: .began) { return }
+            case "MOUSEPAD" where widgetType == .touchPad:
+                if handleNativeMousepadTouches(touches, with: event, phase: .began) { return }
+            default:
+                break
+            }
         }
         
+        if Self.editMode { self.parentViewController?.touchesBegan(touches, with: event) }
         guard let touch = touches.first else {return}
         // get touchBeganLocation
         
@@ -3335,9 +3344,17 @@ protocol MagnifierOnboardingProbe: AnyObject {
     }
     
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
-        if handleMagnifierOnboardingTouch(touches, phase: .moved) { return }
-        if handleNativeMousepadTouches(touches, with: event, phase: .moved) { return }
         // super.touchesMoved(touches, with: event)
+        if widgetType == .touchPad, !Self.editMode || nativeMousepadHandler != nil {
+            switch touchPadString {
+            case "MAGNIFIER":
+                if handleMagnifierOnboardingTouch(touches, phase: .moved) { return }
+            case "MOUSEPAD":
+                if handleNativeMousepadTouches(touches, with: event, phase: .moved) { return }
+            default:
+                break
+            }
+        }
         if OnScreenWidgetView.editMode {self.parentViewController?.touchesMoved(touches, with: event)}
 
         if !OnScreenWidgetView.editMode {
@@ -3959,9 +3976,17 @@ protocol MagnifierOnboardingProbe: AnyObject {
     }
     
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-        if handleMagnifierOnboardingTouch(touches, phase: .cancelled) { return }
-        magnifierOnboardingProbe?.magnifierTouchesChanged(count: 0, cancelled: true)
-        if handleNativeMousepadTouches(touches, with: event, phase: .cancelled) { return }
+        if widgetType == .touchPad, !Self.editMode || nativeMousepadHandler != nil {
+            switch touchPadString {
+            case "MAGNIFIER":
+                if handleMagnifierOnboardingTouch(touches, phase: .cancelled) { return }
+                magnifierOnboardingProbe?.magnifierTouchesChanged(count: 0, cancelled: true)
+            case "MOUSEPAD":
+                if handleNativeMousepadTouches(touches, with: event, phase: .cancelled) { return }
+            default:
+                break
+            }
+        }
         touchesEnded(touches, with: event)
     }
     
@@ -3970,14 +3995,23 @@ protocol MagnifierOnboardingProbe: AnyObject {
     }
     
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        if handleMagnifierOnboardingTouch(touches, phase: .ended) { return }
-        if handleNativeMousepadTouches(touches, with: event, phase: .ended) { return }
-        magnifierOnboardingProbe?.magnifierTouchesChanged(count: UITouchUtil.touches(in: self, from: event)
-            .filter { $0.phase != .ended && $0.phase != .cancelled }.count, cancelled: false)
         self.touchBegan = false
         // super.touchesEnded(touches, with: event)
-        if OnScreenWidgetView.editMode {self.parentViewController?.touchesEnded(touches, with: event)}
                 
+        if widgetType == .touchPad, !Self.editMode || nativeMousepadHandler != nil {
+            switch touchPadString {
+            case "MAGNIFIER":
+                if handleMagnifierOnboardingTouch(touches, phase: .ended) { return }
+                magnifierOnboardingProbe?.magnifierTouchesChanged(count: UITouchUtil.touches(in: self, from: event)
+                    .filter { $0.phase != .ended && $0.phase != .cancelled }.count, cancelled: false)
+            case "MOUSEPAD":
+                if handleNativeMousepadTouches(touches, with: event, phase: .ended) { return }
+            default:
+                break
+            }
+        }
+
+        if Self.editMode { self.parentViewController?.touchesEnded(touches, with: event) }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         
