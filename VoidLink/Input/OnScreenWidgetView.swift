@@ -224,6 +224,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
     @objc public static var autoDockRestoreInitByViewResize: Bool = false
     @objc public static func set(widget:OnScreenWidgetView, for key:Int16) {
         mapping[key] = widget
+        visibilityHelperStartIfNeeded()
     }
     @objc public static func widgetFor(key:Int16) -> OnScreenWidgetView? {
         return mapping[key]
@@ -232,6 +233,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
         mapping.removeValue(forKey: key)
     }
     @objc public static func clearMappings() {
+        visibilityHelperStop()
         mapping.removeAll()
     }
     @objc public static var unfoldedExclusiveFolderSequence:Int16 = -1
@@ -815,6 +817,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
         }
         self.activePointerIds = []
         self.oscProfile = profile
+        visibilityHelperIncludesDescendants = ["=edit", "=functions", "=widgetKeyboard", "=numpad"].contains(buttonLabel)
         self.inertialScroller = InertialScroller()
         dWheelWalkModeThreshold = stickMaxOffset*0.2
         // self.motionHandler = MotionHandler.shared(profile: profile)
@@ -1075,6 +1078,166 @@ protocol MagnifierOnboardingProbe: AnyObject {
         layoutChanges.removeLast()
     }
     
+    // MARK: - visibilityHelper
+
+    private static var visibilityHelperTimer: Timer?
+    private var visibilityHelperIncludesDescendants = false
+    private var visibilityHelperMaterial: UIVisualEffectView?
+    private var visibilityHelperVibrancy: UIVisualEffectView?
+    private static let visibilityHelperTintOpacityScale: CGFloat = 0.000
+
+    private var visibilityHelperLabelContainer: UIView {
+        visibilityHelperVibrancy?.contentView ?? visibilityHelperMaterial?.contentView ?? self
+    }
+
+    private var visibilityHelperLabelColor: UIColor {
+        visibilityHelperMaterial != nil
+            ? UIColor.label.withAlphaComponent(abs(labelAlpha))
+            : UIColor(white: labelAlpha > 0 ? 1 : 0, alpha: abs(labelAlpha))
+    }
+
+    private var visibilityHelperStrokeColor: UIColor {
+        visibilityHelperMaterial != nil ? .clear
+            : (labelAlpha > 0 ? UIColor.black : UIColor.white).withAlphaComponent(abs(labelAlpha) * 0.43)
+    }
+
+    private var visibilityHelperIsStreamingDefault: Bool {
+        oscProfile.name == "Default" && functionalWidgetDelegate is StreamFrameViewController
+    }
+
+    private var visibilityHelperEligible: Bool {
+        guard !Self.editMode, visibilityHelperIsStreamingDefault,
+              window != nil, superview != nil else { return false }
+        // Only descendants of these folders opt in; all other widgets keep their
+        // authored rendering. Check the whole chain before accepting the hierarchy.
+        var parent = parentSequence
+        var visited: Set<Int16> = []
+        var included = false
+        while parent != -1 {
+            guard visited.insert(parent).inserted, let folder = Self.mapping[parent] else { return false }
+            if folder.isFolder && folder.visibilityHelperIncludesDescendants { included = true }
+            parent = folder.parentSequence
+        }
+        return included
+    }
+
+    private static func visibilityHelperStartIfNeeded() {
+        guard !editMode, visibilityHelperTimer == nil,
+              mapping.values.contains(where: { $0.visibilityHelperIsStreamingDefault && $0.window != nil }) else { return }
+        let timer = Timer(timeInterval: 0.25, repeats: true) { _ in
+            let widgets = Array(mapping.values)
+            for widget in widgets { widget.visibilityHelperUpdate() }
+            if editMode || !widgets.contains(where: { $0.visibilityHelperIsStreamingDefault && $0.window != nil }) {
+                visibilityHelperStop()
+            }
+        }
+        visibilityHelperTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    private static func visibilityHelperStop() {
+        visibilityHelperTimer?.invalidate()
+        visibilityHelperTimer = nil
+        for widget in mapping.values { widget.visibilityHelperRemove() }
+    }
+
+    private func visibilityHelperUpdate() {
+        guard visibilityHelperEligible else { visibilityHelperRemove(); return }
+        // Transparent touch surfaces only get material behind their visible caption.
+        // They never acquire a full-pad blur or a new opaque input surface.
+        if widgetType == .touchPad {
+            let labelVisible = !label.isHidden && !(label.attributedText?.string ?? label.text ?? "").isEmpty
+            let commandVisible = !cmdLabel.isHidden && !(cmdLabel.attributedText?.string ?? cmdLabel.text ?? "").isEmpty
+            if abs(labelAlpha) < 0.001 || (!labelVisible && !commandVisible) {
+                visibilityHelperMaterial?.isHidden = true
+                return
+            }
+        }
+        if visibilityHelperMaterial == nil {
+            let material: UIVisualEffectView
+#if !os(tvOS)
+            material = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterial))
+#else
+            material = UIVisualEffectView(effect: UIBlurEffect(style: .light))
+#endif
+            material.isUserInteractionEnabled = false
+            material.clipsToBounds = true
+            insertSubview(material, at: 0)
+            visibilityHelperMaterial = material
+            if let blur = material.effect as? UIBlurEffect {
+#if !os(tvOS)
+                let foreground = UIVisualEffectView(effect: UIVibrancyEffect(blurEffect: blur, style: .label))
+#else
+                let foreground = UIVisualEffectView(effect: UIVibrancyEffect(blurEffect: blur))
+#endif
+                foreground.isUserInteractionEnabled = false
+                foreground.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                material.contentView.addSubview(foreground)
+                visibilityHelperVibrancy = foreground
+            }
+            visibilityHelperLabelContainer.addSubview(labelStackView)
+            if #available(iOS 17.0, tvOS 17.0, *) {
+                label.preferredVibrancy = .automatic
+                cmdLabel.preferredVibrancy = .automatic
+            }
+            // Reparenting removes constraints installed against the old hierarchy.
+            changeAndActivateContraints()
+            setupAtrributedText()
+        }
+        guard visibilityHelperMaterial != nil else { return }
+        visibilityHelperUpdateGeometry()
+        visibilityHelperApplyTint()
+    }
+
+    private func visibilityHelperUpdateGeometry() {
+        guard let material = visibilityHelperMaterial else { return }
+        let captionOnly = widgetType == .touchPad
+        if captionOnly {
+            let caption = labelStackView.convert(labelStackView.bounds, to: self)
+            material.frame = caption.insetBy(dx: -6, dy: -4)
+            material.layer.cornerRadius = min(10, material.bounds.height / 2)
+            material.isHidden = label.isHidden && cmdLabel.isHidden
+        } else {
+            material.frame = bounds
+            material.layer.cornerRadius = layer.cornerRadius
+            material.isHidden = false
+        }
+        visibilityHelperVibrancy?.frame = material.bounds
+    }
+
+    private func visibilityHelperApplyTint() {
+        guard let material = visibilityHelperMaterial else { return }
+        // Preserve authored values and folder phase. Never lower the effect view's
+        // alpha: native backdrop materials need their compositing surface at alpha 1.
+        let opacity = widgetType == .touchPad ? CGFloat(0)
+            : max(abs(backgroundAlpha) - 0.18, 0) * Self.visibilityHelperTintOpacityScale
+        let tint = UIColor(white: backgroundAlpha > 0 ? 0.1 : 0.9, alpha: 0.41)
+        material.contentView.backgroundColor = tint
+        backgroundColor = .clear
+    }
+
+    private func visibilityHelperRemove() {
+        guard let material = visibilityHelperMaterial else { return }
+        addSubview(labelStackView)
+        material.removeFromSuperview()
+        visibilityHelperMaterial = nil
+        visibilityHelperVibrancy = nil
+        if #available(iOS 17.0, tvOS 17.0, *) {
+            label.preferredVibrancy = .none
+            cmdLabel.preferredVibrancy = .none
+        }
+        if superview != nil { changeAndActivateContraints() }
+        tweakAlpha(tweakBorderAlpha: false, tweakLabelAlpha: false)
+        setupAtrributedText()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        visibilityHelperUpdateGeometry()
+    }
+
+    // MARK: - END visibilityHelper
+
     @objc public func adjustTransparency(alpha: CGFloat, tweakBorderAlpha:Bool){
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -1193,6 +1356,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
         if widgetType == WidgetTypeEnum.touchPad {
             self.backgroundColor = UIColor.clear // make touchPad transparent
         }
+        visibilityHelperApplyTint()
     }
     
     func nearestEven(_ value: CGFloat) -> CGFloat {
@@ -1670,9 +1834,9 @@ protocol MagnifierOnboardingProbe: AnyObject {
         let attr = NSAttributedString(
             string: (self.isFolder && self.folded) ? "[\(text)]" : (self.isFolder ? " 🟡 \(text)" : "\(text)"),
             attributes: [
-                .foregroundColor: UIColor(white:labelAlpha>0 ? 1.0 : 0, alpha: abs(labelAlpha)),     // 填充色
-                .strokeColor: (labelAlpha>0 ? UIColor.black : UIColor.white).withAlphaComponent(abs(labelAlpha)*0.43),          // 描边色
-                .strokeWidth: widgetType == .touchPad ? 7 : (containsNonLatin(text) ? -1 : -4)                   // 负值 = 同时填充
+                .foregroundColor: visibilityHelperLabelColor,     // 填充色
+                .strokeColor: visibilityHelperStrokeColor,          // 描边色
+                .strokeWidth: visibilityHelperMaterial != nil ? 0 : (widgetType == .touchPad ? 7 : (containsNonLatin(text) ? -1 : -4))                   // 负值 = 同时填充
             ]
         )
         label.attributedText = attr
@@ -1698,9 +1862,9 @@ protocol MagnifierOnboardingProbe: AnyObject {
         let cmdAttr = NSAttributedString(
             string: cmdText,
             attributes: [
-                .foregroundColor: UIColor(white:labelAlpha>0 ? 1.0 : 0, alpha: abs(labelAlpha)),
-                .strokeColor: (labelAlpha>0 ? UIColor.black : UIColor.white).withAlphaComponent(abs(labelAlpha)*0.43),
-                .strokeWidth: widgetType == .touchPad ? 7 : (containsNonLatin(cmdText) ? -1 : -4)
+                .foregroundColor: visibilityHelperLabelColor,
+                .strokeColor: visibilityHelperStrokeColor,
+                .strokeWidth: visibilityHelperMaterial != nil ? 0 : (widgetType == .touchPad ? 7 : (containsNonLatin(cmdText) ? -1 : -4))
             ]
         )
         cmdLabel.attributedText = cmdAttr
@@ -1725,7 +1889,8 @@ protocol MagnifierOnboardingProbe: AnyObject {
             baseFontSize = self.shape == "round" ? 22 : 19
         }
 
-        let baseFont = UIFont.boldSystemFont(ofSize: baseFontSize)
+        let baseFont = UIFont.systemFont(ofSize: baseFontSize,
+                                        weight: visibilityHelperMaterial != nil ? .medium : .bold)
         if #available(iOS 13.0, *) {
             if let desc = baseFont.fontDescriptor.withDesign(.rounded) {
                 label.font = UIFont(descriptor: desc, size: 0)
@@ -1829,7 +1994,9 @@ protocol MagnifierOnboardingProbe: AnyObject {
         // self.layer.shadowRadius = 8
         // self.layer.shadowOpacity = 0.5
         
-        addSubview(labelStackView)
+        if labelStackView.superview !== visibilityHelperLabelContainer {
+            visibilityHelperLabelContainer.addSubview(labelStackView)
+        }
         _ = installCustomContentIfNeeded()
         
         if(OnScreenWidgetView.editMode) {self.changeAndActivateContraints()}
@@ -5272,6 +5439,8 @@ protocol MagnifierOnboardingProbe: AnyObject {
         // Resolve them now against the attached workspace viewport.
         resizeWidgetView()
         updateComponentSize()
+        Self.visibilityHelperStartIfNeeded()
+        visibilityHelperUpdate()
     }
 
     override func didMoveToSuperview() {
