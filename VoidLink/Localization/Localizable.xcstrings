@@ -15747,6 +15747,35 @@
         }
       }
     },
+    "Keep the original layout orientation?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the original layout orientation?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是否保持原有布局方向？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是否保持原有佈局方向？"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是否保持原有佈局方向？"
+          }
+        }
+      }
+    },
     "Keep holding, slide your finger to the target button, then release." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22684,6 +22713,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在單點觸控模式下，暫時將滑鼠按鍵操作替換成另一個按鍵"
+          }
+        }
+      }
+    },
+    "Rearrange and resize widgets to keep the original landscape or portrait layout?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rearrange and resize widgets to keep the original landscape or portrait layout?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是否重新排列控件并调整大小，以保持原有的横屏或竖屏布局？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是否重新排列控件並調整大小，以保持原有的橫向或直向佈局？"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是否重新排列控件並調整大小，以保持原有的橫向或直向佈局？"
           }
         }
       }

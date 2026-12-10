@@ -10,6 +10,64 @@ import UIKit
 import SVGKit
 import ObjectiveC.runtime
 
+// MARK: - Streaming widget canvas
+
+/// Keeps a profile's normalized coordinates in its authored direction. Empty space
+/// passes through to the stream; child widgets remain interactive.
+@objc final class WidgetCanvasView: UIButton {
+    @objc var layoutOrientation: OSCLayoutOrientation = .landscape
+    private var isTransitioning = false
+
+    @objc(canvasFrameInBounds:orientation:)
+    static func canvasFrame(in bounds: CGRect, orientation: OSCLayoutOrientation) -> CGRect {
+        guard bounds.width > 0, bounds.height > 0 else { return bounds }
+        let landscape = bounds.width >= bounds.height
+        guard landscape != (orientation == .landscape) else { return bounds }
+        if orientation == .landscape {
+            let height = bounds.width * (bounds.width / bounds.height)
+            return CGRect(x: bounds.minX, y: bounds.maxY - height, width: bounds.width, height: height)
+        }
+        let width = bounds.height * (bounds.height / bounds.width)
+        return CGRect(x: bounds.maxX - width, y: bounds.minY, width: width, height: bounds.height)
+    }
+
+    @objc(updateLayoutInBounds:)
+    func updateLayout(in hostBounds: CGRect) {
+        guard !isTransitioning else { return }
+        let target = Self.canvasFrame(in: hostBounds, orientation: layoutOrientation)
+        if bounds.size != target.size {
+            OnScreenWidgetView.transitionWidgets(in: self, to: target.size, coordinator: nil)
+        }
+        frame = target
+    }
+
+    @objc(transitionToHostSize:coordinator:)
+    func transition(to hostSize: CGSize, coordinator: UIViewControllerTransitionCoordinator) {
+        let oldFrame = frame
+        let target = Self.canvasFrame(in: CGRect(origin: .zero, size: hostSize), orientation: layoutOrientation)
+        isTransitioning = true
+        OnScreenWidgetView.transitionWidgets(in: self, to: target.size, coordinator: coordinator)
+        let registered = coordinator.animate(alongsideTransition: { _ in
+            self.frame = target
+        }, completion: { context in
+            self.isTransitioning = false
+            if context.isCancelled { self.frame = oldFrame }
+            if let host = self.superview { self.updateLayout(in: host.bounds) }
+        })
+        if !registered {
+            isTransitioning = false
+            frame = target
+        }
+    }
+
+    override var canBecomeFocused: Bool { false }
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let target = super.hitTest(point, with: event)
+        return target === self ? nil : target
+    }
+}
+
 // MARK: - Optional onboarding probe
 
 // Returning false preserves the normal touch path. The guide owns this weak probe
@@ -1099,8 +1157,31 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
     private var isUpdatingViewportGeometry = false
     private var sizingConstraints: [NSLayoutConstraint] = []
 
+    // Editor-only virtual region; widgets remain direct children of the editor view.
+    var editorLayoutBounds: CGRect?
+
     var sizeReferenceViewportBounds: CGRect {
-        CGRect(origin: .zero, size: viewportSizeOverride ?? superview?.bounds.size ?? .zero)
+        editorLayoutBounds ?? CGRect(origin: .zero, size: viewportSizeOverride ?? superview?.bounds.size ?? .zero)
+    }
+
+    static func reflowEditorWidgets(in view: UIView, from source: CGRect, to target: CGRect) {
+        guard source.width > 0, source.height > 0, target.width > 0, target.height > 0 else { return }
+        for widget in mapping.values where widget.superview === view {
+            let previous = widget.editorLayoutBounds ?? source
+            func map(_ point: CGPoint) -> CGPoint {
+                CGPoint(x: target.minX + (point.x - previous.minX) / previous.width * target.width,
+                        y: target.minY + (point.y - previous.minY) / previous.height * target.height)
+            }
+            let center = map(widget.center)
+            let storedCenter = map(widget.storedCenter)
+            widget.initialCenter = map(widget.initialCenter)
+            widget.layoutChanges = widget.layoutChanges.map(map)
+            widget.editorLayoutBounds = target
+            widget.viewportTransitionID = UUID()
+            widget.updateViewportGeometry(to: target.size, center: center, storedCenter: storedCenter,
+                                          duration: 0, curve: .linear)
+            widget.viewportSizeOverride = nil
+        }
     }
 
     var sizeReferenceLength: CGFloat {
@@ -1118,7 +1199,7 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
     /// Retain the controls and their input state; only recompute viewport-dependent geometry.
     @objc(transitionWidgetsInView:toSize:coordinator:)
     static func transitionWidgets(in view: UIView, to size: CGSize,
-                                  coordinator: UIViewControllerTransitionCoordinator) {
+                                  coordinator: UIViewControllerTransitionCoordinator?) {
         let oldSize = view.bounds.size
         guard oldSize.width > 0, oldSize.height > 0, size.width > 0, size.height > 0 else { return }
         let widgets = mapping.values.filter { $0.superview === view }
@@ -1157,7 +1238,7 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
                     duration: duration, curve: curve)
             }
         }
-        let registered = coordinator.animate(alongsideTransition: { context in
+        let registered = coordinator?.animate(alongsideTransition: { context in
             update(size, context.isAnimated ? context.transitionDuration : 0, context.completionCurve)
         }, completion: { context in
             // A cancelled interactive transition must also restore the sizing basis.
@@ -1168,7 +1249,7 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
                 widget.viewportSizeOverride = nil
             }
         })
-        if !registered {
+        if registered != true {
             update(size, 0, .linear)
             for widget in widgets where widget.viewportTransitionID == id {
                 widget.viewportSizeOverride = nil

@@ -22,6 +22,7 @@
 #import <UIKit/UIKit.h>
 
 @class LayoutOnScreenControlsViewController;
+@class OSCProfile;
 
 typedef NS_ENUM(NSInteger, TransientHUDPosition) {
     TransientHUDPositionTopLeft,
@@ -50,6 +51,8 @@ typedef NS_ENUM(NSInteger, TransientHUDPosition) {
 @property (nonatomic, strong) ImGuiRenderer *imguiView;
 @property (nonatomic, strong) UIView* virtualGamepadOverlay;
 @property (nonatomic, strong) UIScrollView* scrollView;
+@property (nonatomic, readonly) UIView *widgetCanvasView;
+- (UIView *)widgetCanvasForProfile:(OSCProfile *)profile;
 
 @property (nonatomic, assign) CGPoint streamViewMagnifierContentOffset;
 @property (nonatomic, assign) CGFloat streamViewMagnifierZoomScale;

@@ -866,19 +866,22 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
 - (void) clearOnScreenWidgets{
     OnScreenWidgetView.isTweakingHighlight = false;
     [OnScreenWidgetView clearMappings];
-    for (UIView *subview in self->_streamFrameTopLayerView.subviews) {
-        // 检查子视图是否是特定类型的实例
-        if ([subview isKindOfClass:[OnScreenWidgetView class]]) {
-            // 如果是，就添加到将要被移除的数组中
-            [subview removeFromSuperview];
+    NSArray<UIView *> *containers = self.streamFrameVC.widgetCanvasView
+        ? @[self->_streamFrameTopLayerView, self.streamFrameVC.widgetCanvasView] : @[self->_streamFrameTopLayerView];
+    for (UIView *container in containers) {
+        for (UIView *subview in container.subviews) {
+            if ([subview isKindOfClass:[OnScreenWidgetView class]]) {
+                [subview removeFromSuperview];
+            }
         }
     }
 }
 
 - (CGPoint)denormalizeWidgetPosition:(CGPoint)position {
     if(position.x < 2.01 && position.y < 2.01){
-        position.x = position.x * _streamFrameTopLayerView.bounds.size.width;
-        position.y = position.y * _streamFrameTopLayerView.bounds.size.height;
+        UIView *canvas = self.streamFrameVC.widgetCanvasView ?: _streamFrameTopLayerView;
+        position.x = position.x * canvas.bounds.size.width;
+        position.y = position.y * canvas.bounds.size.height;
     }
     else{
         NSLog(@"invalid coords");
@@ -888,7 +891,10 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
 
 - (WidgetSizeReference)getCurrentWidgetSizeReference{
     if(_widgetSizeTransition == WidgetSizeTransitionKeepWidgetSize) return longSide;
-    else if(_widgetSizeTransition == WidgetSizeTransitionTransitionWithOrientation) return _streamFrameTopLayerView.bounds.size.width > _streamFrameTopLayerView.bounds.size.height ? longSide : shortSide;
+    else if(_widgetSizeTransition == WidgetSizeTransitionTransitionWithOrientation) {
+        UIView *canvas = self.streamFrameVC.widgetCanvasView ?: _streamFrameTopLayerView;
+        return canvas.bounds.size.width > canvas.bounds.size.height ? longSide : shortSide;
+    }
     else return longSide;
 }
 
@@ -913,7 +919,8 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
         if(!hasFolderStateChanged) hasFolderStateChanged = widget.folded != widget.persistedFolded;
     }
     
-    oscProfileMan = [OSCProfilesManager sharedManager:self->_streamFrameTopLayerView.bounds];
+    UIView *canvas = self.streamFrameVC.widgetCanvasView ?: self->_streamFrameTopLayerView;
+    oscProfileMan = [OSCProfilesManager sharedManager:canvas.bounds];
     OSCProfile *newProfile = [oscProfileMan getSelectedProfile];
     
     bool isDefaultProfile = [newProfile.name isEqualToString:@"Default"];
@@ -990,8 +997,9 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
 
         bool hasLegacyWidget = false;
         if(reloadWidgets && !OnScreenWidgetView.editMode){
-            // remove all keyboard widget views first
+            // Clear the previous container before policy can detach its canvas.
             [self clearOnScreenWidgets];
+            UIView *widgetCanvas = [self.streamFrameVC widgetCanvasForProfile:profile];
             
             self->_streamFrameVC.touchDisabled = false;
             self->_streamFrameVC.singleTouchDisabled = false;
@@ -1063,7 +1071,7 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
                     
                     widgetView.hidden = !OnScreenWidgetView.enableFolderAnimation && widgetView.parentSequence != -1;
                     // Add the widgetView to the view controller's view
-                    [self->_streamFrameTopLayerView addSubview:widgetView]; // add keyboard button to the stream frame view. must add it to the target view before setting location.
+                    [widgetCanvas addSubview:widgetView]; // Add to its coordinate canvas before setting location.
                     buttonState.position = [self denormalizeWidgetPosition:buttonState.position];
                     [widgetView setLocationWithPosition:buttonState.position];
                     widgetView.sizeReference = [self getCurrentWidgetSizeReference];
@@ -1113,17 +1121,17 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
             UIView* deepestButton = OnScreenWidgetView.deepestButton;
             NSMutableSet* motionControlButtons = [NSMutableSet new];
             if(deepestButton){
-                for (UIView *subview in self->_streamFrameTopLayerView.subviews) {
+                for (UIView *subview in widgetCanvas.subviews) {
                     if ([subview isKindOfClass:[OnScreenWidgetView class]]) {
                         OnScreenWidgetView* widget = (OnScreenWidgetView* ) subview;
                         if(widget.widgetType == WidgetTypeEnumTouchPad){
-                            [self->_streamFrameTopLayerView insertSubview:subview belowSubview:deepestButton];
+                            [widgetCanvas insertSubview:subview belowSubview:deepestButton];
                         }
                         if(widget.isMotionControlButton) [motionControlButtons addObject:widget];
                     }
                 }
                 for(OnScreenWidgetView* button in motionControlButtons) {
-                    [self->_streamFrameTopLayerView insertSubview:button belowSubview:deepestButton];
+                    [widgetCanvas insertSubview:button belowSubview:deepestButton];
                 }
             }
         }

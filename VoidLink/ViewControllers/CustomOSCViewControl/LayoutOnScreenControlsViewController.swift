@@ -30,6 +30,12 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
         case decelerationRateY
     }
 
+    private var editorWidgetLayoutBounds: CGRect?
+    private var editorWidgetLayoutOrientation: OSCLayoutOrientation?
+    private var editorWidgetProfileName: String?
+    private var layoutDirectionChangeGeneration = 0
+    private weak var layoutDirectionAlert: UIAlertController?
+
     var layoutOSC: LayoutOnScreenControls!
     var onScreenWidgetViews = NSMutableSet()
     var OSCSegmentSelected: Int = 0
@@ -561,13 +567,15 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
 
     private func denormalizeWidgetPosition(_ position: CGPoint) -> CGPoint {
         guard abs(position.x) < 2.01, abs(position.y) < 2.01 else { return position }
-        return CGPoint(x: position.x * view.bounds.width, y: position.y * view.bounds.height)
+        let bounds = editorWidgetLayoutBounds ?? view.bounds
+        return CGPoint(x: bounds.minX + position.x * bounds.width, y: bounds.minY + position.y * bounds.height)
     }
 
     private func getCurrentWidgetSizeReference() -> WidgetSizeReference {
         if widgetSizeTransition == .keepWidgetSize { return .longSide }
         if widgetSizeTransition == .transitionWithOrientation {
-            return view.bounds.width > view.bounds.height ? .longSide : .shortSide
+            let bounds = editorWidgetLayoutBounds ?? view.bounds
+            return bounds.width > bounds.height ? .longSide : .shortSide
         }
         return .longSide
     }
@@ -609,6 +617,14 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
             }
             
             guard let oscProfile = oscProfile else { return }
+            if self.editorWidgetProfileName != oscProfile.name {
+                self.editorWidgetProfileName = oscProfile.name
+                self.layoutDirectionChangeGeneration += 1
+                self.layoutDirectionAlert?.dismiss(animated: false)
+                self.layoutDirectionAlert = nil
+                self.editorWidgetLayoutBounds = nil
+                self.editorWidgetLayoutOrientation = nil
+            }
             
             if self.profileSelectorLoadingMode == .selectProfileFromStreamView, oscProfile.name == "Default" {
                 OnScreenWidgetView.disableFolderAnimation(for: 1)
@@ -692,6 +708,7 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
                 widgetView.walkKeyActionType = OnScreenWidgetView.WalkSprintKeyActionType(rawValue: buttonState.walkKeyActionType) ?? .hold
                 widgetView.walkKeyThreshold = buttonState.walkKeyThreshold
 
+                widgetView.editorLayoutBounds = editorWidgetLayoutBounds
                 self.view.insertSubview(widgetView, belowSubview: self.widgetPanelStack)
                 buttonState.position = self.denormalizeWidgetPosition(buttonState.position)
                 widgetView.setLocation(position: buttonState.position)
@@ -981,10 +998,20 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
             
             let oldSize = view.bounds.size
             guard oldSize.width > 0, oldSize.height > 0, size.width > 0, size.height > 0 else { return }
+            let directionChanged = (oldSize.width >= oldSize.height) != (size.width >= size.height)
+            let previousLayoutBounds = editorWidgetLayoutBounds ?? CGRect(origin: .zero, size: oldSize)
+            let previousDirection = editorWidgetLayoutOrientation ?? (oldSize.width >= oldSize.height ? OSCLayoutOrientation.landscape : .portrait)
+            layoutDirectionChangeGeneration += 1
+            let generation = layoutDirectionChangeGeneration
+            layoutDirectionAlert?.dismiss(animated: false)
+            layoutDirectionAlert = nil
             let scaleX = size.width / oldSize.width
             let scaleY = size.height / oldSize.height
 
-            OnScreenWidgetView.transitionWidgets(in: view, to: size, coordinator: coordinator)
+            // Preserve the normal resize path; the optional direction choice remaps its result.
+            if editorWidgetLayoutBounds == nil {
+                OnScreenWidgetView.transitionWidgets(in: view, to: size, coordinator: coordinator)
+            }
 
             let legacyHistory = layoutOSC.layoutChanges.compactMap { $0 as? OnScreenButtonState }
                 .map { ($0, $0.position) }
@@ -1015,8 +1042,56 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
                 }
                 self.setupWidgetPanel()
                 self.updateViewBounds()
+                guard !context.isCancelled, self.layoutDirectionChangeGeneration == generation else { return }
+                if directionChanged {
+                    if self.editorWidgetLayoutBounds != nil {
+                        OnScreenWidgetView.reflowEditorWidgets(in: self.view, from: previousLayoutBounds, to: self.view.bounds)
+                        self.editorWidgetLayoutBounds = nil
+                        self.editorWidgetLayoutOrientation = nil
+                        for widget in OnScreenWidgetView.mapping.values where widget.superview === self.view {
+                            widget.editorLayoutBounds = nil
+                        }
+                    }
+                    self.offerLayoutDirectionChoice(from: self.view.bounds, direction: previousDirection, generation: generation)
+                } else if self.editorWidgetLayoutBounds != nil {
+                    self.keepWidgetLayoutDirection(from: previousLayoutBounds, direction: previousDirection)
+                }
             })
         }
+    }
+
+    // MARK: - Layout direction choice (no additional canvas view)
+
+    private func offerLayoutDirectionChoice(from source: CGRect, direction: OSCLayoutOrientation, generation: Int) {
+        guard generation == layoutDirectionChangeGeneration, !isBeingDismissed else { return }
+        // A picker may still be closing after the size transition.
+        guard view.window != nil else { return }
+        guard presentedViewController == nil else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+                self?.offerLayoutDirectionChoice(from: source, direction: direction, generation: generation)
+            }
+            return
+        }
+        let alert = UIAlertController(title: "Keep the original layout orientation?".localized,
+                                      message: "Rearrange and resize widgets to keep the original landscape or portrait layout?".localized,
+                                      preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Yes".localized, style: .default) { [weak self] _ in
+            guard let self, self.layoutDirectionChangeGeneration == generation else { return }
+            self.keepWidgetLayoutDirection(from: source, direction: direction)
+        })
+        // The original window-based resize has already completed. No keeps that result.
+        alert.addAction(UIAlertAction(title: "No".localized, style: .cancel))
+        layoutDirectionAlert = alert
+        present(alert, animated: true)
+    }
+
+    private func keepWidgetLayoutDirection(from source: CGRect, direction: OSCLayoutOrientation) {
+        let target = WidgetCanvasView.canvasFrame(in: view.bounds, orientation: direction)
+        OnScreenWidgetView.reflowEditorWidgets(in: view, from: source, to: target)
+        editorWidgetLayoutBounds = target
+        editorWidgetLayoutOrientation = direction
+        hasSavedSinceLastWidgetReload = false
+        if let selectedWidget { refreshPanelForSelectedWidget(selectedWidget) }
     }
 
     @objc private func deviceOrientationDidChange() {
@@ -1597,6 +1672,7 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
         newWidget.autoDockSettledAlpha = widget.autoDockSettledAlpha
         newWidget.revealMode = widget.revealMode
         newWidget.bulkMoveEnabled = widget.bulkMoveEnabled
+        newWidget.editorLayoutBounds = editorWidgetLayoutBounds
         newWidget.layoutUpdateDelegate = self
         newWidget.translatesAutoresizingMaskIntoConstraints = false
         newWidget.widthFactor = widget.widthFactor
@@ -1695,6 +1771,7 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
         widgetView.isHidden = true
         widgetView.sequence = widgetView.getAvailableSequence()
         OnScreenWidgetView.set(widget: widgetView, for: widgetView.sequence)
+        widgetView.editorLayoutBounds = editorWidgetLayoutBounds
         widgetView.layoutUpdateDelegate = self
         widgetView.translatesAutoresizingMaskIntoConstraints = false
         onScreenWidgetViews.add(widgetView)
@@ -1941,7 +2018,8 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
          
         clearSickInput()
         OSCProfilesManager.setLayoutViewBounds(view.bounds)
-        let success = profilesManager.updateSelectedProfile(layoutOSC.oscButtonLayerPool)
+        let success = profilesManager.updateSelectedProfile(layoutOSC.oscButtonLayerPool,
+                                                            layoutOrientation: editorWidgetLayoutOrientation ?? (view.bounds.width >= view.bounds.height ? .landscape : .portrait))
         hasSavedSinceLastWidgetReload = success
         guard sender != nil else { return }
         let message = success

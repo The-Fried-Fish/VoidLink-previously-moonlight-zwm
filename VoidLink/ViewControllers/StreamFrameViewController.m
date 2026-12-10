@@ -136,6 +136,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     BOOL _magnifierViewportInteractionActive;
     BOOL _userIsInteracting;
     bool viewIsBeingResized;
+    WidgetCanvasView *_widgetCanvas;
     bool previousOnScreenWidgetEnabled;
     CGSize _keyboardSize;
     PlotMetrics _decodeMetrics;
@@ -1357,13 +1358,41 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     [_floatingKeyboardButton restorePosition];
 }
 
-- (void)viewDidLayoutSubviews {
-    [super viewDidLayoutSubviews];
-    [self bringFloatingKeyboardButtonToFront];
-    [_floatingKeyboardButton restorePosition];
+#endif
+
+#pragma mark - Widget canvas
+
+- (UIView *)widgetCanvasView {
+    return _widgetCanvas;
 }
 
+- (UIView *)widgetCanvasForProfile:(OSCProfile *)profile {
+    if (![OSCProfilesManager shouldUseWidgetCanvasForProfile:profile]) {
+        [_widgetCanvas removeFromSuperview];
+        _widgetCanvas = nil;
+        return self.view;
+    }
+    if (!_widgetCanvas) {
+        _widgetCanvas = [[WidgetCanvasView alloc] initWithFrame:CGRectZero];
+        _widgetCanvas.isAccessibilityElement = NO;
+        [self.view addSubview:_widgetCanvas];
+    }
+    _widgetCanvas.layoutOrientation = profile.layoutOrientation == OSCLayoutOrientationUnspecified
+        ? OSCLayoutOrientationLandscape : profile.layoutOrientation;
+    [_widgetCanvas updateLayoutInBounds:self.view.bounds];
+    return _widgetCanvas;
+}
+
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    [_widgetCanvas updateLayoutInBounds:self.view.bounds];
+#if !TARGET_OS_TV
+    [self bringFloatingKeyboardButtonToFront];
+    [_floatingKeyboardButton restorePosition];
 #endif
+}
+
+#pragma mark - Streaming controls
 
 // On-screen widgets are added to self.view asynchronously; keep the keyboard button above them so it's always tappable.
 - (void)bringFloatingKeyboardButtonToFront {
@@ -1516,8 +1545,8 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 
 - (void)setUserInteractionEnabledForStreamView:(bool)enabled{
     _streamView.userInteractionEnabled = enabled;
-    for(UIView* view in self.view.subviews){
-        if([view isKindOfClass:[OnScreenWidgetView class]]) view.userInteractionEnabled = enabled;
+    for (OnScreenWidgetView *widget in OnScreenWidgetView.mapping.allValues) {
+        if ([widget isDescendantOfView:self.view]) widget.userInteractionEnabled = enabled;
     }
 }
 
@@ -2774,7 +2803,11 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
         });
     }];
     
-    [OnScreenWidgetView transitionWidgetsInView:self.view toSize:size coordinator:coordinator];
+    if (_widgetCanvas) {
+        [_widgetCanvas transitionToHostSize:size coordinator:coordinator];
+    } else {
+        [OnScreenWidgetView transitionWidgetsInView:self.view toSize:size coordinator:coordinator];
+    }
 
     dispatch_time_t delay = dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1 * NSEC_PER_SEC));
     dispatch_after(delay, dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{

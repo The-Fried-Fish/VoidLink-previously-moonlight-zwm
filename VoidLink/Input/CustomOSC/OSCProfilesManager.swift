@@ -14,6 +14,15 @@ import UIKit
 @objcMembers
 class OSCProfilesManager: NSObject {
     private static let profilesDefaultsKey = "OSCProfiles"
+    private static let templateProfileNamesKey = "OSCTemplateProfileNames"
+
+    @objc(shouldUseWidgetCanvasForProfile:)
+    static func shouldUseWidgetCanvas(for profile: OSCProfile) -> Bool {
+        if profile.layoutOrientation != .unspecified { return true }
+        if profile.name == "Default" { return true }
+        // Read the small import manifest, not the full persisted profile archive.
+        return (UserDefaults.standard.stringArray(forKey: templateProfileNamesKey) ?? []).contains(profile.name)
+    }
     // private static let widgetProfileUpdatedKey = "widgetProfileUpdated-20260606"
     // private static let widgetProfileUpdatedKey = "widgetProfileUpdated-20260801"
     // private static let widgetProfileUpdatedKey = "widgetProfileUpdated-20261016"
@@ -253,7 +262,9 @@ class OSCProfilesManager: NSObject {
             let fileData = try Data(contentsOf: URL(fileURLWithPath: filePath), options: .mappedIfSafe)
             let profilePayloadData = try ProfileFileContainer.unpackedData(from: fileData)
             if let profilesEncoded = try NSKeyedUnarchiver.unarchivedObject(ofClasses: [NSMutableData.self, NSMutableArray.self], from: profilePayloadData) as? NSMutableArray {
+                let templateNames = decodeProfiles(from: profilesEncoded).compactMap { ($0 as? OSCProfile)?.name }
                 importEncodedProfiles(profilesEncoded)
+                UserDefaults.standard.set(Array(Set(templateNames)).sorted(), forKey: Self.templateProfileNamesKey)
                 if let selectedIndex = selectedIndex {
                     setProfileToSelected(selectedIndex)
                 }
@@ -385,13 +396,14 @@ class OSCProfilesManager: NSObject {
         persistProfiles(profiles)
     }
 
-    func updateSelectedProfile(_ oscButtonLayers: NSMutableSet) -> Bool {
+    func updateSelectedProfile(_ oscButtonLayers: NSMutableSet, layoutOrientation: OSCLayoutOrientation) -> Bool {
         let buttonStatesEncoded = convertOnScreenControllerAndWidgetsToButtonStates(oscButtonLayers)
         if getIndexOfSelectedProfile() == 0 {
             return false
         }
 
         let selectedProfile = getSelectedProfile()
+        selectedProfile.layoutOrientation = layoutOrientation
         selectedProfile.buttonStatesEncoded = buttonStatesEncoded
         selectedProfile.unfoldedExclusiveFolderSequence = OnScreenWidgetView.unfoldedExclusiveFolderSequence
         selectedProfile.postExclusiveUnfoldedSequences = Set(OnScreenWidgetView.postExclusiveUnfoldedSequences.map { NSNumber(value: $0) })
@@ -480,7 +492,11 @@ class OSCProfilesManager: NSObject {
 
         widgetSizeTransition = .keepWidgetSize
         for widgetView in OnScreenWidgetView.mapping.values {
-            let normalizedPosition = normalizeWidgetPosition(widgetView.storedCenter, in: widgetView.sizeReferenceViewportBounds)
+            let bounds = widgetView.sizeReferenceViewportBounds
+            let normalizedPosition = widgetView.editorLayoutBounds != nil && bounds.width > 0 && bounds.height > 0
+                ? CGPoint(x: (widgetView.storedCenter.x - bounds.minX) / bounds.width,
+                          y: (widgetView.storedCenter.y - bounds.minY) / bounds.height)
+                : normalizeWidgetPosition(widgetView.storedCenter, in: bounds)
             let buttonState = OnScreenButtonState(buttonName: widgetView.cmdString, buttonType: 1, andPosition: normalizedPosition)
             buttonState.alias = widgetView.widgetLabel
             buttonState.sequence = widgetView.sequence
