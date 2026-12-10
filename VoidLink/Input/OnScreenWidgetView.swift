@@ -82,8 +82,40 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
     func onboardingMousepadRightClick(in widget: OnScreenWidgetView)
 }
 
+protocol MagnifierOnboardingProbe: AnyObject {
+    func magnifierTouchesChanged(count: Int, cancelled: Bool)
+    func magnifierDidMove(touchCount: Int, translation: CGVector, pinchDelta: CGFloat)
+    func magnifierDidReset()
+}
+
 @objc class OnScreenWidgetView: UIButton {
     static weak var onboardingProbe: OnScreenWidgetOnboardingProbe?
+    weak var magnifierOnboardingProbe: MagnifierOnboardingProbe?
+    private var magnifierOnboardingSuppressedTouches: Set<UITouch> = []
+
+    // The gesture that opens the guide must end before any native magnifier input.
+    private func handleMagnifierOnboardingTouch(_ touches: Set<UITouch>, phase: OnScreenWidgetOnboardingTouchPhase) -> Bool {
+        guard touchPadString == "MAGNIFIER", !Self.editMode else { return false }
+        switch phase {
+        case .began:
+            let started = MagnifierOnboarding.beginIfNeeded(on: self)
+            guard started || !magnifierOnboardingSuppressedTouches.isEmpty else { return false }
+            magnifierOnboardingSuppressedTouches.formUnion(touches)
+        case .moved:
+            return !magnifierOnboardingSuppressedTouches.isEmpty
+        case .ended, .cancelled:
+            guard !magnifierOnboardingSuppressedTouches.isDisjoint(with: touches) else { return false }
+            magnifierOnboardingSuppressedTouches.subtract(touches)
+            if magnifierOnboardingSuppressedTouches.isEmpty {
+                // A fresh tap must not pair with the gesture that opened the guide.
+                touchTapTimeStamp = 0
+                quickDoubleTapDetected = false
+            }
+        }
+        magnifierOnboardingProbe?.magnifierTouchesChanged(count: magnifierOnboardingSuppressedTouches.count,
+                                                         cancelled: phase == .cancelled)
+        return true
+    }
 
     // Practice-scoped cancellation prevents a delayed click from pressing the mouse
     // again after Skip/background cleanup has already released it. Normal clicks use nil.
@@ -2846,6 +2878,7 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if handleMagnifierOnboardingTouch(touches, phase: .began) { return }
         if handleNativeMousepadTouches(touches, with: event, phase: .began) { return }
         
         self.touchBegan = true
@@ -2900,6 +2933,10 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
         
         if !OnScreenWidgetView.editMode {
             if self.hasTemporaryLabel, !self.label.isHidden {self.label.isHidden = true}
+            if self.widgetType == .touchPad, self.touchPadString == "MAGNIFIER" {
+                magnifierOnboardingProbe?.magnifierTouchesChanged(count: UITouchUtil.touches(in: self, from: event)
+                    .filter { $0.phase != .ended && $0.phase != .cancelled }.count, cancelled: false)
+            }
             
             if self.widgetType == WidgetTypeEnum.touchPad && touches.count == 1{ // don't use event?.allTouches?.count here, it will counts all touches including the ones captured by other UIViews
                 switch self.touchPadString {
@@ -2947,10 +2984,10 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
                 case "LTPAD", "RTPAD","MOUSEWHEEL", "WHEEL", "DISCRETEWHEEL", "DSWHEEL":
                     self.handleTouchpadDoubleTapButtonDownEvent()
                 case "MAGNIFIER":
-                    GenericUtils.handleMagnifierTip(in: self.parentViewController)
                     if quickDoubleTapDetected && activeTouchesCount == 1 {
                         OnScreenWidgetView.profileChangedDuringStreaming = true
                         self.functionalWidgetDelegate?.resetMagnifierStreamView(animated: self.animatesTransition)
+                        magnifierOnboardingProbe?.magnifierDidReset()
                     }
                 default:
                     break
@@ -3298,6 +3335,7 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
     }
     
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if handleMagnifierOnboardingTouch(touches, phase: .moved) { return }
         if handleNativeMousepadTouches(touches, with: event, phase: .moved) { return }
         // super.touchesMoved(touches, with: event)
         if OnScreenWidgetView.editMode {self.parentViewController?.touchesMoved(touches, with: event)}
@@ -3564,6 +3602,7 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
                 dy: vector.dy * self.sensitivityFactorY
             )
             self.functionalWidgetDelegate?.magnifierMoveStreamView(translation: translation)
+            magnifierOnboardingProbe?.magnifierDidMove(touchCount: 1, translation: translation, pinchDelta: 0)
         case 2:
             let touch1 = currentTouches[0]
             let touch2 = currentTouches[1]
@@ -3578,6 +3617,8 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
                 translation: translation,
                 pinchDelta: pinchDelta * self.sensitivityFactorX
             )
+            magnifierOnboardingProbe?.magnifierDidMove(touchCount: 2, translation: translation,
+                                                      pinchDelta: pinchDelta * self.sensitivityFactorX)
         default:
             break
         }
@@ -3918,6 +3959,8 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
     }
     
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if handleMagnifierOnboardingTouch(touches, phase: .cancelled) { return }
+        magnifierOnboardingProbe?.magnifierTouchesChanged(count: 0, cancelled: true)
         if handleNativeMousepadTouches(touches, with: event, phase: .cancelled) { return }
         touchesEnded(touches, with: event)
     }
@@ -3927,7 +3970,10 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
     }
     
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if handleMagnifierOnboardingTouch(touches, phase: .ended) { return }
         if handleNativeMousepadTouches(touches, with: event, phase: .ended) { return }
+        magnifierOnboardingProbe?.magnifierTouchesChanged(count: UITouchUtil.touches(in: self, from: event)
+            .filter { $0.phase != .ended && $0.phase != .cancelled }.count, cancelled: false)
         self.touchBegan = false
         // super.touchesEnded(touches, with: event)
         if OnScreenWidgetView.editMode {self.parentViewController?.touchesEnded(touches, with: event)}

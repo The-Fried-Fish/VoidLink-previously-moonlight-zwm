@@ -1991,6 +1991,230 @@ enum OnboardingTerminationUI {
 }
 #endif
 
+// MARK: - Magnifier onboarding: gesture progress and one-time token
+
+struct MagnifierOnboardingProgress {
+    enum Step { case pan, pinchAndMove, restore, completed }
+    private(set) var step: Step = .pan
+    private(set) var waitingForRelease = false
+    private var touchCount = 0
+    private var practiceStartedAt: CFTimeInterval?
+    private var hasTranslation = false
+    private var hasPinch = false
+
+    mutating func waitForInitialRelease() {
+        waitingForRelease = true
+    }
+
+    mutating func touchesChanged(count: Int, cancelled: Bool = false) {
+        touchCount = count
+        if count == 0 { waitingForRelease = false }
+        if cancelled || count != (step == .pan ? 1 : 2) {
+            practiceStartedAt = nil
+            hasTranslation = false
+            hasPinch = false
+        }
+    }
+
+    mutating func moved(touchCount: Int, translation: CGVector, pinchDelta: CGFloat, now: CFTimeInterval) {
+        if self.touchCount != touchCount { touchesChanged(count: touchCount) }
+        guard !waitingForRelease, step == .pan || step == .pinchAndMove,
+              touchCount == (step == .pan ? 1 : 2) else { return }
+        let translated = hypot(translation.dx, translation.dy) > 0.01
+        let pinched = abs(pinchDelta) > 0.01
+        guard translated || pinched else { return }
+        hasTranslation = hasTranslation || translated
+        hasPinch = hasPinch || pinched
+        if practiceStartedAt == nil { practiceStartedAt = now }
+        advanceIfReady(now: now)
+    }
+
+    mutating func advanceIfReady(now: CFTimeInterval) {
+        guard !waitingForRelease, let started = practiceStartedAt,
+              now - started >= 1, hasTranslation,
+              step == .pan || (step == .pinchAndMove && hasPinch) else { return }
+        step = step == .pan ? .pinchAndMove : .restore
+        waitingForRelease = true
+        practiceStartedAt = nil
+        hasTranslation = false
+        hasPinch = false
+    }
+
+    mutating func didReset() -> Bool {
+        guard step == .restore, !waitingForRelease, touchCount == 1 else { return false }
+        step = .completed
+        return true
+    }
+}
+
+// MARK: - Magnifier onboarding: spotlight and native gesture probe
+
+final class MagnifierOnboarding: UIView, MagnifierOnboardingProbe {
+    // Bumped from the old first-touch tip's hasTappedMagnifier2 token.
+    private static let completionKey = "hasTappedMagnifier7"
+    private static weak var active: MagnifierOnboarding?
+
+    @discardableResult
+    static func beginIfNeeded(on widget: OnScreenWidgetView) -> Bool {
+#if !os(tvOS)
+        guard !OnScreenWidgetView.editMode, !PublicUtils.isRunningOnMacAsiPadApp,
+              !UserDefaults.standard.bool(forKey: completionKey), active == nil,
+              OnScreenWidgetView.onboardingProbe == nil,
+              widget.touchPadString == "MAGNIFIER", widget.functionalWidgetDelegate != nil,
+              let window = widget.window else { return false }
+        let guide = MagnifierOnboarding(widget: widget, frame: window.bounds)
+        guide.progress.waitForInitialRelease()
+        active = guide
+        widget.magnifierOnboardingProbe = guide
+        window.addSubview(guide)
+        guide.updatePrompt()
+        guide.displayLink = CADisplayLink(target: guide, selector: #selector(tick))
+        guide.displayLink?.preferredFramesPerSecond = 30
+        guide.displayLink?.add(to: .main, forMode: .common)
+        return true
+#else
+        return false
+#endif
+    }
+
+    private weak var widget: OnScreenWidgetView?
+    private var progress = MagnifierOnboardingProgress()
+    private var displayLink: CADisplayLink?
+    private let shade = CAShapeLayer()
+    private let outline = CAShapeLayer()
+    private let arrows = CAShapeLayer()
+    private let panel = UIView()
+    private let heading = UILabel()
+    private let message = UILabel()
+    private var focus = CGRect.zero
+
+    private init(widget: OnScreenWidgetView, frame: CGRect) {
+        self.widget = widget
+        super.init(frame: frame)
+        autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        backgroundColor = .clear
+        isMultipleTouchEnabled = true
+        accessibilityViewIsModal = true
+        OnboardingStyle.configureShade(shade)
+        shade.fillColor = UIColor.black.withAlphaComponent(0.5).cgColor
+        OnboardingStyle.configureStroke(outline)
+        OnboardingStyle.configureStroke(arrows)
+        for shape in [shade, outline, arrows] { layer.addSublayer(shape) }
+        panel.backgroundColor = UIColor(white: 0.08, alpha: 0.94)
+        panel.layer.cornerRadius = 16
+        panel.isUserInteractionEnabled = false
+        heading.font = .boldSystemFont(ofSize: 20)
+        heading.textColor = .white
+        heading.numberOfLines = 0
+        message.font = .systemFont(ofSize: 18)
+        message.textColor = .white
+        message.numberOfLines = 0
+        panel.addSubview(heading)
+        panel.addSubview(message)
+        addSubview(panel)
+        NotificationCenter.default.addObserver(self, selector: #selector(interrupted),
+                                               name: UIApplication.didEnterBackgroundNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(interrupted),
+                                               name: UIApplication.willResignActiveNotification, object: nil)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+    deinit { NotificationCenter.default.removeObserver(self) }
+
+    private func updatePrompt() {
+        heading.text = "Magnifier".localized
+        let prompt: String
+        switch progress.step {
+        case .pan: prompt = "Use one finger to [pan] the stream view.".localized
+        case .pinchAndMove: prompt = "Use two fingers to [zoom and move] the stream view.".localized
+        case .restore: prompt = "Double-tap with one finger to restore the stream view.".localized
+        case .completed: return
+        }
+        message.text = progress.waitingForRelease ? "Lift your fingers, then continue.".localized + "\n" + prompt : prompt
+        setNeedsLayout()
+        UIAccessibility.post(notification: .screenChanged, argument: message)
+    }
+
+    func magnifierTouchesChanged(count: Int, cancelled: Bool) {
+        let step = progress.step
+        let waiting = progress.waitingForRelease
+        if !cancelled { progress.advanceIfReady(now: CACurrentMediaTime()) }
+        progress.touchesChanged(count: count, cancelled: cancelled)
+        if step != progress.step || waiting != progress.waitingForRelease { updatePrompt() }
+    }
+
+    func magnifierDidMove(touchCount: Int, translation: CGVector, pinchDelta: CGFloat) {
+        let step = progress.step
+        progress.moved(touchCount: touchCount, translation: translation, pinchDelta: pinchDelta, now: CACurrentMediaTime())
+        if step != progress.step { updatePrompt() }
+    }
+
+    func magnifierDidReset() {
+        guard progress.didReset() else { return }
+        UserDefaults.standard.set(true, forKey: Self.completionKey)
+        dismiss()
+    }
+
+    @objc private func tick() {
+        guard let widget, widget.window === window, !widget.isHidden, widget.isUserInteractionEnabled,
+              OnScreenWidgetView.mapping[widget.sequence] === widget, !OnScreenWidgetView.editMode else { dismiss(); return }
+        let step = progress.step
+        progress.advanceIfReady(now: CACurrentMediaTime())
+        if step != progress.step { updatePrompt() }
+        setNeedsLayout()
+    }
+
+    @objc private func interrupted() { dismiss() }
+
+    private func dismiss() {
+        displayLink?.invalidate()
+        displayLink = nil
+        if widget?.magnifierOnboardingProbe === self { widget?.magnifierOnboardingProbe = nil }
+        if Self.active === self { Self.active = nil }
+        removeFromSuperview()
+        UIAccessibility.post(notification: .screenChanged, argument: nil)
+    }
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        guard let widget, !widget.isHidden, widget.isUserInteractionEnabled, focus.contains(point) else { return self }
+        return widget.hitTest(convert(point, to: widget), with: event) ?? self
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard let widget else { return }
+        focus = widget.convert(widget.bounds, to: self).intersection(bounds)
+        guard !focus.isNull, !focus.isEmpty else { return }
+        let hole = UIBezierPath(roundedRect: focus, cornerRadius: 12)
+        let mask = UIBezierPath(rect: bounds)
+        mask.append(hole)
+        shade.path = mask.cgPath
+        outline.path = hole.cgPath
+        let safe = bounds.inset(by: safeAreaInsets).insetBy(dx: 16, dy: 12)
+        let width = min(380, safe.width)
+        let textWidth = max(1, width - 32)
+        let headingHeight = ceil(heading.sizeThatFits(CGSize(width: textWidth, height: .greatestFiniteMagnitude)).height)
+        let bodyHeight = ceil(message.sizeThatFits(CGSize(width: textWidth, height: .greatestFiniteMagnitude)).height)
+        let height = min(safe.height, headingHeight + bodyHeight + 44)
+        let x = min(max(focus.midX - width / 2, safe.minX), safe.maxX - width)
+        let candidates = [
+            CGRect(x: x, y: focus.minY - height - 20, width: width, height: height),
+            CGRect(x: x, y: focus.maxY + 20, width: width, height: height),
+            CGRect(x: focus.minX - width - 20, y: min(max(focus.midY - height / 2, safe.minY), safe.maxY - height), width: width, height: height),
+            CGRect(x: focus.maxX + 20, y: min(max(focus.midY - height / 2, safe.minY), safe.maxY - height), width: width, height: height)
+        ]
+        panel.frame = candidates.first(where: { safe.contains($0) })
+            ?? CGRect(x: safe.minX, y: safe.minY, width: width, height: height)
+        heading.frame = CGRect(x: 16, y: 14, width: textWidth, height: headingHeight)
+        message.frame = CGRect(x: 16, y: 24 + headingHeight, width: textWidth, height: max(1, height - headingHeight - 38))
+        let arrow = UIBezierPath()
+        if !panel.frame.intersects(focus) { OnboardingStyle.appendArrow(from: panel.frame, to: focus, path: arrow) }
+        arrows.path = arrow.cgPath
+    }
+}
+
+// MARK: - END Magnifier onboarding
+
 // MARK: - Layout editor onboarding: UI adapter contracts
 
 // UI implementations own these anchors/events. The tour does not reference the

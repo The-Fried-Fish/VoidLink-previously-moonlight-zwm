@@ -246,32 +246,6 @@ import UIKit
         return false
     }
     
-    @objc public static var hasTappedMagnifier = false
-    @objc public static func isFirstTappingMagnifier() -> Bool {
-        guard !hasTappedMagnifier else { return false }
-        hasTappedMagnifier = true
-        let key = "hasTappedMagnifier2"
-        let defaults = UserDefaults.standard
-        let launchedBefore = defaults.bool(forKey: key)
-        if !launchedBefore {
-            defaults.set(true, forKey: key)
-            return true
-        }
-        return false
-    }
-    @objc public static func handleMagnifierTip(in vc: UIViewController?) {
-        if isFirstTappingMagnifier() {
-            AlertControllerUtil.showAlert(
-                in: vc,
-                title: LocalizationHelper.localizedString(forKey: "Magnifier"),
-                message: "\n\(LocalizationHelper.localizedString(forKey: "magnifierTip"))\n\n\(LocalizationHelper.localizedString(forKey: "magnifierPersistTip"))",
-                withCancel: false,
-                buttonTitle: LocalizationHelper.localizedString(forKey: "Got it!"),
-                countdown: 5,
-            )
-        }
-    }
-    
     @objc public static var hasTappedVelocityBasedTouchpad = false
     @objc public static func isFirstTappingVelocityBasedTouchpad() -> Bool {
         guard !hasTappedVelocityBasedTouchpad else { return false }
