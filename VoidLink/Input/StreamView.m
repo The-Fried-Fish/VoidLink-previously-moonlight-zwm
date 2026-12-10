@@ -1017,7 +1017,7 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
                 if (![candidate.name isEqualToString:@"Default"]) continue;
                 for (NSData *encoded in candidate.buttonStatesEncoded) {
                     OnScreenButtonState *state = [self->oscProfileMan unarchiveButtonStateEncoded:encoded];
-                    if (state.widgetType == CustomOnScreenWidget && [state.alias isEqualToString:@"=kbm"]) {
+                    if (state.widgetType == CustomOnScreenWidget && [state.alias isEqualToString:@"=virtualGamepad"]) {
                         widgetProfile = candidate;
                         break;
                     }
@@ -1174,14 +1174,19 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
             [OnScreenWidgetView restoreFoldedStates];
             if (embeddingLayout) {
                 OnScreenWidgetView *destination = nil;
+                OnScreenWidgetView *clearTarget = nil;
                 for (OnScreenWidgetView *widget in OnScreenWidgetView.mapping.allValues) {
-                    if (widget.isFolder && [widget.widgetLabel isEqualToString:@"=kbm"]) {
+                    if (widget.isFolder && [widget.widgetLabel isEqualToString:@"=virtualGamepad"]) {
                         destination = widget;
-                        break;
                     }
+                    if (widget.isFolder && [widget.widgetLabel isEqualToString:@"=kbm"]) {
+                        clearTarget = widget;
+                    }
+                    if(destination && clearTarget) break;
                 }
                 if (destination) {
                     [OnScreenWidgetView disableFolderAnimationFor:2];
+                    [OnScreenWidgetView clearSubWidgetsFor:clearTarget recursive:YES];
                     [OnScreenWidgetView clearSubWidgetsFor:destination recursive:YES];
                     NSMutableSet *survivingUnfolded = [OnScreenWidgetView.postExclusiveUnfoldedSequences mutableCopy];
                     for (NSNumber *sequence in OnScreenWidgetView.postExclusiveUnfoldedSequences) {
