@@ -645,128 +645,15 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
     }
 
     private func loadWidgets(from oscProfile: OSCProfile, to folder: OnScreenWidgetView? = nil) {
-        var sequence: Int16 = folder == nil ? -1 : (folder?.getAvailableSequence() ?? -1)
-        var importedWidgetSequenceMap: [Int16: Int16] = [:]
-        var independentWidgetSequencesPriorToImport: [Int16] = []
-        var newWidgetBatch: Set<OnScreenWidgetView> = Set()
-        
-        var hasLegacyWidget = false
-        for case let encoded as Data in oscProfile.buttonStatesEncoded {
-            if PublicUtils.isSimulator {continue}
-
-            guard let buttonState = self.profilesManager?.unarchiveButtonStateEncoded(encoded) else { continue }
-            
-            if folder != nil {
-                if buttonState.alias == "=widgets"
-                    || buttonState.alias == "=pickProfile"
-                    || buttonState.alias == "=widgetTool" {
-                    continue
-                }
-            }
-            
-            if buttonState.widgetType == 1 {
-                let widgetView = OnScreenWidgetView.widget(cmdString: buttonState.name, buttonLabel: buttonState.alias, shape: buttonState.widgetShape, profile: oscProfile)
-                guard let widgetView = widgetView else {continue}
-                // Apply the style first; persisted attributes below override its defaults.
-                widgetView.gamingWidgetStyle = GamingWidgetStyle(rawValue: buttonState.gamingWidgetStyle) ?? .brokenRing
-                widgetView.sequence = (buttonState.sequence == -1 || folder != nil) ? {
-                    sequence += 1
-                    return sequence
-                }() : buttonState.sequence
-                
-                OnScreenWidgetView.set(widget: widgetView, for: widgetView.sequence)
-                widgetView.sequenceSet = buttonState.sequenceSet as? Set<Int16> ?? Set()
-                widgetView.parentSequence = buttonState.parentSequence
-                widgetView.autoDockIdleDuration = TimeInterval(buttonState.autoDockTimer)
-                widgetView.autoDockSettledAlpha = CGFloat(buttonState.dockedAlpha)
-                widgetView.folded = buttonState.folded
-                widgetView.revealMode = RevealMode(rawValue: Int(buttonState.revealMode)) ?? .coexist
-                widgetView.bulkMoveEnabled = buttonState.bulkMoveEnabled
-                widgetView.layoutUpdateDelegate = self
-                widgetView.translatesAutoresizingMaskIntoConstraints = false
-                widgetView.widthFactor = buttonState.widthFactor
-                widgetView.heightFactor = buttonState.heightFactor
-                widgetView.borderWidth = buttonState.borderWidth
-                widgetView.highlightSizeFactor = buttonState.highlightSizeFactor
-                widgetView.autoTapInterval = Int(buttonState.autoTapInterval)
-                widgetView.autoTapRepeats = UInt32(buttonState.autoTapRepeats)
-                widgetView.setVibration(style: Int(buttonState.vibrationStyle))
-                widgetView.mouseButtonAction = MouseButtonAction(rawValue: Int(buttonState.mouseButtonAction)) ?? .hovering
-                widgetView.animatesTransition = buttonState.animatesTransition
-                widgetView.sensitivityFactorY = buttonState.sensitivityFactorY
-                widgetView.slideThreshold = buttonState.slideThreshold
-                widgetView.yawFactor = buttonState.yawFactor
-                widgetView.pitchFactor = buttonState.pitchFactor
-                widgetView.rollFactor = buttonState.rollFactor
-                widgetView.decelerationRateX = buttonState.decelerationRateX
-                widgetView.decelerationRateY = buttonState.decelerationRateY
-                widgetView.dWheelWalkModeThreshold = buttonState.walkModeThreshold
-                widgetView.minStickOffset = buttonState.minStickOffset
-                widgetView.buttonMode = ButtonMode(rawValue: Int(buttonState.buttonMode)) ?? .slideToToggle
-                widgetView.sprintKeyActionType = OnScreenWidgetView.WalkSprintKeyActionType(rawValue: buttonState.sprintKeyActionType) ?? .hold
-                widgetView.sprintKeyThreshold = buttonState.sprintKeyThreshold
-                widgetView.walkKeyActionType = OnScreenWidgetView.WalkSprintKeyActionType(rawValue: buttonState.walkKeyActionType) ?? .hold
-                widgetView.walkKeyThreshold = buttonState.walkKeyThreshold
-
-                widgetView.editorLayoutBounds = editorWidgetLayoutBounds
-                self.view.insertSubview(widgetView, belowSubview: self.widgetPanelStack)
-                buttonState.position = self.denormalizeWidgetPosition(buttonState.position)
-                widgetView.setLocation(position: buttonState.position)
-                widgetView.sizeReference = self.getCurrentWidgetSizeReference().rawValue
-                widgetView.resizeWidgetView()
-                widgetView.adjustTransparency(alpha: buttonState.backgroundAlpha, tweakBorderAlpha: false)
-                widgetView.tweakLabelAlpha(alpha: buttonState.labelAlpha)
-                widgetView.tweakBorderAlpha(alpha: buttonState.borderAlpha)
-                widgetView.tweakHighlightAlpha(alpha: buttonState.highlightAlpha)
-                widgetView.adjustBorder(width: buttonState.borderWidth)
-                ///
-                widgetView.sensitivityFactorX = buttonState.sensitivityFactorX
-                widgetView.componentSizeFactor = buttonState.componentSizeFactor
-                widgetView.touchPointAnchored = buttonState.touchPointAnchored
-                widgetView.stickIndicatorOffset = buttonState.stickIndicatorOffset
-                
-                self.onScreenWidgetViews.add(widgetView)
-                
-                guard let folder = folder else { continue }
-                if !folder.folded {
-                    if widgetView.parentSequence == -1 {
-                        folder.sequenceSet.insert(widgetView.sequence)
-                        widgetView.parentSequence = folder.sequence
-                        independentWidgetSequencesPriorToImport.append(widgetView.sequence)
-                    }
-                    importedWidgetSequenceMap[buttonState.sequence] = widgetView.sequence
-                    newWidgetBatch.insert(widgetView)
-                }
-                
-            } else if buttonState.widgetType == 0 {
-                hasLegacyWidget = true
-            }
-        }
-        
-        if let folder = folder {
-            for widget in newWidgetBatch where
-            widget.parentSequence != -1
-            && widget != folder
-            {
-                if widget.isFolder {widget.sequenceSet = Set(widget.sequenceSet.map {importedWidgetSequenceMap[$0] ?? -1})}
-                if !independentWidgetSequencesPriorToImport.contains(widget.sequence) {
-                    widget.parentSequence = importedWidgetSequenceMap[widget.parentSequence] ?? folder.sequence
-                    if widget.parentSequence == folder.sequence {
-                        folder.sequenceSet.insert(widget.sequence)
-                    }
-                }
-                // print("label: \(widget.widgetLabel) sequence: \(widget.sequence) set: \(widget.sequenceSet) parent: \(String(describing: OnScreenWidgetView.mapping[widget.parentSequence]?.widgetLabel))")
-            }
+        let hasLegacyWidget = OnScreenWidgetView.loadWidgets(from: oscProfile, to: folder) { widgetView, buttonState in
+            widgetView.layoutUpdateDelegate = self
+            widgetView.editorLayoutBounds = self.editorWidgetLayoutBounds
+            self.view.insertSubview(widgetView, belowSubview: self.widgetPanelStack)
+            widgetView.setLocation(position: self.denormalizeWidgetPosition(buttonState.position))
+            widgetView.sizeReference = self.getCurrentWidgetSizeReference().rawValue
+            self.onScreenWidgetViews.add(widgetView)
         }
 
-        for case let widget as OnScreenWidgetView in self.onScreenWidgetViews {
-            widget.accessWidgetAttributes()
-        }
-        
-        OnScreenWidgetView.unfoldedExclusiveFolderSequence = folder == nil ? -1 : oscProfile.unfoldedExclusiveFolderSequence
-        if folder == nil {OnScreenWidgetView.setPostExclusiveUnfoldeds(oscProfile.postExclusiveUnfoldedSequences as NSSet)}
-        OnScreenWidgetView.restoreFoldedStates()
-        
         if hasLegacyWidget {
             self.reloadLegacyOnScreenControls(oscProfile)
         } else {
@@ -2026,6 +1913,18 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
             ? LocalizationHelper.localizedString(forKey: "profileSaveTip")
             : LocalizationHelper.localizedString(forKey: "Profile Default can not be overwritten")
         let alert = UIAlertController(title: success ? LocalizationHelper.localizedString(forKey: "Profile updated successfully") : "", message: message, preferredStyle: .alert)
+        if success {
+            let isEmbedded = profilesManager.getSelectedProfile().embedWithDefaultLayout
+            let embeddingTitle = isEmbedded ? "Cancel embedding".localized : "Embed with default layout".localized
+            alert.addAction(UIAlertAction(title: embeddingTitle, style: .default) { [weak self] _ in
+                guard let self else { return }
+                let profile = self.profilesManager.getSelectedProfile()
+                profile.embedWithDefaultLayout = !isEmbedded
+                self.profilesManager.replaceSelectedProfile(with: profile, overwriteDefault: false)
+                self.onboardingSaveAlert = nil
+                self.layoutEditorOnboarding?.layoutEditorOnboardingDidPerform(.layoutSaveConfirmed)
+            })
+        }
         alert.addAction(UIAlertAction(title: LocalizationHelper.localizedString(forKey: "Ok"), style: .default) { [weak self] _ in
             self?.onboardingSaveAlert = nil
             if success { self?.layoutEditorOnboarding?.layoutEditorOnboardingDidPerform(.layoutSaveConfirmed) }

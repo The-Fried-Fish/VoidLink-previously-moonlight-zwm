@@ -37,6 +37,7 @@
 
 - (void) encodeWithCoder:(NSCoder*)encoder {
     [encoder encodeObject:self.name forKey:@"name"];
+    [encoder encodeBool:self.embedWithDefaultLayout forKey:@"embedWithDefaultLayout"];
     // Folder-state saves must not turn a legacy layout's unknown direction into landscape.
     if (self.layoutOrientation != OSCLayoutOrientationUnspecified) {
         [encoder encodeInteger:self.layoutOrientation forKey:@"layoutOrientation"];
@@ -110,6 +111,7 @@
             ? [decoder decodeIntegerForKey:@"layoutOrientation"] : OSCLayoutOrientationUnspecified;
         self.layoutOrientation = direction == OSCLayoutOrientationLandscape || direction == OSCLayoutOrientationPortrait
             ? direction : OSCLayoutOrientationUnspecified;
+        self.embedWithDefaultLayout = [decoder decodeBoolForKey:@"embedWithDefaultLayout"];
         self.unfoldedExclusiveFolderSequence = [decoder containsValueForKey:@"unfoldedExclusiveFolderSequence"] ? [decoder decodeInt32ForKey:@"unfoldedExclusiveFolderSequence"] : -1;
         self.postExclusiveUnfoldedSequences = [decoder containsValueForKey:@"postExclusiveUnfoldedSequences"] ?
             [decoder decodeObjectOfClasses:
@@ -230,6 +232,7 @@
     OSCProfile *copy = [[[self class] allocWithZone:zone] init];
     copy.name = [self.name mutableCopy]; // NSString → NSMutableString
     copy.layoutOrientation = self.layoutOrientation;
+    copy.embedWithDefaultLayout = self.embedWithDefaultLayout;
     copy.buttonStatesEncoded = [[NSMutableArray alloc] initWithArray:self.buttonStatesEncoded copyItems:YES];
     copy.unfoldedExclusiveFolderSequence = self.unfoldedExclusiveFolderSequence;
     copy.postExclusiveUnfoldedSequences = [self.postExclusiveUnfoldedSequences copy];

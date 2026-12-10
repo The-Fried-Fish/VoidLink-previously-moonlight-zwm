@@ -4735,7 +4735,7 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
                     UIView.animate(withDuration: duration, animations: {
                         widget.center = folder.center
                     },completion: { finished in
-                        widget.isUserInteractionEnabled = !folded
+                        widget.isUserInteractionEnabled = !folder.folded
                         widget.center = folder.folded ? folder.storedCenter : widget.storedCenter
                         widget.isHidden = folder.folded
                         if (widget.widgetType == .touchPad
@@ -4875,6 +4875,145 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
         }
     }
     
+    // MARK: - Shared profile->folder widget loading
+
+    @objc(loadWidgetsFromProfile:intoFolder:configure:)
+    @discardableResult
+    static func loadWidgets(from oscProfile: OSCProfile, to folder: OnScreenWidgetView?,
+                            configure: (OnScreenWidgetView, OnScreenButtonState) -> Void) -> Bool {
+        var sequence: Int16 = folder == nil ? -1 : OnScreenWidgetView.getMaxSequence()
+        var importedWidgetSequenceMap: [Int16: Int16] = [:]
+        var independentWidgetSequencesPriorToImport: [Int16] = []
+        var newWidgetBatch: Set<OnScreenWidgetView> = Set()
+
+        var hasLegacyWidget = false
+        var loadedWidgets: Set<OnScreenWidgetView> = []
+        for case let encoded as Data in oscProfile.buttonStatesEncoded {
+            if PublicUtils.isSimulator && OnScreenWidgetView.editMode { continue }
+
+            let buttonState = OSCProfilesManager.sharedManager(.zero).unarchiveButtonStateEncoded(encoded)
+
+            if folder != nil {
+                if buttonState.alias == "=widgets"
+                    || buttonState.alias == "=pickProfile"
+                    || buttonState.alias == "=widgetTool" {
+                    continue
+                }
+            }
+
+            if buttonState.widgetType == 1 {
+                let widgetView = OnScreenWidgetView.widget(cmdString: buttonState.name, buttonLabel: buttonState.alias, shape: buttonState.widgetShape, profile: oscProfile)
+                guard let widgetView = widgetView else {continue}
+                if PublicUtils.isTVOS && !OnScreenWidgetView.editMode && widgetView.widgetType == .touchPad { continue }
+                // Apply the style first; persisted attributes below override its defaults.
+                widgetView.gamingWidgetStyle = GamingWidgetStyle(rawValue: buttonState.gamingWidgetStyle) ?? .brokenRing
+                widgetView.sequence = (buttonState.sequence == -1 || folder != nil) ? {
+                    sequence += 1
+                    return sequence
+                }() : buttonState.sequence
+
+                OnScreenWidgetView.set(widget: widgetView, for: widgetView.sequence)
+                widgetView.sequenceSet = buttonState.sequenceSet as? Set<Int16> ?? Set()
+                widgetView.parentSequence = buttonState.parentSequence
+                widgetView.autoDockIdleDuration = TimeInterval(buttonState.autoDockTimer)
+                widgetView.autoDockSettledAlpha = CGFloat(buttonState.dockedAlpha)
+                widgetView.folded = buttonState.folded
+                widgetView.revealMode = RevealMode(rawValue: Int(buttonState.revealMode)) ?? .coexist
+                widgetView.bulkMoveEnabled = buttonState.bulkMoveEnabled
+                widgetView.translatesAutoresizingMaskIntoConstraints = false
+                widgetView.widthFactor = buttonState.widthFactor
+                widgetView.heightFactor = buttonState.heightFactor
+                widgetView.borderWidth = buttonState.borderWidth
+                widgetView.highlightSizeFactor = buttonState.highlightSizeFactor
+                widgetView.autoTapInterval = Int(buttonState.autoTapInterval)
+                widgetView.autoTapRepeats = UInt32(buttonState.autoTapRepeats)
+                widgetView.setVibration(style: Int(buttonState.vibrationStyle))
+                widgetView.mouseButtonAction = MouseButtonAction(rawValue: Int(buttonState.mouseButtonAction)) ?? .hovering
+                widgetView.animatesTransition = buttonState.animatesTransition
+                widgetView.sensitivityFactorY = buttonState.sensitivityFactorY
+                widgetView.slideThreshold = buttonState.slideThreshold
+                widgetView.yawFactor = buttonState.yawFactor
+                widgetView.pitchFactor = buttonState.pitchFactor
+                widgetView.rollFactor = buttonState.rollFactor
+                widgetView.decelerationRateX = buttonState.decelerationRateX
+                widgetView.decelerationRateY = buttonState.decelerationRateY
+                widgetView.dWheelWalkModeThreshold = buttonState.walkModeThreshold
+                widgetView.minStickOffset = buttonState.minStickOffset
+                widgetView.buttonMode = ButtonMode(rawValue: Int(buttonState.buttonMode)) ?? .slideToToggle
+                widgetView.sprintKeyActionType = OnScreenWidgetView.WalkSprintKeyActionType(rawValue: buttonState.sprintKeyActionType) ?? .hold
+                widgetView.sprintKeyThreshold = buttonState.sprintKeyThreshold
+                widgetView.walkKeyActionType = OnScreenWidgetView.WalkSprintKeyActionType(rawValue: buttonState.walkKeyActionType) ?? .hold
+                widgetView.walkKeyThreshold = buttonState.walkKeyThreshold
+
+                configure(widgetView, buttonState)
+                widgetView.resizeWidgetView()
+                widgetView.adjustTransparency(alpha: buttonState.backgroundAlpha, tweakBorderAlpha: false)
+                widgetView.tweakLabelAlpha(alpha: buttonState.labelAlpha)
+                widgetView.tweakBorderAlpha(alpha: buttonState.borderAlpha)
+                widgetView.tweakHighlightAlpha(alpha: buttonState.highlightAlpha)
+                widgetView.adjustBorder(width: buttonState.borderWidth)
+                ///
+                widgetView.sensitivityFactorX = buttonState.sensitivityFactorX
+                widgetView.componentSizeFactor = buttonState.componentSizeFactor
+                widgetView.touchPointAnchored = buttonState.touchPointAnchored
+                widgetView.stickIndicatorOffset = buttonState.stickIndicatorOffset
+
+                loadedWidgets.insert(widgetView)
+
+                guard let folder = folder else { continue }
+                if widgetView.parentSequence == -1 {
+                    folder.sequenceSet.insert(widgetView.sequence)
+                    widgetView.parentSequence = folder.sequence
+                    independentWidgetSequencesPriorToImport.append(widgetView.sequence)
+                }
+                importedWidgetSequenceMap[buttonState.sequence] = widgetView.sequence
+                newWidgetBatch.insert(widgetView)
+
+            } else if buttonState.widgetType == 0 {
+                hasLegacyWidget = true
+            }
+        }
+
+        if let folder = folder {
+            for widget in newWidgetBatch where
+            widget.parentSequence != -1
+            && widget != folder
+            {
+                if widget.isFolder {widget.sequenceSet = Set(widget.sequenceSet.compactMap { importedWidgetSequenceMap[$0] })}
+                if !independentWidgetSequencesPriorToImport.contains(widget.sequence) {
+                    widget.parentSequence = importedWidgetSequenceMap[widget.parentSequence] ?? folder.sequence
+                    if widget.parentSequence == folder.sequence {
+                        folder.sequenceSet.insert(widget.sequence)
+                    }
+                }
+                // print("label: \(widget.widgetLabel) sequence: \(widget.sequence) set: \(widget.sequenceSet) parent: \(String(describing: OnScreenWidgetView.mapping[widget.parentSequence]?.widgetLabel))")
+            }
+        }
+
+        for widget in loadedWidgets {
+            widget.accessWidgetAttributes()
+        }
+
+        if folder == nil {
+            OnScreenWidgetView.unfoldedExclusiveFolderSequence = -1
+        } else if let sequence = importedWidgetSequenceMap[oscProfile.unfoldedExclusiveFolderSequence] {
+            OnScreenWidgetView.unfoldedExclusiveFolderSequence = sequence
+        }
+        if folder == nil {OnScreenWidgetView.setPostExclusiveUnfoldeds(oscProfile.postExclusiveUnfoldedSequences as NSSet)}
+        else {
+            for source in oscProfile.postExclusiveUnfoldedSequences {
+                if let runtime = importedWidgetSequenceMap[source.int16Value] {
+                    OnScreenWidgetView.postExclusiveUnfoldedSequences.insert(runtime)
+                }
+            }
+        }
+        OnScreenWidgetView.restoreFoldedStates()
+
+        return hasLegacyWidget
+    }
+
+    // MARK: - END shared profile widget loading
+
     @objc static func clearSubWidgets(for folder:OnScreenWidgetView, recursive:Bool = false){
         for widget in OnScreenWidgetView.mapping.values where widget.parentSequence == folder.sequence && (!widget.isFolder || widget.sequenceSet.isEmpty) {
             folder.sequenceSet.remove(widget.sequence)

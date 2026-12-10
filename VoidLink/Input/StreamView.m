@@ -105,6 +105,7 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
     
     WidgetSizeTransition _widgetSizeTransition;
     OSCProfilesManager* oscProfileMan;
+    NSDictionary<NSNumber *, NSNumber *> *_embeddedWidgetSequences;
 }
 
 @synthesize streamAspectRatio = _streamAspectRatio;
@@ -934,7 +935,9 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
     for (NSInteger i = 0; i < newProfile.buttonStatesEncoded.count; i++) {
         NSData* buttonStateEncoded = newProfile.buttonStatesEncoded[i];
         OnScreenButtonState *newButtonState = [oscProfileMan unarchiveButtonStateEncoded:buttonStateEncoded];
-        OnScreenWidgetView* widget = [OnScreenWidgetView.mapping objectForKey:@(newButtonState.sequence)];
+        NSNumber *runtimeSequence = self->_embeddedWidgetSequences ? self->_embeddedWidgetSequences[@(newButtonState.sequence)] : @(newButtonState.sequence);
+        OnScreenWidgetView* widget = runtimeSequence ? OnScreenWidgetView.mapping[runtimeSequence] : nil;
+        if (!widget) continue;
         NSData *newButtonStateEncoded;
         if([relocatedWidgetSequences containsObject:@(widget.sequence)]
            || widget.isFolder){
@@ -945,8 +948,19 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
         }
     }
         
-    newProfile.unfoldedExclusiveFolderSequence = OnScreenWidgetView.unfoldedExclusiveFolderSequence;
-    newProfile.postExclusiveUnfoldedSequences = OnScreenWidgetView.postExclusiveUnfoldedSequences;
+    if (self->_embeddedWidgetSequences) {
+        NSMutableSet *postExclusive = [NSMutableSet new];
+        newProfile.unfoldedExclusiveFolderSequence = -1;
+        for (NSNumber *source in self->_embeddedWidgetSequences) {
+            NSNumber *runtime = self->_embeddedWidgetSequences[source];
+            if (runtime.shortValue == OnScreenWidgetView.unfoldedExclusiveFolderSequence) newProfile.unfoldedExclusiveFolderSequence = source.shortValue;
+            if ([OnScreenWidgetView.postExclusiveUnfoldedSequences containsObject:runtime]) [postExclusive addObject:source];
+        }
+        newProfile.postExclusiveUnfoldedSequences = postExclusive;
+    } else {
+        newProfile.unfoldedExclusiveFolderSequence = OnScreenWidgetView.unfoldedExclusiveFolderSequence;
+        newProfile.postExclusiveUnfoldedSequences = OnScreenWidgetView.postExclusiveUnfoldedSequences;
+    }
 #if TARGET_OS_TV
     newProfile.gamepadOverlayEnabled = false;
 #else
@@ -995,11 +1009,29 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
         OnScreenWidgetView.gamepadOverlayFLag = profile.gamepadOverlayEnabled;
         ControllerUtil.dualSenseHapticTransient = profile.dualSenseTransient;
 
+        // The selected profile still supplies input/settings; only its widget layout
+        // is composed with Default. Do not persist the composite as either profile.
+        OSCProfile *widgetProfile = profile;
+        if (profile.embedWithDefaultLayout && ![profile.name isEqualToString:@"Default"]) {
+            for (OSCProfile *candidate in [self->oscProfileMan getAllProfiles]) {
+                if (![candidate.name isEqualToString:@"Default"]) continue;
+                for (NSData *encoded in candidate.buttonStatesEncoded) {
+                    OnScreenButtonState *state = [self->oscProfileMan unarchiveButtonStateEncoded:encoded];
+                    if (state.widgetType == CustomOnScreenWidget && [state.alias isEqualToString:@"=kbm"]) {
+                        widgetProfile = candidate;
+                        break;
+                    }
+                }
+                break;
+            }
+        }
+        bool embeddingLayout = widgetProfile != profile;
         bool hasLegacyWidget = false;
         if(reloadWidgets && !OnScreenWidgetView.editMode){
             // Clear the previous container before policy can detach its canvas.
             [self clearOnScreenWidgets];
-            UIView *widgetCanvas = [self.streamFrameVC widgetCanvasForProfile:profile];
+            self->_embeddedWidgetSequences = nil;
+            UIView *widgetCanvas = [self.streamFrameVC widgetCanvasForProfile:widgetProfile];
             
             self->_streamFrameVC.touchDisabled = false;
             self->_streamFrameVC.singleTouchDisabled = false;
@@ -1011,11 +1043,11 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
             bool sequenceGenerated = false;
             bool hasMovableWidget = false;
                         
-            for (NSInteger i = 0; i < profile.buttonStatesEncoded.count; i++) {
-                NSData* buttonStateEncoded = profile.buttonStatesEncoded[i];
+            for (NSInteger i = 0; i < widgetProfile.buttonStatesEncoded.count; i++) {
+                NSData* buttonStateEncoded = widgetProfile.buttonStatesEncoded[i];
                 OnScreenButtonState* buttonState = [self->oscProfileMan unarchiveButtonStateEncoded:buttonStateEncoded];
                 if(buttonState.widgetType == CustomOnScreenWidget){
-                    OnScreenWidgetView* widgetView = [OnScreenWidgetView widgetWithCmdString:buttonState.name buttonLabel:buttonState.alias shape:buttonState.widgetShape profile:profile]; //reconstruct widgetView
+                    OnScreenWidgetView* widgetView = [OnScreenWidgetView widgetWithCmdString:buttonState.name buttonLabel:buttonState.alias shape:buttonState.widgetShape profile:widgetProfile]; //reconstruct widgetView
                     
                     if(!widgetView) continue;
                     
@@ -1103,7 +1135,7 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
                     if(sequenceGenerated){
                         // NSLog(@"widgetView.sequence %d %f", widgetView.sequence, CACurrentMediaTime());
                         buttonState.sequence = widgetView.sequence;
-                        profile.buttonStatesEncoded[i] = [NSKeyedArchiver archivedDataWithRootObject:buttonState requiringSecureCoding:YES error:nil];
+                        widgetProfile.buttonStatesEncoded[i] = [NSKeyedArchiver archivedDataWithRootObject:buttonState requiringSecureCoding:YES error:nil];
                     }
                     
                     [widgetView accessWidgetAttributes];
@@ -1113,7 +1145,7 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
                 else if(buttonState.widgetType == LegacyOnScreenControls) hasLegacyWidget = true;
             }
             
-            if(sequenceGenerated && hasMovableWidget){
+            if(sequenceGenerated && hasMovableWidget && !embeddingLayout){
                 [self->oscProfileMan replaceSelectedProfileWith:profile overwriteDefault:YES];
             }
             
@@ -1137,9 +1169,57 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
         }
         
         if(reloadWidgets && !OnScreenWidgetView.editMode){
-            OnScreenWidgetView.unfoldedExclusiveFolderSequence = profile.unfoldedExclusiveFolderSequence;
-            [OnScreenWidgetView setPostExclusiveUnfoldeds:profile.postExclusiveUnfoldedSequences];
+            OnScreenWidgetView.unfoldedExclusiveFolderSequence = widgetProfile.unfoldedExclusiveFolderSequence;
+            [OnScreenWidgetView setPostExclusiveUnfoldeds:widgetProfile.postExclusiveUnfoldedSequences];
             [OnScreenWidgetView restoreFoldedStates];
+            if (embeddingLayout) {
+                OnScreenWidgetView *destination = nil;
+                for (OnScreenWidgetView *widget in OnScreenWidgetView.mapping.allValues) {
+                    if (widget.isFolder && [widget.widgetLabel isEqualToString:@"=kbm"]) {
+                        destination = widget;
+                        break;
+                    }
+                }
+                if (destination) {
+                    [OnScreenWidgetView disableFolderAnimationFor:2];
+                    [OnScreenWidgetView clearSubWidgetsFor:destination recursive:YES];
+                    NSMutableSet *survivingUnfolded = [OnScreenWidgetView.postExclusiveUnfoldedSequences mutableCopy];
+                    for (NSNumber *sequence in OnScreenWidgetView.postExclusiveUnfoldedSequences) {
+                        if (!OnScreenWidgetView.mapping[sequence]) [survivingUnfolded removeObject:sequence];
+                    }
+                    [OnScreenWidgetView setPostExclusiveUnfoldeds:survivingUnfolded];
+                    if (!OnScreenWidgetView.mapping[@(OnScreenWidgetView.unfoldedExclusiveFolderSequence)]) {
+                        OnScreenWidgetView.unfoldedExclusiveFolderSequence = -1;
+                    }
+                    NSMutableDictionary<NSNumber *, NSNumber *> *sequences = [NSMutableDictionary new];
+                    UIView *canvas = destination.superview;
+                    [OnScreenWidgetView loadWidgetsFromProfile:profile intoFolder:destination configure:^(OnScreenWidgetView *widget, OnScreenButtonState *state) {
+                        sequences[@(state.sequence)] = @(widget.sequence);
+                        widget.functionalWidgetDelegate = (id<OnScreenFunctionalWidgetDelegate>)self.streamFrameVC;
+                        widget.motionHandler = motionHandler;
+                        widget.storedAutoDockIdleDuration = widget.autoDockIdleDuration;
+                        widget.persistedFolded = widget.folded;
+                        if ([widget.cmdString isEqualToString:@"NOSINGLETOUCH"]) widget.buttonMode = movable;
+                        [canvas addSubview:widget];
+                        [widget setLocationWithPosition:[self denormalizeWidgetPosition:state.position]];
+                        widget.sizeReference = [self getCurrentWidgetSizeReference];
+                        [widget setupAutoTapTimer];
+                        [widget setupInertialScrollerWithFps:self->settings.framerate.intValue];
+                    }];
+                    self->_embeddedWidgetSequences = sequences;
+                    destination.widgetLabel = profile.name;
+                    [destination setupAtrributedText];
+                    [OnScreenWidgetView setWithFolded:NO for:destination];
+                    for (NSNumber *sequence in sequences.allValues) {
+                        OnScreenWidgetView *widget = OnScreenWidgetView.mapping[sequence];
+                        [widget setupAtrributedText];
+                        OnScreenWidgetView *deepest = OnScreenWidgetView.deepestButton;
+                        if (deepest && (widget.widgetType == WidgetTypeEnumTouchPad || widget.isMotionControlButton)) {
+                            [canvas insertSubview:widget belowSubview:deepest];
+                        }
+                    }
+                }
+            }
         }
 
         NSLog(@"hasLegacyWidget %d %f", hasLegacyWidget, CACurrentMediaTime());

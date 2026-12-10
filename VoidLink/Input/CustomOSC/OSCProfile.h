@@ -45,6 +45,7 @@ typedef NS_ENUM(NSInteger, OSCLayoutOrientation) {
 @property NSString *name;
 // Direction of the canvas when the layout was last saved in the editor.
 @property (nonatomic, assign) OSCLayoutOrientation layoutOrientation;
+@property (nonatomic, assign) BOOL embedWithDefaultLayout;
 @property NSMutableArray <NSData *> *buttonStatesEncoded;
 @property (nonatomic, assign) int16_t unfoldedExclusiveFolderSequence;
 @property NSSet<NSNumber *> *postExclusiveUnfoldedSequences;
