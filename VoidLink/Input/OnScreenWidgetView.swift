@@ -264,6 +264,9 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
     @objc public var touchPadString: String = ""
     // super combo key string set
     @objc public var comboButtonStrings: [String] = []
+    @objc public var comboButtonStringsAfterRelease: [String] = []
+    private var pressCmdString: String { String(cmdString.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false)[0]) }
+    private let afterReleaseQueue = DispatchQueue(label: "VoidLink.widget.afterRelease", qos: .userInteractive)
     private var comboKeyTimeIntervalMs: UInt32 = 0
     
     @objc public var temporarilyStoredHidden: Bool = false
@@ -686,10 +689,15 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
 
         self.cmdString = cmdString
         self.touchPadString = ""
+        let parts = cmdString.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false)
+        let pressCommand = String(parts[0])
+        if parts.count == 2 {
+            comboButtonStringsAfterRelease = String(parts[1]).split(separator: "-").map(String.init)
+        }
         
-        if !self.cmdString.contains("+"){
+        if !pressCommand.contains("+"){
             // 安全解包并处理 `comboKeyStrings`
-            if let comboStrings = CommandManager.shared.extractCmdStrings(from: self.cmdString) {
+            if let comboStrings = CommandManager.shared.extractCmdStrings(from: pressCommand) {
                 
                 if CommandManager.touchPadCmds.contains(comboStrings.first ?? "") {self.widgetType = WidgetTypeEnum.touchPad}
                 else {self.widgetType = WidgetTypeEnum.button}
@@ -702,7 +710,7 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
                 self.functionalButtonString = Set(self.comboButtonStrings).intersection(Set(CommandManager.functionalButtonCmds)).first ?? ""
                 self.motionControlButtonString = Set(self.comboButtonStrings).intersection(Set(CommandManager.motionControlButtonCmds)).first ?? ""
 
-                switch self.cmdString {
+                switch pressCommand {
                 case "LSPAD", "LSVPAD", "LSWHEEL":
                     self.comboButtonStrings = ["OSCL3"]
                 case "RSPAD", "RSVPAD", "RSWHEEL":
@@ -777,16 +785,16 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
             if !self.motionControlButtonString.isEmpty {
                 self.buttonMode = .tapToToggle
             }
-            if self.cmdString.contains("BRUSH"){
+            if self.pressCmdString.contains("BRUSH"){
                 self.functionalButtonString = "BRUSH"
             }
-            if self.cmdString.contains("ERASER"){
+            if self.pressCmdString.contains("ERASER"){
                 self.functionalButtonString = "ERASER"
             }
-            if self.cmdString.contains("FOLDER") {
+            if self.pressCmdString.contains("FOLDER") {
                 self.functionalButtonString = "FOLDER"
-                if self.cmdString.contains("TYPE2FOLDER") {self.folderType = .type2SlideRestricted}
-                if self.cmdString.contains("LABELEDFOLDER") {self.folderType = .labeled}
+                if self.pressCmdString.contains("TYPE2FOLDER") {self.folderType = .type2SlideRestricted}
+                if self.pressCmdString.contains("LABELEDFOLDER") {self.folderType = .labeled}
             }
             if self.isRegularFunctionalButton {
                 self.buttonMode = .movable
@@ -885,7 +893,7 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
         self.hasAutoTap = self.widgetType == WidgetTypeEnum.button && self.functionalButtonString == "" && self.motionControlButtonString == ""
         self.isMousePadWithButtonActions = CommandManager.mousePadWithButtonActions.contains(self.touchPadString) && widgetType == WidgetTypeEnum.touchPad
         self.hasInertia = CommandManager.inertialTouchPads.contains(self.touchPadString)
-        self.isRegularFunctionalButton = (self.functionalButtonString != "" || self.cmdString.contains("+")) && !CommandManager.freeModeFunctionalButtons.contains(self.functionalButtonString)
+        self.isRegularFunctionalButton = (self.functionalButtonString != "" || self.pressCmdString.contains("+")) && !CommandManager.freeModeFunctionalButtons.contains(self.functionalButtonString)
         self.isMotionControlButton = !self.motionControlButtonString.isEmpty
         self.isTapToToggleException = (self.functionalButtonString == "NOSINGLETOUCH"
                                        || self.functionalButtonString == "PENCILHOVER"
@@ -896,8 +904,8 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
         self.hasWalkSprintKeys = self.isDirectionPad && (self.touchPadString == "WASDPAD"
                                                          || self.touchPadString == "ARROWPAD")
         self.isStickWheel = self.widgetType == WidgetTypeEnum.touchPad && CommandManager.stickWheels.contains(self.touchPadString)
-        self.isFolder = self.cmdString.contains("FOLDER")
-        self.containsShortcutAction = self.cmdString.contains("+")
+        self.isFolder = self.pressCmdString.contains("FOLDER")
+        self.containsShortcutAction = self.pressCmdString.contains("+")
         
         self.hasComponent = self.isStickWheel
             || (self.isDisplacementBasedStickPad && gamingWidgetStyle.supportsThumbSizing && !self.touchPointAnchored)
@@ -910,20 +918,20 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
          || (self.widgetType == WidgetTypeEnum.button
          && (buttonMode == .slideAndHold || buttonMode == .slideToToggle)))*/
         self.hasTrackPoint = true
-        self.hasNonEditableLabel = (self.cmdString == "DISABLETOUCH"
-                                    || self.cmdString == "HOSTFILECOPY"
-                                    || self.cmdString == "GAMEPADOVERLAY"
-                                    || self.cmdString == "DISABLETILT"
-                                    || self.cmdString == "NOSINGLETOUCH")
+        self.hasNonEditableLabel = (self.pressCmdString == "DISABLETOUCH"
+                                    || self.pressCmdString == "HOSTFILECOPY"
+                                    || self.pressCmdString == "GAMEPADOVERLAY"
+                                    || self.pressCmdString == "DISABLETILT"
+                                    || self.pressCmdString == "NOSINGLETOUCH")
         self.hasTemporaryLabel = CommandManager.velocityBasedTouchPads.contains(self.touchPadString) && (self.isMotionControlButton || self.buttonString == "NULL")
-        || self.cmdString == "RSVPAD"
-        || self.cmdString == "LSVPAD"
+        || self.pressCmdString == "RSVPAD"
+        || self.pressCmdString == "LSVPAD"
 
-        self.mouseButtonActionDelay = self.cmdString.contains("ABSMOUSEPAD") ? 0.005 : 0
+        self.mouseButtonActionDelay = self.pressCmdString.contains("ABSMOUSEPAD") ? 0.005 : 0
         
         self.standardFoldingInterval = widgetType == .touchPad ? 0.05 : 0.065;
         
-        self.isMagnifier = self.cmdString.contains("MAGNIFIER")
+        self.isMagnifier = self.pressCmdString.contains("MAGNIFIER")
         
         self.hasAnchorMode = (isDisplacementBasedStickPad || isDirectionPad) && gamingWidgetStyle.supportsTouchPointAnchoring
         
@@ -2299,6 +2307,7 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
                 }
                 else {
                     self.sendComboButtonsUpEvent(comboStrings: self.comboButtonStrings)
+                    self.sendButtonActionsAfterRelease()
                 }
             }
         }
@@ -2315,11 +2324,11 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
         }
         
         // legacy keyboard button combo connected by "+"
-        if !OnScreenWidgetView.editMode && self.cmdString.contains("+") && !self.cmdString.contains("-"){
+        if !OnScreenWidgetView.editMode && self.pressCmdString.contains("+") && !self.pressCmdString.contains("-"){
             if buttonMode == .movable, firstTouchMoved {return}
             if leaveNonSkillButtonAlone {return}
             self.buttonDownVisualEffect()
-            if var autoReleaseComboButtons = CommandManager.shared.extractAutoReleaseButtonStrings(from: self.cmdString) {
+            if var autoReleaseComboButtons = CommandManager.shared.extractAutoReleaseButtonStrings(from: self.pressCmdString) {
                 autoReleaseComboButtons.removeAll{
                     Set(CommandManager.pencilProButtonCmds).contains($0)
                 }
@@ -2602,24 +2611,27 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
             }
         }
         else {realButtonString = buttonString}
-        DispatchQueue.global(qos: .userInteractive).async {
-            if CommandManager.oscButtonMappings.keys.contains(realButtonString) {
-                self.sendOscButtonDownEvent(oscString: realButtonString)
-                if !ControllerUtil.gamepadArrivalReported {ControllerUtil.gamepadArrivalReported = true}
+        DispatchQueue.global(qos: .userInteractive).async { self.performButtonStringDown(realButtonString) }
+    }
+
+    private func performButtonStringDown(_ realButtonString: String) {
+        if CommandManager.oscButtonMappings.keys.contains(realButtonString) {
+            self.sendOscButtonDownEvent(oscString: realButtonString)
+            if !ControllerUtil.gamepadArrivalReported {ControllerUtil.gamepadArrivalReported = true}
+        }
+        if CommandManager.keyboardButtonMappings.keys.contains(realButtonString) {
+            LiSendKeyboardEvent(CommandManager.keyboardButtonMappings[realButtonString]!,Int8(KEY_ACTION_DOWN), 0)
+        }
+        if CommandManager.mouseButtonMappings.keys.contains(realButtonString), self.functionalButtonString != "ABSTCHDRAG" {
+            let button = Int32(CommandManager.mouseButtonMappings[realButtonString]!)
+            if abs(button) == 0xFF {
+                LiSendScrollEvent(button>0 ? 3 : -3)
             }
-            if CommandManager.keyboardButtonMappings.keys.contains(realButtonString) {
-                LiSendKeyboardEvent(CommandManager.keyboardButtonMappings[realButtonString]!,Int8(KEY_ACTION_DOWN), 0)
-            }
-            if CommandManager.mouseButtonMappings.keys.contains(realButtonString), self.functionalButtonString != "ABSTCHDRAG" {
-                let button = Int32(CommandManager.mouseButtonMappings[realButtonString]!)
-                if abs(button) == 0xFF {
-                    LiSendScrollEvent(button>0 ? 3 : -3)
-                }
-                else {LiSendMouseButtonEvent(CChar(BUTTON_ACTION_PRESS), button)}
-            }
+            else {LiSendMouseButtonEvent(CChar(BUTTON_ACTION_PRESS), button)}
         }
     }
     
+
     private func sendComboButtonsDownEvent(comboStrings: [String]) {
         let hasUnifiedTriggerInterval = self.hasUnifiedTriggerInterval
         if hasUnifiedTriggerInterval {
@@ -2656,19 +2668,22 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
     
     private func handleButtonStringUp(_ buttonString: String) {
         if buttonString.contains(".") {return}
-        DispatchQueue.global(qos: .userInteractive).async {
-            if CommandManager.oscButtonMappings.keys.contains(buttonString) {
-                self.sendOscButtonUpEvent(oscString: buttonString)
-            }
-            if CommandManager.keyboardButtonMappings.keys.contains(buttonString) {
-                LiSendKeyboardEvent(CommandManager.keyboardButtonMappings[buttonString]!,Int8(KEY_ACTION_UP), 0)
-            }
-            if CommandManager.mouseButtonMappings.keys.contains(buttonString) {
-                LiSendMouseButtonEvent(CChar(BUTTON_ACTION_RELEASE), Int32(CommandManager.mouseButtonMappings[buttonString]!))
-            }
+        DispatchQueue.global(qos: .userInteractive).async { self.performButtonStringUp(buttonString) }
+    }
+
+    private func performButtonStringUp(_ buttonString: String) {
+        if CommandManager.oscButtonMappings.keys.contains(buttonString) {
+            self.sendOscButtonUpEvent(oscString: buttonString)
+        }
+        if CommandManager.keyboardButtonMappings.keys.contains(buttonString) {
+            LiSendKeyboardEvent(CommandManager.keyboardButtonMappings[buttonString]!,Int8(KEY_ACTION_UP), 0)
+        }
+        if CommandManager.mouseButtonMappings.keys.contains(buttonString) {
+            LiSendMouseButtonEvent(CChar(BUTTON_ACTION_RELEASE), Int32(CommandManager.mouseButtonMappings[buttonString]!))
         }
     }
     
+
     private func sendComboButtonsUpEvent(comboStrings: [String]) {
         let hasUnifiedTriggerInterval = self.hasUnifiedTriggerInterval
         if hasUnifiedTriggerInterval {
@@ -2704,6 +2719,37 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
         }
     }
     
+    /// Schedule the entire release half: each key has both a down and an up event.
+    /// Intervals retain their existing meaning (spacing between key-down events).
+    private func sendButtonActionsAfterRelease() {
+        let commands = comboButtonStringsAfterRelease
+        guard !OnScreenWidgetView.editMode, !commands.isEmpty else { return }
+        let uniformInterval = commands.last.flatMap { token -> UInt32? in
+            guard token.hasSuffix("MS"), UInt32(token.dropLast(2)) != nil else { return nil }
+            return UInt32(token.dropLast(2))
+        }
+        var elapsed: TimeInterval = 0
+        let baseline = DispatchTime.now()
+        for (index, command) in commands.enumerated() {
+            if command.hasSuffix("MS"), let milliseconds = UInt32(command.dropLast(2)) {
+                if uniformInterval == nil { elapsed += Double(milliseconds) / 1000 }
+                continue
+            }
+            guard let first = command.split(separator: ".", maxSplits: 1).first else { continue }
+            let key = String(first)
+            let duration = command.contains(".") ? getMilliSecIntervalFrom(cmdString: command) : 30
+            let start = elapsed
+            afterReleaseQueue.asyncAfter(deadline: baseline + start) { [weak self] in
+                guard let self, self.window != nil else { return }
+                self.performButtonStringDown(key)
+                self.afterReleaseQueue.asyncAfter(deadline: .now() + Double(duration) / 1000) {
+                    self.performButtonStringUp(key)
+                }
+            }
+            if index < commands.count - 1, let uniformInterval { elapsed += Double(uniformInterval) / 1000 }
+        }
+    }
+
     //==============================================================================
     // Touch event handling
     
@@ -4044,7 +4090,7 @@ protocol OnScreenWidgetOnboardingProbe: AnyObject {
             }
         }
                                 
-        if !OnScreenWidgetView.editMode && !self.cmdString.contains("+") && !self.comboButtonStrings.isEmpty { // if the command(keystring contains "+", it's a legacy multi-key command
+        if !OnScreenWidgetView.editMode && !self.pressCmdString.contains("+") && (!self.comboButtonStrings.isEmpty || !self.comboButtonStringsAfterRelease.isEmpty) { // if the command(keystring contains "+", it's a legacy multi-key command
             // print("self.comboButtonStrings \(self.comboButtonStrings),\(CACurrentMediaTime())")
             if self.buttonMode == .slideToToggle || self.buttonMode == .slideAndHold {
                 self.handleFingerUpAfterSliding(touches: touches, event: event)
