@@ -1223,7 +1223,7 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
                     if(destination && clearTarget) break;
                 }
                 if (destination) {
-                    [OnScreenWidgetView disableFolderAnimationFor:2];
+                    [OnScreenWidgetView disableFolderAnimationFor:3.5];
                     [OnScreenWidgetView clearSubWidgetsFor:clearTarget recursive:YES];
                     [OnScreenWidgetView clearSubWidgetsFor:destination recursive:YES];
                     NSMutableSet *survivingUnfolded = [OnScreenWidgetView.postExclusiveUnfoldedSequences mutableCopy];
