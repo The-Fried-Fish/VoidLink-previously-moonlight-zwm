@@ -369,7 +369,8 @@ class OSCProfilesManager: NSObject {
         let currentProfileCount = profiles.count
 
         if (currentProfileCount == 0 || needImportDefaultTemplates) && !GenericUtils.pencilProPurchaseProcessedWithImportingWidgetTemplates {
-            selectedIndex = currentProfileCount == 0 ? 0 : selectedIndex
+            // selectedIndex = currentProfileCount == 0 ? 0 : selectedIndex
+            selectedIndex = currentProfileCount == 0 ? 0 : 0 // set selected to index 0 for widget onboarding
             importDefaultTemplates(selectedIndex: selectedIndex)
             defaults.set(true, forKey: Self.widgetProfileUpdatedKey)
             defaults.synchronize()
