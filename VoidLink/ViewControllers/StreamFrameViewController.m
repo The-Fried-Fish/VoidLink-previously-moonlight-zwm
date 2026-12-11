@@ -123,6 +123,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     BOOL _streamConnected;
     StreamViewOnboarding *_streamOnboarding;
     NSString *_onboardingWidgetProfileName;
+    BOOL _onboardingWidgetProfileEmbedsDefaultLayout;
     BOOL _onboardingStartRetryScheduled;
     BOOL _onboardingWidgetProfileReloadPending;
     BOOL _pendingKeyboardMouseConnectionTip;
@@ -405,6 +406,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
                                              distance:_slideToSettingsRecognizer.normalizedThresholdDistance
                                             tolerance:_slideToSettingsRecognizer.edgeTolerance
                                     widgetProfileName:_onboardingWidgetProfileName
+                       widgetProfileEmbedsDefaultLayout:_onboardingWidgetProfileEmbedsDefaultLayout
                                         closeSettings:^{
         [weakSelf.mainFrameViewcontroller closeSettingViewAnimated:YES];
     }];
@@ -461,17 +463,18 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     }
 }
 
-- (void)streamOnboardingWidgetProfileWillReload:(NSString *)profileName widgetsReloaded:(BOOL)widgetsReloaded {
+- (void)streamOnboardingWidgetProfileWillReload:(NSString *)profileName embedWithDefaultLayout:(BOOL)embedWithDefaultLayout widgetsReloaded:(BOOL)widgetsReloaded {
     _onboardingWidgetProfileReloadPending = YES;
     if (widgetsReloaded || ![profileName isEqualToString:@"Default"]) _onboardingWidgetProfileName = nil;
     // Stop the old widget lesson before its views/mapping are replaced.
-    [_streamOnboarding updateWidgetProfileName:profileName widgetsReloaded:widgetsReloaded];
+    [_streamOnboarding updateWidgetProfileName:profileName embedWithDefaultLayout:embedWithDefaultLayout widgetsReloaded:widgetsReloaded];
 }
 
-- (void)streamOnboardingWidgetProfileDidReload:(NSString *)profileName widgetsReloaded:(BOOL)widgetsReloaded {
+- (void)streamOnboardingWidgetProfileDidReload:(NSString *)profileName embedWithDefaultLayout:(BOOL)embedWithDefaultLayout widgetsReloaded:(BOOL)widgetsReloaded {
     _onboardingWidgetProfileReloadPending = NO;
     _onboardingWidgetProfileName = [profileName copy];
-    [_streamOnboarding updateWidgetProfileName:profileName widgetsReloaded:widgetsReloaded];
+    _onboardingWidgetProfileEmbedsDefaultLayout = embedWithDefaultLayout;
+    [_streamOnboarding updateWidgetProfileName:profileName embedWithDefaultLayout:embedWithDefaultLayout widgetsReloaded:widgetsReloaded];
     [self startStreamOnboardingIfNeeded];
     [self updateGamepadOverlayVisibilityForOnboarding];
 }
@@ -2851,7 +2854,9 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 // Temporary onboarding suppression never changes the profile's overlay preference.
 - (BOOL)shouldShowGamepadOverlay {
     NSString *profileName = _onboardingWidgetProfileName ?: _oscProfile.name;
-    BOOL onboardingPending = [StreamViewOnboarding shouldSuppressGamepadOverlayForWidgetProfileName:profileName];
+    BOOL embedWithDefaultLayout = _onboardingWidgetProfileName
+        ? _onboardingWidgetProfileEmbedsDefaultLayout : _oscProfile.embedWithDefaultLayout;
+    BOOL onboardingPending = [StreamViewOnboarding shouldSuppressGamepadOverlayForWidgetProfileName:profileName embedWithDefaultLayout:embedWithDefaultLayout];
     return !_streamOnboarding.superview && !onboardingPending &&
         OnScreenWidgetView.gamepadOverlayFLag && [_controllerSupport getConnectedGamepadCount] > 0;
 }

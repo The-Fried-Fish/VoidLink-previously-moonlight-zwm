@@ -999,7 +999,7 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
 #if !TARGET_OS_TV
         NSUInteger onboardingReloadGeneration = ++self->_onboardingProfileReloadGeneration;
         if (!OnScreenWidgetView.editMode) {
-            [self.streamFrameVC streamOnboardingWidgetProfileWillReload:profile.name widgetsReloaded:reloadWidgets];
+            [self.streamFrameVC streamOnboardingWidgetProfileWillReload:profile.name embedWithDefaultLayout:profile.embedWithDefaultLayout widgetsReloaded:reloadWidgets];
         }
 #endif
         
@@ -1284,10 +1284,11 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
 #if !TARGET_OS_TV
         if (!OnScreenWidgetView.editMode) {
             NSString *widgetProfileName = [profile.name copy];
+            BOOL widgetProfileEmbedsDefaultLayout = profile.embedWithDefaultLayout;
             // Folder restoration queues work on main; notify after those queued updates.
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (onboardingReloadGeneration != self->_onboardingProfileReloadGeneration) return;
-                [self.streamFrameVC streamOnboardingWidgetProfileDidReload:widgetProfileName widgetsReloaded:reloadWidgets];
+                [self.streamFrameVC streamOnboardingWidgetProfileDidReload:widgetProfileName embedWithDefaultLayout:widgetProfileEmbedsDefaultLayout widgetsReloaded:reloadWidgets];
             });
         }
 #endif

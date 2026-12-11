@@ -348,7 +348,7 @@ enum OnboardingTerminationUI {
 /// current edge hole pass through, so the real stream recognizers perform the lesson.
 @objc final class StreamViewOnboarding: UIView, OnScreenWidgetOnboardingProbe {
     private static let edgeCompletionKey = "StreamViewOnboarding.v13.completed"
-    private static let widgetCompletionKey = "StreamViewOnboarding.widgets.v1.18.completed"
+    private static let widgetCompletionKey = "StreamViewOnboarding.widgets.v1.20.completed"
     @objc var dismissalHandler: (() -> Void)?
     @objc var widgetsCompletionHandler: (() -> Void)?
     // e916dac6's first-stream tip stored true in hasStreamedBefore when shown.
@@ -392,7 +392,8 @@ enum OnboardingTerminationUI {
     }
     private var heldPadKind: HeldPadKind = .arrows
     private var step: Step = .settings
-    private var isDefaultWidgetProfileSelected = false
+    private var isWidgetProfileEligible = false
+    private var gamepadFolderLabel = "=virtualGamepad"
     private weak var streamView: UIView?
     private let settingsEdge: UIRectEdge
     private let distance: CGFloat
@@ -454,28 +455,34 @@ enum OnboardingTerminationUI {
     private let skipPracticeButton = UIButton(type: .system)
     private let practiceFeedback = UILabel()
 
-    private static func needsWidgetLesson(profileName: String?) -> Bool {
-        guard profileName == "Default" else { return false }
+    private static func supportsWidgetLesson(profileName: String?, embedWithDefaultLayout: Bool) -> Bool {
+        profileName == "Default" || (profileName == "Pencil Pro" && embedWithDefaultLayout)
+    }
+
+    private static func needsWidgetLesson(profileName: String?, embedWithDefaultLayout: Bool) -> Bool {
+        guard supportsWidgetLesson(profileName: profileName, embedWithDefaultLayout: embedWithDefaultLayout) else { return false }
         return !UserDefaults.standard.bool(forKey: widgetCompletionKey)
     }
 
     // Also covers the interval before installation while profile/settings UI closes.
-    @objc(shouldSuppressGamepadOverlayForWidgetProfileName:)
-    static func shouldSuppressGamepadOverlay(widgetProfileName: String?) -> Bool {
+    @objc(shouldSuppressGamepadOverlayForWidgetProfileName:embedWithDefaultLayout:)
+    static func shouldSuppressGamepadOverlay(widgetProfileName: String?, embedWithDefaultLayout: Bool) -> Bool {
         !PublicUtils.isRunningOnMacAsiPadApp &&
-            (needsEdgeLesson() || needsWidgetLesson(profileName: widgetProfileName))
+            (needsEdgeLesson() || needsWidgetLesson(profileName: widgetProfileName, embedWithDefaultLayout: embedWithDefaultLayout))
     }
 
     @objc static func install(on streamView: UIView, settingsEdge: UIRectEdge,
                              distance: CGFloat, tolerance: CGFloat,
-                             widgetProfileName: String?, closeSettings: @escaping () -> Void) -> StreamViewOnboarding? {
+                             widgetProfileName: String?, widgetProfileEmbedsDefaultLayout: Bool,
+                             closeSettings: @escaping () -> Void) -> StreamViewOnboarding? {
         guard !PublicUtils.isRunningOnMacAsiPadApp,
               let window = streamView.window else { return nil }
         let edgesCompleted = !needsEdgeLesson()
-        if edgesCompleted && !needsWidgetLesson(profileName: widgetProfileName) { return nil }
+        if edgesCompleted && !needsWidgetLesson(profileName: widgetProfileName, embedWithDefaultLayout: widgetProfileEmbedsDefaultLayout) { return nil }
         let overlay = StreamViewOnboarding(streamView: streamView, settingsEdge: settingsEdge,
                                           distance: distance, tolerance: tolerance, closeSettings: closeSettings)
-        overlay.isDefaultWidgetProfileSelected = widgetProfileName == "Default"
+        overlay.updateWidgetProfile(name: widgetProfileName,
+                                    embedWithDefaultLayout: widgetProfileEmbedsDefaultLayout, widgetsReloaded: false)
         overlay.frame = window.bounds
         window.addSubview(overlay)
         if edgesCompleted {
@@ -486,10 +493,11 @@ enum OnboardingTerminationUI {
         return overlay.superview == nil ? nil : overlay
     }
 
-    @objc(updateWidgetProfileName:widgetsReloaded:)
-    func updateWidgetProfile(name: String?, widgetsReloaded: Bool) {
-        isDefaultWidgetProfileSelected = name == "Default"
-        if isWidgetLesson && (!isDefaultWidgetProfileSelected || widgetsReloaded) {
+    @objc(updateWidgetProfileName:embedWithDefaultLayout:widgetsReloaded:)
+    func updateWidgetProfile(name: String?, embedWithDefaultLayout: Bool, widgetsReloaded: Bool) {
+        isWidgetProfileEligible = Self.supportsWidgetLesson(profileName: name, embedWithDefaultLayout: embedWithDefaultLayout)
+        gamepadFolderLabel = name == "Pencil Pro" && embedWithDefaultLayout ? "Pencil Pro" : "=virtualGamepad"
+        if isWidgetLesson && (!isWidgetProfileEligible || widgetsReloaded) {
             // Rebuilt views invalidate this lesson's captured targets. The controller
             // can start a fresh widget-only lesson after this reload, without consuming it.
             dismiss()
@@ -593,7 +601,7 @@ enum OnboardingTerminationUI {
             controller.dismiss(animated: true) { [weak self] in
                 guard let self, self.step == .closingToolbox, self.superview != nil else { return }
                 UserDefaults.standard.set(true, forKey: Self.edgeCompletionKey)
-                guard self.isDefaultWidgetProfileSelected,
+                guard self.isWidgetProfileEligible,
                       !UserDefaults.standard.bool(forKey: Self.widgetCompletionKey) else {
                     self.dismiss()
                     return
@@ -862,7 +870,7 @@ enum OnboardingTerminationUI {
     }
 
     private func beginWidgetLesson() {
-        guard isDefaultWidgetProfileSelected, let streamView,
+        guard isWidgetProfileEligible, let streamView,
               let folder = OnScreenWidgetView.mapping.values.first(where: {
                   $0.widgetLabel == "=widgets" && $0.isFolder && $0.autoDockEnabled
                       && !$0.isHidden && $0.isDescendant(of: streamView)
@@ -1527,7 +1535,7 @@ enum OnboardingTerminationUI {
     private func beginShortcutsLesson() {
         guard let folder = widgetsFolder,
               let gamepad = OnScreenWidgetView.mapping.values.first(where: {
-                  $0.widgetLabel == "=virtualGamepad" && $0.isFolder && $0.window === window
+                  $0.isFolder && $0.widgetLabel == self.gamepadFolderLabel && $0.window === window
                       && ($0.parentSequence == folder.sequence || folder.sequenceSet.contains($0.sequence))
               }) else { dismiss(); return }
         standardGamepadFolder = gamepad
