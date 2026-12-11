@@ -123,7 +123,9 @@ class HostCardView: UIView {
     required init?(coder: NSCoder) {
         super.init(coder: coder)
         setupUI()
+#if !os(tvOS)
         HostCardOnboarding.install(on: self)
+#endif
     }
 
     @objc(initWithHost:)
@@ -152,7 +154,9 @@ class HostCardView: UIView {
 
         createBackgroundLayer()
         setupUI()
+#if !os(tvOS)
         HostCardOnboarding.install(on: self)
+#endif
     }
 
     private func isIPhone() -> Bool {

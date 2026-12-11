@@ -258,6 +258,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
 
     // The gesture that opens the guide must end before any native magnifier input.
     private func handleMagnifierOnboardingTouch(_ touches: Set<UITouch>, phase: OnScreenWidgetOnboardingTouchPhase) -> Bool {
+#if !os(tvOS)
         guard touchPadString == "MAGNIFIER", !Self.editMode else { return false }
         switch phase {
         case .began:
@@ -281,6 +282,9 @@ protocol MagnifierOnboardingProbe: AnyObject {
         magnifierOnboardingProbe?.magnifierTouchesChanged(count: magnifierOnboardingSuppressedTouches.count,
                                                          cancelled: phase == .cancelled)
         return true
+#else
+        return false
+#endif
     }
 
     // Practice-scoped cancellation prevents a delayed click from pressing the mouse
@@ -3247,12 +3251,23 @@ protocol MagnifierOnboardingProbe: AnyObject {
     // MARK: - Negotiated native mousepad gestures
 
     private enum NativeMousepadTouchPhase { case began, moved, ended, cancelled }
+#if !os(tvOS)
     private var nativeMousepadHandler: TrackpadTouchHandler?
     private var nativeMousepadStartPoints: [UITouch: CGPoint] = [:]
     private var nativeMousepadMoved = false
     private var nativeMousepadUsesMacSimulation = false
+#endif
+
+    private var nativeMousepadGestureActive: Bool {
+#if !os(tvOS)
+        nativeMousepadHandler != nil
+#else
+        false
+#endif
+    }
 
     private func resetNativeMousepadGesture() {
+#if !os(tvOS)
         nativeMousepadHandler?.reset()
         nativeMousepadHandler = nil
         nativeMousepadStartPoints.removeAll()
@@ -3263,10 +3278,12 @@ protocol MagnifierOnboardingProbe: AnyObject {
         touchTapTimeStamp = 0
         activeTouchesCount = 0
         touchBegan = false
+#endif
     }
 
     private func handleNativeMousepadTouches(_ touches: Set<UITouch>, with event: UIEvent?,
                                             phase: NativeMousepadTouchPhase) -> Bool {
+#if !os(tvOS)
         let current = UITouchUtil.touches(in: self, from: event).filter { $0.type == .direct }
         if nativeMousepadHandler == nil {
             // These flags come from RTSP negotiation and are reset on each new
@@ -3322,6 +3339,9 @@ protocol MagnifierOnboardingProbe: AnyObject {
             }
         }
         return true
+#else
+        return false
+#endif
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -3333,7 +3353,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
         self.tickFlag = 0
         // super.touchesBegan(touches, with: event)
         
-        if !Self.editMode || nativeMousepadHandler != nil {
+        if !Self.editMode || nativeMousepadGestureActive {
             switch touchPadString {
             case "TRACKBALL":
                 stopTrackballMomentum()
@@ -3789,7 +3809,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
     
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
         // super.touchesMoved(touches, with: event)
-        if widgetType == .touchPad, !Self.editMode || nativeMousepadHandler != nil {
+        if widgetType == .touchPad, !Self.editMode || nativeMousepadGestureActive {
             switch touchPadString {
             case "MAGNIFIER":
                 if handleMagnifierOnboardingTouch(touches, phase: .moved) { return }
@@ -4420,7 +4440,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
     }
     
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-        if widgetType == .touchPad, !Self.editMode || nativeMousepadHandler != nil {
+        if widgetType == .touchPad, !Self.editMode || nativeMousepadGestureActive {
             switch touchPadString {
             case "MAGNIFIER":
                 if handleMagnifierOnboardingTouch(touches, phase: .cancelled) { return }
@@ -4442,7 +4462,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
         self.touchBegan = false
         // super.touchesEnded(touches, with: event)
                 
-        if widgetType == .touchPad, !Self.editMode || nativeMousepadHandler != nil {
+        if widgetType == .touchPad, !Self.editMode || nativeMousepadGestureActive {
             switch touchPadString {
             case "MAGNIFIER":
                 if handleMagnifierOnboardingTouch(touches, phase: .ended) { return }

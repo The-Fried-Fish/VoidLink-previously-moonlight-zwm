@@ -1019,12 +1019,16 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
         // The selected profile still supplies input/settings; only its widget layout
         // is composed with Default. Do not persist the composite as either profile.
         if (reloadWidgets && !OnScreenWidgetView.editMode && !self->_defaultLayoutVariantResolved) {
+#if !TARGET_OS_TV
             UIInterfaceOrientation orientation = self.streamFrameVC.view.window.windowScene.interfaceOrientation;
             BOOL portrait = UIInterfaceOrientationIsPortrait(orientation);
             if (orientation == UIInterfaceOrientationUnknown) {
                 portrait = CGRectGetHeight(self.streamFrameVC.view.bounds) > CGRectGetWidth(self.streamFrameVC.view.bounds);
             }
             self->_prefersIPadDefaultLayout = PublicUtils.isIPhone && !PublicUtils.isFoldableRAMCached && portrait;
+#else
+            self->_prefersIPadDefaultLayout = NO;
+#endif
             self->_defaultLayoutVariantResolved = YES;
         }
         BOOL isDefaultProfile = [profile.name isEqualToString:@"Default"];

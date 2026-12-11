@@ -9,6 +9,8 @@
 
 import UIKit
 
+#if !os(tvOS)
+
 // MARK: - HostCard onboarding
 
 /// A versioned, once-per-install tour. The overlay owns all touches, including its clear holes.
@@ -2108,7 +2110,9 @@ final class MagnifierOnboarding: UIView, MagnifierOnboardingProbe {
         super.init(frame: frame)
         autoresizingMask = [.flexibleWidth, .flexibleHeight]
         backgroundColor = .clear
+#if !os(tvOS)
         isMultipleTouchEnabled = true
+#endif
         accessibilityViewIsModal = true
         OnboardingStyle.configureShade(shade)
         shade.fillColor = UIColor.black.withAlphaComponent(0.5).cgColor
@@ -2230,6 +2234,8 @@ final class MagnifierOnboarding: UIView, MagnifierOnboardingProbe {
 
 // MARK: - END Magnifier onboarding
 
+#endif // !os(tvOS): host card, shared UI, stream and magnifier onboarding
+
 // MARK: - Layout editor onboarding: UI adapter contracts
 
 // UI implementations own these anchors/events. The tour does not reference the
@@ -2312,6 +2318,8 @@ protocol LayoutEditorOnboardingProbe: AnyObject {
     func layoutEditorOnboardingPickerSelectionChanged(_ commands: Set<String>)
     func layoutEditorOnboardingDidPerform(_ event: LayoutEditorOnboardingEvent)
 }
+
+#if !os(tvOS)
 
 // MARK: - Layout editor onboarding: progress and one-time token
 
@@ -2904,3 +2912,5 @@ final class LayoutEditorOnboarding: UIView, LayoutEditorOnboardingProbe {
         CATransaction.commit()
     }
 }
+
+#endif // !os(tvOS): layout editor onboarding implementation
