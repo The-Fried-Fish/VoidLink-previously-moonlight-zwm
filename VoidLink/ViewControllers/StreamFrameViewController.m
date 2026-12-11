@@ -1393,6 +1393,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     }
     _widgetCanvas.layoutOrientation = profile.layoutOrientation == OSCLayoutOrientationUnspecified
         ? OSCLayoutOrientationLandscape : profile.layoutOrientation;
+    _widgetCanvas.portraitAspectRatioOverride = PublicUtils.isIPhone && !PublicUtils.isFoldableRAMCached ? 4.0 / 7.0 : 0;
     [_widgetCanvas updateLayoutInBounds:self.view.bounds];
     return _widgetCanvas;
 }

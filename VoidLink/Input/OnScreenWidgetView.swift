@@ -16,6 +16,7 @@ import ObjectiveC.runtime
 /// passes through to the stream; child widgets remain interactive.
 @objc final class WidgetCanvasView: UIButton {
     @objc var layoutOrientation: OSCLayoutOrientation = .landscape
+    @objc var portraitAspectRatioOverride: CGFloat = 0
     private var isTransitioning = false
 
     @objc(canvasFrameInBounds:orientation:)
@@ -31,10 +32,20 @@ import ObjectiveC.runtime
         return CGRect(x: bounds.maxX - width, y: bounds.minY, width: width, height: bounds.height)
     }
 
+    private func targetFrame(in hostBounds: CGRect) -> CGRect {
+        if hostBounds.width > 0, hostBounds.height > hostBounds.width,
+           portraitAspectRatioOverride.isFinite, portraitAspectRatioOverride > 0 {
+            let height = hostBounds.width / portraitAspectRatioOverride
+            return CGRect(x: hostBounds.minX, y: hostBounds.maxY - height,
+                          width: hostBounds.width, height: height)
+        }
+        return Self.canvasFrame(in: hostBounds, orientation: layoutOrientation)
+    }
+
     @objc(updateLayoutInBounds:)
     func updateLayout(in hostBounds: CGRect) {
         guard !isTransitioning else { return }
-        let target = Self.canvasFrame(in: hostBounds, orientation: layoutOrientation)
+        let target = targetFrame(in: hostBounds)
         if bounds.size != target.size {
             OnScreenWidgetView.transitionWidgets(in: self, to: target.size, coordinator: nil)
         }
@@ -44,7 +55,7 @@ import ObjectiveC.runtime
     @objc(transitionToHostSize:coordinator:)
     func transition(to hostSize: CGSize, coordinator: UIViewControllerTransitionCoordinator) {
         let oldFrame = frame
-        let target = Self.canvasFrame(in: CGRect(origin: .zero, size: hostSize), orientation: layoutOrientation)
+        let target = targetFrame(in: CGRect(origin: .zero, size: hostSize))
         isTransitioning = true
         OnScreenWidgetView.transitionWidgets(in: self, to: target.size, coordinator: coordinator)
         let registered = coordinator.animate(alongsideTransition: { _ in
@@ -66,6 +77,158 @@ import ObjectiveC.runtime
         let target = super.hitTest(point, with: event)
         return target === self ? nil : target
     }
+}
+
+// MARK: - Portrait Default folder layout geometry
+
+private enum PortraitDefaultFolderLayout {
+    struct Item {
+        let id: Int16
+        let command: String
+        let position: CGPoint
+        let size: CGSize
+    }
+
+    private static func ordered(_ items: [Item]) -> [Item] {
+        let tolerance = max(1, min(8, (items.map(\.size.height).min() ?? 30) * 0.3))
+        let byY = items.sorted { $0.position.y == $1.position.y ? $0.id < $1.id : $0.position.y < $1.position.y }
+        var rows: [[Item]] = []
+        for item in byY {
+            if let last = rows.last, abs(item.position.y - last[0].position.y) <= tolerance {
+                rows[rows.count - 1].append(item)
+            } else { rows.append([item]) }
+        }
+        return rows.flatMap { row in
+            row.sorted { $0.position.x == $1.position.x ? $0.id < $1.id : $0.position.x < $1.position.x }
+        }
+    }
+
+    private static func width(_ row: [Item], gap: CGFloat) -> CGFloat {
+        row.reduce(0) { $0 + $1.size.width } + CGFloat(max(0, row.count - 1)) * gap
+    }
+
+    // Minimize row count, then balance unused width instead of leaving one tiny last row.
+    private static func flow(_ items: [Item], width available: CGFloat, gap: CGFloat) -> [[Item]]? {
+        guard items.allSatisfy({ $0.size.width > 0 && $0.size.height > 0 && $0.size.width <= available }) else { return nil }
+        guard !items.isEmpty else { return [] }
+        let n = items.count
+        var counts = [Int](repeating: n + 1, count: n + 1)
+        var costs = [CGFloat](repeating: .greatestFiniteMagnitude, count: n + 1)
+        var ends = [Int](repeating: n, count: n)
+        counts[n] = 0; costs[n] = 0
+        for start in stride(from: n - 1, through: 0, by: -1) {
+            var used: CGFloat = 0
+            for end in start..<n {
+                used += items[end].size.width + (end == start ? 0 : gap)
+                if used > available + 0.001 { break }
+                let count = 1 + counts[end + 1]
+                let cost = pow(max(0, available - used), 2) + costs[end + 1]
+                if count < counts[start] || (count == counts[start] && cost < costs[start]) {
+                    counts[start] = count; costs[start] = cost; ends[start] = end + 1
+                }
+            }
+        }
+        var rows: [[Item]] = []
+        var start = 0
+        while start < n {
+            let end = ends[start]
+            guard end > start else { return nil }
+            rows.append(Array(items[start..<end])); start = end
+        }
+        return rows
+    }
+
+    static func positions(for items: [Item], in area: CGRect, keyboard: Bool) -> [Int16: CGPoint]? {
+        guard area.width > 0, area.height > 0, Set(items.map(\.id)).count == items.count else { return nil }
+        let ordered = ordered(items)
+        if keyboard {
+            return keyboardFrames(for: items, in: area)?.mapValues { CGPoint(x: $0.midX, y: $0.midY) }
+        }
+        let horizontalGap: CGFloat = 5
+        let verticalGap: CGFloat = 6
+        guard let rows = flow(ordered, width: area.width, gap: horizontalGap) else { return nil }
+        let heights = rows.map { $0.map(\.size.height).max() ?? 0 }
+        let totalHeight = heights.reduce(0, +) + CGFloat(max(0, rows.count - 1)) * verticalGap
+        guard totalHeight <= area.height else { return nil } // Never shrink authored buttons to force a fit.
+        var result: [Int16: CGPoint] = [:]
+        var y = area.maxY - totalHeight
+        for (index, row) in rows.enumerated() {
+            var x = area.midX - width(row, gap: horizontalGap) / 2
+            for item in row {
+                let centerX = x + item.size.width / 2
+                result[item.id] = CGPoint(x: centerX, y: y + heights[index] / 2)
+                x += item.size.width + horizontalGap
+            }
+            y += heights[index] + verticalGap
+        }
+        return result.count == items.count ? result : nil
+    }
+
+    // A compact staggered keyboard, including the utility keys, instead of flowing
+    // each authored row independently. Sizes are even points, matching resizeWidgetView.
+    static func keyboardFrames(for items: [Item], in area: CGRect) -> [Int16: CGRect]? {
+        guard area.width > 0, area.height > 0, !items.isEmpty,
+              Set(items.map(\.id)).count == items.count else { return nil }
+        let gap: CGFloat = 1
+        let keyWidth = floor((area.width - gap * 10) / 10.75 / 2) * 2
+        let authoredHeight = items.map(\.size.height).min() ?? keyWidth
+        let keyHeight = floor(min(authoredHeight * 1.08, keyWidth) / 2) * 2
+        let pitch = keyWidth + gap
+        let rowPitch = keyHeight + 3
+        // The two utility rows keep their previous size and spacing.
+        let utilityKeyWidth = floor((area.width - 3 * 10) / 10.75 / 2) * 2
+        let utilityHeight = floor(min(authoredHeight, utilityKeyWidth) / 2) * 2
+        let utilityRowPitch = utilityHeight + 5
+        let totalHeight = utilityRowPitch * 2 + rowPitch * 5 - 3
+        guard keyWidth > 0, keyHeight > 0, totalHeight <= area.height else { return nil }
+        let top = area.maxY - totalHeight
+        var remaining = ordered(items)
+        var frames: [Int16: CGRect] = [:]
+        @discardableResult
+        func place(_ command: String, row: Int, x: CGFloat, width: CGFloat? = nil) -> Bool {
+            guard let index = remaining.firstIndex(where: { $0.command == command }) else { return false }
+            let item = remaining.remove(at: index)
+            let y = row < 2 ? CGFloat(row) * utilityRowPitch : utilityRowPitch * 2 + CGFloat(row - 2) * rowPitch
+            frames[item.id] = CGRect(x: x, y: top + y,
+                                     width: width ?? keyWidth, height: row < 2 ? utilityHeight : keyHeight)
+            return true
+        }
+        // Fill two complete utility rows. Keep punctuation pairs together and
+        // align Up over Down without reserving empty key-sized slots.
+        let utilityWidth = floor((area.width - 3 * 7) / 8 / 2) * 2
+        let utilityPitch = (area.width - utilityWidth) / 7
+        let utilityRows = [
+            ["GRAVEACCENT", "MINUS", "EQUALS", "FORWARDSLASH", "UPARR", "OPENBRACKET", "CLOSEBRACKET", "BACKSLASH"],
+            ["TAB", "SEMICOLON", "SINGLEQUOTE", "LEFTARR", "DOWNARR", "RIGHTARR", "BACKSPACE", "ENTER"]
+        ]
+        for (row, commands) in utilityRows.enumerated() {
+            for (column, command) in commands.enumerated() {
+                place(command, row: row, x: area.minX + CGFloat(column) * utilityPitch, width: utilityWidth)
+            }
+        }
+        let letterRows: [(Int, [String], CGFloat)] = [
+            (2, Array("1234567890").map { String($0) }, CGFloat(0)),
+            (3, Array("QWERTYUIOP").map { String($0) }, CGFloat(0.25)),
+            (4, ["CAPSLOCK"] + Array("ASDFGHJKL").map { String($0) }, CGFloat(0.5)),
+            (5, ["SHIFT"] + Array("ZXCVBNM").map { String($0) } + ["COMMA", "PERIOD"], CGFloat(0.75))
+        ]
+        for (row, commands, offset) in letterRows {
+            for (i, command) in commands.enumerated() {
+                place(command, row: row, x: area.minX + (CGFloat(i) + offset) * pitch)
+            }
+        }
+        let spaceWidth = keyWidth * 3 + gap * 2
+        let bottomWidth = keyWidth * 6 + spaceWidth + gap * 6
+        var x = area.midX - bottomWidth / 2
+        for command in ["CTRL", "WIN", "ALT", "SPACE", "ALT", "CTRL", "SHIFT"] {
+            let w = command == "SPACE" ? spaceWidth : keyWidth
+            place(command, row: 6, x: x, width: w)
+            x += w + gap
+        }
+        guard remaining.isEmpty, frames.values.allSatisfy({ area.contains($0) }) else { return nil }
+        return frames
+    }
+
 }
 
 // MARK: - Optional onboarding probe
@@ -742,7 +905,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
         let parts = cmdString.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false)
         let pressCommand = String(parts[0])
         if parts.count == 2 {
-            comboButtonStringsAfterRelease = String(parts[1]).split(separator: "-").map(String.init)
+            comboButtonStringsAfterRelease = String(parts[1]).split(separator: "-").map { String($0) }
         }
         
         if !pressCommand.contains("+"){
@@ -2487,8 +2650,121 @@ protocol MagnifierOnboardingProbe: AnyObject {
         }
     }
     
+    // MARK: - Virtual keyboard key feedback helper
+
+    private var virtualKeyboardFeedbackBubble: UIView?
+    private var virtualKeyboardFeedbackOriginalZ: CGFloat?
+
+    private func updateVirtualKeyboardKeyFeedback(pressed: Bool) {
+        guard !Self.editMode, Self.buttonVisualFeedbackEnabled, widgetType == .button, !isFolder,
+              buttonMode != .tapToToggle else {return}
+        if !pressed {
+            DispatchQueue.main.asyncAfter(deadline: .now() + (0.072)) {
+                self.virtualKeyboardFeedbackBubble?.removeFromSuperview()
+                self.virtualKeyboardFeedbackBubble = nil
+                if let originalZ = self.virtualKeyboardFeedbackOriginalZ {
+                    self.layer.zPosition = originalZ
+                    self.virtualKeyboardFeedbackOriginalZ = nil
+                }
+            }
+            return
+        }
+        guard Self.getParentFolders(of: self).contains(where: {
+                  $0.isFolder && $0.widgetLabel == "=widgetKeyboard"
+              }), let superview = superview, bounds.width > 0, bounds.height > 0,
+              pressCmdString != "SPACE",
+              pressCmdString != "BACKSPACE",
+              virtualKeyboardFeedbackBubble == nil else { return }
+
+#if !os(tvOS)
+        let enlargedPortraitFeedback = PublicUtils.isIPhone && !PublicUtils.isFoldableRAMCached &&
+            window?.windowScene?.interfaceOrientation.isPortrait == true
+#else
+        let enlargedPortraitFeedback = false
+#endif
+        let bubbleScale: CGFloat = enlargedPortraitFeedback ? 1.3 : 1.2
+        let bubble = UIView()
+        bubble.overrideUserInterfaceStyle = .light
+        bubble.isUserInteractionEnabled = false
+        bubble.isAccessibilityElement = false
+        layoutIfNeeded()
+        let previewLabel = UILabel()
+        previewLabel.isAccessibilityElement = false
+        previewLabel.font = label.font
+        previewLabel.attributedText = label.attributedText
+        if label.attributedText == nil { previewLabel.text = label.text }
+        previewLabel.textColor = label.textColor
+        previewLabel.textAlignment = .center
+        previewLabel.numberOfLines = label.numberOfLines
+        previewLabel.adjustsFontSizeToFitWidth = label.adjustsFontSizeToFitWidth
+        previewLabel.baselineAdjustment = label.baselineAdjustment
+        previewLabel.lineBreakMode = label.lineBreakMode
+        previewLabel.minimumScaleFactor = label.minimumScaleFactor
+        if #available(iOS 17.0, tvOS 17.0, *) {
+            previewLabel.preferredVibrancy = .automatic
+        }
+        previewLabel.textColor = .label
+        if let text = previewLabel.attributedText {
+            let attributed = NSMutableAttributedString(attributedString: text)
+            attributed.addAttributes([.foregroundColor: UIColor.label, .strokeWidth: 0],
+                                     range: NSRange(location: 0, length: attributed.length))
+            previewLabel.attributedText = attributed
+        }
+        bubble.layer.cornerRadius = layer.cornerRadius * bubbleScale
+        bubble.layer.cornerCurve = layer.cornerCurve
+        bubble.layer.borderColor = layer.borderColor
+        bubble.layer.borderWidth = layer.borderWidth
+        bubble.clipsToBounds = true
+        let bubbleSize = CGSize(width: bounds.width * bubbleScale, height: bounds.height * bubbleScale)
+        var frame = CGRect(x: bounds.midX - bubbleSize.width / 2, y: bounds.minY - bubbleSize.height - 6,
+                           width: bubbleSize.width, height: bubbleSize.height)
+        if let window = window {
+            let visible = convert(window.bounds.inset(by: window.safeAreaInsets), from: window)
+            frame.size.width = min(frame.width, visible.width)
+            frame.size.height = min(frame.height, visible.height)
+            frame.origin.x = min(max(frame.minX, visible.minX), visible.maxX - frame.width)
+            frame.origin.y = min(max(frame.minY, visible.minY), visible.maxY - frame.height)
+        }
+        bubble.frame = frame
+        // Match the source label's layout box as well as its font: UILabel's
+        // fitted point size depends on this width, not the whole key's bounds.
+        previewLabel.bounds = label.bounds
+        previewLabel.center = CGPoint(x: bubble.bounds.midX, y: bubble.bounds.midY)
+        previewLabel.autoresizingMask = [.flexibleLeftMargin, .flexibleRightMargin,
+                                         .flexibleTopMargin, .flexibleBottomMargin]
+        // Use the same light material and tint for every keyboard preview.
+#if !os(tvOS)
+        let blur = (visibilityHelperMaterial?.effect as? UIBlurEffect) ?? UIBlurEffect(style: .systemUltraThinMaterial)
+        let vibrancy = visibilityHelperVibrancy?.effect ?? UIVibrancyEffect(blurEffect: blur, style: .label)
+#else
+        let blur = (visibilityHelperMaterial?.effect as? UIBlurEffect) ?? UIBlurEffect(style: .light)
+        let vibrancy = visibilityHelperVibrancy?.effect ?? UIVibrancyEffect(blurEffect: blur)
+#endif
+        let material = UIVisualEffectView(effect: blur)
+        material.frame = bubble.bounds
+        material.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        material.isUserInteractionEnabled = false
+        material.contentView.backgroundColor = UIColor.white.withAlphaComponent(0.005)
+        let foreground = UIVisualEffectView(effect: vibrancy)
+        foreground.frame = material.bounds
+        foreground.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        foreground.isUserInteractionEnabled = false
+        material.contentView.addSubview(foreground)
+        foreground.contentView.addSubview(previewLabel)
+        bubble.addSubview(material)
+
+        virtualKeyboardFeedbackOriginalZ = layer.zPosition
+        // Raise only rendering; keep the existing sibling order for touch delivery.
+        layer.zPosition = max(layer.zPosition, superview.layer.sublayers?.map(\.zPosition).max() ?? 0) + 1
+        addSubview(bubble)
+        virtualKeyboardFeedbackBubble = bubble
+    }
+
+    // MARK: - END Virtual keyboard key feedback helper
+
     private func buttonDownVisualEffect(){
         logicallyDown = true
+        updateVirtualKeyboardKeyFeedback(pressed: true)
         if OnScreenWidgetView.buttonVisualFeedbackEnabled {
             CATransaction.begin()
             CATransaction.setDisableActions(true)
@@ -2499,6 +2775,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
     
     private func buttonUpVisualEffect(){
         logicallyDown = false
+        updateVirtualKeyboardKeyFeedback(pressed: false)
         if OnScreenWidgetView.buttonVisualFeedbackEnabled {
             CATransaction.begin()
             CATransaction.setDisableActions(true)
@@ -2810,7 +3087,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
     
     private func getMilliSecIntervalFrom(cmdString: String) -> UInt32{
         if cmdString.contains(".") {
-            let intervalString = cmdString.split(separator: ".").last.map(String.init)
+            let intervalString = cmdString.split(separator: ".").last.map { String($0) }
             return getMilliSecIntervalFrom(intervalString: intervalString)
         }
         else {return 0}
@@ -2819,7 +3096,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
     private func handleButtonStringDown(_ buttonString: String) {
         let realButtonString: String
         if buttonString.contains(".") {
-            realButtonString = buttonString.split(separator: ".").first.map(String.init)!
+            realButtonString = buttonString.split(separator: ".").first.map { String($0) }!
             DispatchQueue.global().asyncAfter(deadline: .now() + Double(getMilliSecIntervalFrom(cmdString: buttonString))/1000) {
                 self.handleButtonStringUp(realButtonString)
             }
@@ -5122,6 +5399,93 @@ protocol MagnifierOnboardingProbe: AnyObject {
         }
     }
     
+    // MARK: - Portrait Default folder layout
+
+    @objc(layoutPortraitDefaultFoldersInCanvas:)
+    static func layoutPortraitDefaultFolders(in canvas: UIView) {
+        guard !editMode, PublicUtils.isIPhone, !PublicUtils.isFoldableRAMCached,
+              let host = canvas.superview, host.bounds.height > host.bounds.width,
+              let root = mapping.values.first(where: {
+                  $0.superview === canvas && $0.oscProfile.name == "Default" && $0.widgetLabel == "=widgets" && $0.isFolder
+              }) else { return }
+        // Runtime-only simplification of the portrait Default navigation folder.
+        if let navigation = mapping.values.first(where: {
+            $0.superview === canvas && $0.oscProfile.name == "Default" &&
+                $0.widgetLabel == "=navigation" && $0.isFolder
+        }) {
+            clearSubWidgets(for: navigation, recursive: true)
+        }
+        // Leave a little more room to the right of the control-menu button.
+        root.setLocation(position: CGPoint(x: min(root.storedCenter.x, canvas.bounds.width * 0.78),
+                                           y: root.storedCenter.y))
+        var area = canvas.bounds.insetBy(dx: 10, dy: 10)
+        let rootFrame = CGRect(x: root.storedCenter.x - root.profileSize.width / 2,
+                               y: root.storedCenter.y - root.profileSize.height / 2,
+                               width: root.profileSize.width, height: root.profileSize.height)
+        if rootFrame.midY > area.midY, rootFrame.intersects(area) {
+            area.size.height = min(area.maxY, rootFrame.minY - 8) - area.minY
+        }
+        let folders = mapping.values.filter {
+            $0.superview === canvas && $0.oscProfile.name == "Default" && $0.isFolder &&
+                ($0 === root || $0.widgetLabel == "=widgetKeyboard")
+        }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        // Grow the main mousepad upward from the bottom, keeping its full height
+        // inside both the canvas hit-test bounds and the visible host viewport.
+        if let mouseFolder = mapping.values.first(where: {
+            $0.superview === canvas && $0.oscProfile.name == "Default" &&
+                $0.widgetLabel == "=mousepad" && $0.isFolder
+        }) {
+            for pad in mapping.values where pad.superview === canvas && pad.oscProfile.name == "Default" &&
+                pad.parentSequence == mouseFolder.sequence && pad.pressCmdString == "MOUSEPAD" {
+                let visible = canvas.bounds.intersection(host.convert(host.bounds, to: canvas)).insetBy(dx: 0, dy: 10)
+                guard !visible.isNull, visible.height > 0, pad.sizeReferenceLength > 0 else { continue }
+                let height = floor(min(pad.profileSize.height * 2, visible.height) / 2) * 2
+                pad.heightFactor = height / pad.sizeReferenceLength * 10000
+                pad.setLocation(position: CGPoint(x: pad.storedCenter.x,
+                                                  y: visible.maxY - pad.profileSize.height / 2))
+            }
+        }
+        for folder in folders {
+            let children = mapping.values.filter {
+                $0.superview === canvas && $0.oscProfile.name == "Default" && $0.parentSequence == folder.sequence
+            }
+            var sourcePositions = Dictionary(uniqueKeysWithValues: children.map { ($0.sequence, $0.storedCenter) })
+            if folder === root {
+                for (first, second) in [("=widgetKeyboard", "=enterPiP"), ("=disconnect", "=search")] {
+                    if let a = children.first(where: { $0.widgetLabel == first }),
+                       let b = children.first(where: { $0.widgetLabel == second }) {
+                        let old = sourcePositions[a.sequence]
+                        sourcePositions[a.sequence] = sourcePositions[b.sequence]
+                        sourcePositions[b.sequence] = old
+                    }
+                }
+            }
+            let items = children.map {
+                PortraitDefaultFolderLayout.Item(id: $0.sequence, command: $0.pressCmdString,
+                                                  position: sourcePositions[$0.sequence]!, size: $0.profileSize)
+            }
+            if folder === root {
+                guard let positions = PortraitDefaultFolderLayout.positions(for: items, in: area, keyboard: false) else { continue }
+                for child in children {
+                    if let point = positions[child.sequence] { child.setLocation(position: point) }
+                }
+            } else {
+                guard let frames = PortraitDefaultFolderLayout.keyboardFrames(for: items, in: area) else { continue }
+                for child in children {
+                    guard let frame = frames[child.sequence], child.sizeReferenceLength > 0 else { continue }
+                    child.widthFactor = frame.width / child.sizeReferenceLength * 10000
+                    child.heightFactor = frame.height / child.sizeReferenceLength * 10000
+                    child.setLocation(position: CGPoint(x: frame.midX, y: frame.midY))
+                }
+            }
+        }
+        CATransaction.commit()
+    }
+
+    // MARK: - END Portrait Default folder layout
+
     // MARK: - Shared profile->folder widget loading
 
     @objc(loadWidgetsFromProfile:intoFolder:configure:)

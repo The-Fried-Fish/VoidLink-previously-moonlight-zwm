@@ -106,6 +106,10 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
     WidgetSizeTransition _widgetSizeTransition;
     OSCProfilesManager* oscProfileMan;
     NSDictionary<NSNumber *, NSNumber *> *_embeddedWidgetSequences;
+    BOOL _defaultLayoutVariantResolved;
+    BOOL _prefersIPadDefaultLayout;
+    BOOL _usingIPadDefaultLayout;
+    OSCProfile *_bundledIPadDefaultLayout;
 }
 
 @synthesize streamAspectRatio = _streamAspectRatio;
@@ -925,6 +929,8 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
     OSCProfile *newProfile = [oscProfileMan getSelectedProfile];
     
     bool isDefaultProfile = [newProfile.name isEqualToString:@"Default"];
+    // Runtime iPad-template identifiers must never overwrite the saved iPhone Default.
+    BOOL preserveDefaultWidgetStates = isDefaultProfile && _usingIPadDefaultLayout;
     if(isDefaultProfile) {
         [relocatedWidgetSequences removeAllObjects];
     }
@@ -932,7 +938,7 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
     if(relocatedWidgetSequences.count == 0 && !hasFolderStateChanged && !OnScreenWidgetView.profileChangedDuringStreaming) return;
     NSLog(@"relocatedWidgetSequences.count %lu, hasFolderStateChanged %d    %F", relocatedWidgetSequences.count, hasFolderStateChanged, CACurrentMediaTime());
     
-    for (NSInteger i = 0; i < newProfile.buttonStatesEncoded.count; i++) {
+    for (NSInteger i = 0; !preserveDefaultWidgetStates && i < newProfile.buttonStatesEncoded.count; i++) {
         NSData* buttonStateEncoded = newProfile.buttonStatesEncoded[i];
         OnScreenButtonState *newButtonState = [oscProfileMan unarchiveButtonStateEncoded:buttonStateEncoded];
         NSNumber *runtimeSequence = self->_embeddedWidgetSequences ? self->_embeddedWidgetSequences[@(newButtonState.sequence)] : @(newButtonState.sequence);
@@ -957,7 +963,7 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
             if ([OnScreenWidgetView.postExclusiveUnfoldedSequences containsObject:runtime]) [postExclusive addObject:source];
         }
         newProfile.postExclusiveUnfoldedSequences = postExclusive;
-    } else {
+    } else if (!preserveDefaultWidgetStates) {
         newProfile.unfoldedExclusiveFolderSequence = OnScreenWidgetView.unfoldedExclusiveFolderSequence;
         newProfile.postExclusiveUnfoldedSequences = OnScreenWidgetView.postExclusiveUnfoldedSequences;
     }
@@ -1011,26 +1017,50 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
 
         // The selected profile still supplies input/settings; only its widget layout
         // is composed with Default. Do not persist the composite as either profile.
-        OSCProfile *widgetProfile = profile;
-        if (profile.embedWithDefaultLayout && ![profile.name isEqualToString:@"Default"]) {
-            for (OSCProfile *candidate in [self->oscProfileMan getAllProfiles]) {
-                if (![candidate.name isEqualToString:@"Default"]) continue;
-                for (NSData *encoded in candidate.buttonStatesEncoded) {
-                    OnScreenButtonState *state = [self->oscProfileMan unarchiveButtonStateEncoded:encoded];
-                    if (state.widgetType == CustomOnScreenWidget && [state.alias isEqualToString:@"=virtualGamepad"]) {
-                        widgetProfile = candidate;
-                        break;
-                    }
+        if (reloadWidgets && !OnScreenWidgetView.editMode && !self->_defaultLayoutVariantResolved) {
+            UIInterfaceOrientation orientation = self.streamFrameVC.view.window.windowScene.interfaceOrientation;
+            BOOL portrait = UIInterfaceOrientationIsPortrait(orientation);
+            if (orientation == UIInterfaceOrientationUnknown) {
+                portrait = CGRectGetHeight(self.streamFrameVC.view.bounds) > CGRectGetWidth(self.streamFrameVC.view.bounds);
+            }
+            self->_prefersIPadDefaultLayout = PublicUtils.isIPhone && !PublicUtils.isFoldableRAMCached && portrait;
+            self->_defaultLayoutVariantResolved = YES;
+        }
+        BOOL isDefaultProfile = [profile.name isEqualToString:@"Default"];
+        OSCProfile *defaultLayout = isDefaultProfile ? profile : nil;
+        if (isDefaultProfile || profile.embedWithDefaultLayout) {
+            if (self->_prefersIPadDefaultLayout && !self->_bundledIPadDefaultLayout) {
+                self->_bundledIPadDefaultLayout = [self->oscProfileMan bundledIPadDefaultProfile];
+            }
+            if (self->_prefersIPadDefaultLayout && self->_bundledIPadDefaultLayout) {
+                defaultLayout = [self->_bundledIPadDefaultLayout mutableCopy];
+            } else if (!defaultLayout) {
+                for (OSCProfile *candidate in [self->oscProfileMan getAllProfiles]) {
+                    if ([candidate.name isEqualToString:@"Default"]) { defaultLayout = candidate; break; }
                 }
-                break;
             }
         }
-        bool embeddingLayout = widgetProfile != profile;
+        OSCProfile *widgetProfile = profile;
+        BOOL embeddingLayout = NO;
+        if (isDefaultProfile && defaultLayout) {
+            widgetProfile = defaultLayout;
+        } else if (profile.embedWithDefaultLayout && defaultLayout) {
+            for (NSData *encoded in defaultLayout.buttonStatesEncoded) {
+                OnScreenButtonState *state = [self->oscProfileMan unarchiveButtonStateEncoded:encoded];
+                if (state.widgetType == CustomOnScreenWidget && [state.alias isEqualToString:@"=virtualGamepad"]) {
+                    widgetProfile = defaultLayout;
+                    embeddingLayout = YES;
+                    break;
+                }
+            }
+        }
         bool hasLegacyWidget = false;
         if(reloadWidgets && !OnScreenWidgetView.editMode){
             // Clear the previous container before policy can detach its canvas.
             [self clearOnScreenWidgets];
             self->_embeddedWidgetSequences = nil;
+            self->_usingIPadDefaultLayout = self->_prefersIPadDefaultLayout && widgetProfile != profile &&
+                (isDefaultProfile || embeddingLayout) && self->_bundledIPadDefaultLayout != nil;
             UIView *widgetCanvas = [self.streamFrameVC widgetCanvasForProfile:widgetProfile];
             
             self->_streamFrameVC.touchDisabled = false;
@@ -1145,7 +1175,7 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
                 else if(buttonState.widgetType == LegacyOnScreenControls) hasLegacyWidget = true;
             }
             
-            if(sequenceGenerated && hasMovableWidget && !embeddingLayout){
+            if(sequenceGenerated && hasMovableWidget && widgetProfile == profile){
                 [self->oscProfileMan replaceSelectedProfileWith:profile overwriteDefault:YES];
             }
             
@@ -1169,6 +1199,9 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
         }
         
         if(reloadWidgets && !OnScreenWidgetView.editMode){
+            if (self->_usingIPadDefaultLayout && self.streamFrameVC.widgetCanvasView) {
+                [OnScreenWidgetView layoutPortraitDefaultFoldersInCanvas:self.streamFrameVC.widgetCanvasView];
+            }
             OnScreenWidgetView.unfoldedExclusiveFolderSequence = widgetProfile.unfoldedExclusiveFolderSequence;
             [OnScreenWidgetView setPostExclusiveUnfoldeds:widgetProfile.postExclusiveUnfoldedSequences];
             [OnScreenWidgetView restoreFoldedStates];

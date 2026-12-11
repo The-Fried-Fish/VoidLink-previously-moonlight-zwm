@@ -253,6 +253,16 @@ class OSCProfilesManager: NSObject {
         persistEncodedProfiles(encodedProfiles(from: profilesDecoded))
     }
 
+    // Runtime-only variant: never import or select these profiles in persistent storage.
+    @objc(bundledIPadDefaultProfile)
+    func bundledIPadDefaultProfile() -> OSCProfile? {
+        guard let url = Bundle.main.url(forResource: "widgetTemplates", withExtension: "bin"),
+              let fileData = try? Data(contentsOf: url, options: .mappedIfSafe),
+              let payload = try? ProfileFileContainer.unpackedData(from: fileData),
+              let encoded = try? NSKeyedUnarchiver.unarchivedObject(ofClasses: [NSMutableData.self, NSMutableArray.self], from: payload) as? NSMutableArray else { return nil }
+        return decodeProfiles(from: encoded).compactMap { $0 as? OSCProfile }.first { $0.name == "Default" }
+    }
+
     func importDefaultTemplates(selectedIndex: UInt32? = nil) {
         guard let filePath = Bundle.main.path(forResource: (PublicUtils.isIPhone && !PublicUtils.isFoldableRAMCached) ? "widgetTemplatesIPhone" : "widgetTemplates", ofType: "bin") else {
             return
