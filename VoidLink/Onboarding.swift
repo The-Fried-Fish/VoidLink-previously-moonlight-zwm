@@ -350,7 +350,7 @@ enum OnboardingTerminationUI {
 /// current edge hole pass through, so the real stream recognizers perform the lesson.
 @objc final class StreamViewOnboarding: UIView, OnScreenWidgetOnboardingProbe {
     private static let edgeCompletionKey = "StreamViewOnboarding.v13.completed"
-    private static let widgetCompletionKey = "StreamViewOnboarding.widgets.v1.21.completed"
+    private static let widgetCompletionKey = "StreamViewOnboarding.widgets.v1.22.completed"
     @objc var dismissalHandler: (() -> Void)?
     @objc var widgetsCompletionHandler: (() -> Void)?
     // e916dac6's first-stream tip stored true in hasStreamedBefore when shown.
@@ -2751,6 +2751,12 @@ final class LayoutEditorOnboarding: UIView, LayoutEditorOnboardingProbe {
             guard target.bounds.contains(localPoint) else { return self }
             return target.hitTest(localPoint, with: event) ?? self
         }
+        if progress.target == .confirmLayoutSave || progress.target == .saveCopy {
+            // Action hit testing must use the exact button bounds, excluding the
+            // spotlight's padding and adjacent actions in a horizontal alert row.
+            guard let actionFrame = geometryProvider?.layoutEditorOnboardingFrame(for: progress.target, in: self) else { return self }
+            return actionFrame.contains(point) || interactionFrames.contains(where: { $0.contains(point) }) ? nil : self
+        }
         // Keep the collection destination visible, but prevent a new touch from
         // selecting or dragging it. A drag already owned by the created widget
         // continues to receive its move/release events and native folder capture.
@@ -2785,7 +2791,8 @@ final class LayoutEditorOnboarding: UIView, LayoutEditorOnboardingProbe {
             return
         }
         isHidden = false
-        focusRegions = rects.map { $0.insetBy(dx: -4, dy: -4).intersection(bounds) }
+        let isAlertAction = progress.target == .confirmLayoutSave || progress.target == .saveCopy
+        focusRegions = rects.map { (isAlertAction ? $0 : $0.insetBy(dx: -4, dy: -4)).intersection(bounds) }
         focus = focusRegions.reduce(CGRect.null) { $0.union($1) }
         interactionFrames = provider.layoutEditorOnboardingInteractionFrames(in: self)
         let hole = UIBezierPath()

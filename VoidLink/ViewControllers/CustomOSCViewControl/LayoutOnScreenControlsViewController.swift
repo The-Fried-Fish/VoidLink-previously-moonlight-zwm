@@ -3296,8 +3296,16 @@ extension LayoutOnScreenControlsViewController: LayoutEditorOnboardingGeometryPr
                 return view.subviews.lazy.compactMap { findTitle(in: $0) }.first
             }
             guard let label = findTitle(in: alert.view) else { return nil }
+            let otherTitles = Set(alert.actions.compactMap(\.title)).subtracting([title])
+            func containsOtherAction(in view: UIView) -> Bool {
+                if let label = view as? UILabel, let text = label.text, otherTitles.contains(text) { return true }
+                return view.subviews.contains { containsOtherAction(in: $0) }
+            }
             var row: UIView = label
-            while let parent = row.superview, parent !== alert.view, parent.bounds.height <= 70 { row = parent }
+            while let parent = row.superview, parent !== alert.view {
+                if parent.bounds.height > 70 || containsOtherAction(in: parent) { break }
+                row = parent
+            }
             return row.convert(row.bounds, to: coordinateView)
         case .holdCreatedWidget:
             guard let widget = onboardingCreatedWidget, widget.window != nil else { return nil }

@@ -5925,7 +5925,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
             frame: CGRect(
                 x: 0,
                 y: 0,
-                width: PublicUtils.currentScreen.bounds.width * 2,
+                width: PublicUtils.currentScreen.bounds.width * 20,
                 height: 2
             )
         )
@@ -5943,7 +5943,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
                 x: 0,
                 y: 0,
                 width: 2,
-                height: PublicUtils.currentScreen.bounds.height * 2
+                height: PublicUtils.currentScreen.bounds.height * 20
             )
         )
         v.backgroundColor = .blue
@@ -5962,8 +5962,8 @@ protocol MagnifierOnboardingProbe: AnyObject {
     private static func updateStreamViewGuidelines(for widget:OnScreenWidgetView){
         if !widget.moveableButtonLongPressed() {return}
         let screenBounds = PublicUtils.screen(for: widget).bounds
-        horizontalGuideline.bounds.size = CGSize(width: screenBounds.width * 2, height: 2)
-        verticalGuideline.bounds.size = CGSize(width: 2, height: screenBounds.height * 2)
+        horizontalGuideline.bounds.size = CGSize(width: screenBounds.width * 20, height: 2)
+        verticalGuideline.bounds.size = CGSize(width: 20, height: screenBounds.height * 2)
         if horizontalGuideline.superview == nil {
             widget.addSubview(horizontalGuideline)
             widget.addSubview(verticalGuideline)
