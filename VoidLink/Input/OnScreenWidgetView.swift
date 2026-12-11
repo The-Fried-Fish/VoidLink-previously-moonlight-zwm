@@ -461,7 +461,14 @@ protocol MagnifierOnboardingProbe: AnyObject {
     
     @objc public var widgetType: WidgetTypeEnum = WidgetTypeEnum.uninitialized
     
-    @objc static public var editMode: Bool = false
+    @objc static public var editMode: Bool = false {
+        didSet {
+            guard oldValue != editMode else { return }
+            visibilityHelperStop(removeMaterials: false)
+            refreshVisibilityMaterials()
+            visibilityHelperStartIfNeeded()
+        }
+    }
     @objc static public var buttonVisualFeedbackEnabled: Bool = true
     
     @objc public var widgetLabel: String
@@ -1288,24 +1295,35 @@ protocol MagnifierOnboardingProbe: AnyObject {
         return included
     }
 
+    // Loading and mode changes refresh once; only the editor polls mutable hierarchies.
+    @objc static func refreshVisibilityMaterials() {
+        for widget in mapping.values { widget.visibilityHelperUpdate() }
+    }
+
     private static func visibilityHelperStartIfNeeded() {
-        guard !editMode, visibilityHelperTimer == nil,
-              mapping.values.contains(where: { $0.visibilityHelperIsStreamingDefault && $0.window != nil }) else { return }
+        guard editMode, visibilityHelperTimer == nil,
+              mapping.values.contains(where: { $0.window != nil }) else { return }
         let timer = Timer(timeInterval: 0.25, repeats: true) { _ in
             let widgets = Array(mapping.values)
-            for widget in widgets { widget.visibilityHelperUpdate() }
-            if editMode || !widgets.contains(where: { $0.visibilityHelperIsStreamingDefault && $0.window != nil }) {
-                visibilityHelperStop()
+            guard editMode, widgets.contains(where: { $0.window != nil }) else {
+                visibilityHelperStop(removeMaterials: false)
+                return
+            }
+            for widget in widgets {
+                if widget.isHidden { continue }
+                widget.visibilityHelperUpdate()
             }
         }
         visibilityHelperTimer = timer
         RunLoop.main.add(timer, forMode: .common)
     }
 
-    private static func visibilityHelperStop() {
+    private static func visibilityHelperStop(removeMaterials: Bool = true) {
         visibilityHelperTimer?.invalidate()
         visibilityHelperTimer = nil
-        for widget in mapping.values { widget.visibilityHelperRemove() }
+        if removeMaterials {
+            for widget in mapping.values { widget.visibilityHelperRemove() }
+        }
     }
 
     private func visibilityHelperUpdate() {

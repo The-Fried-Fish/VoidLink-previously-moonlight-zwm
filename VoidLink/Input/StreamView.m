@@ -1289,6 +1289,10 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
         [self.streamFrameVC bringFloatingKeyboardButtonToFront];
 #endif
         [self updateTouchHandlerWithProfile:profile];
+        if (reloadWidgets && !OnScreenWidgetView.editMode) {
+            // All parents/sequences are now mapped, including dynamically embedded widgets.
+            [OnScreenWidgetView refreshVisibilityMaterials];
+        }
         OnScreenWidgetView.profileChangedDuringStreaming = false;
 #if !TARGET_OS_TV
         if (!OnScreenWidgetView.editMode) {
