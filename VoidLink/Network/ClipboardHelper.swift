@@ -1406,7 +1406,16 @@ private final class FSClipboardFileTransferUI: NSObject, UIDocumentPickerDelegat
 
     @objc static func toggleFileSyncForSession() {
         guard let session = supportedSession() else { return }
+        let previouslyEnabled = session.fileReceiveEnabled
         session.toggleFileSyncForSession()
+        guard session.fileReceiveEnabled != previouslyEnabled else { return }
+        let message = session.fileReceiveEnabled
+            ? "You can now copy files from the host.".localized
+            : "Responses to host file copy requests are now disabled.".localized
+        DispatchQueue.main.async {
+            let controller = (streamPresenter as? StreamFrameViewController) ?? StreamFrameViewController.sharedInstance()
+            controller?.updateTransientHUDText(message, position: .center, duration: 1)
+        }
     }
 
     private static func supportedSession() -> FoundationClipboardSession? {

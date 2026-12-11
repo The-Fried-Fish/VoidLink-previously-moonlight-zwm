@@ -115,6 +115,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     NSTimer *_statsUpdateTimer;
     PaddedLabel *_overlayView;
     PaddedLabel *_transientHUDView;
+    NSUInteger _transientHUDGeneration;
     NSArray<NSLayoutConstraint *> *_transientHUDPositionConstraints;
     ToolboxViewController* toolBoxViewController;
 #if !TARGET_OS_TV
@@ -1750,6 +1751,24 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     [self updateTransientHUDText:text position:TransientHUDPositionTopLeft];
 }
 
+- (void)updateTransientHUDText:(NSString*)text position:(TransientHUDPosition)position duration:(NSTimeInterval)duration {
+    if (![NSThread isMainThread]) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self updateTransientHUDText:text position:position duration:duration];
+        });
+        return;
+    }
+    [self updateTransientHUDText:text position:position];
+    NSUInteger generation = _transientHUDGeneration;
+    __weak typeof(self) weakSelf = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(duration * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        typeof(self) strongSelf = weakSelf;
+        if (strongSelf && strongSelf->_transientHUDGeneration == generation) {
+            [strongSelf updateTransientHUDText:nil];
+        }
+    });
+}
+
 - (void)updateTransientHUDText:(NSString*)text position:(TransientHUDPosition)position {
     if (![NSThread isMainThread]) {
         dispatch_async(dispatch_get_main_queue(), ^{
@@ -1757,6 +1776,8 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
         });
         return;
     }
+
+    _transientHUDGeneration++;
 
     if (text == nil) {
         _transientHUDView.hidden = YES;

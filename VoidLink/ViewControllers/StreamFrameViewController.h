@@ -97,5 +97,6 @@ typedef NS_ENUM(NSInteger, TransientHUDPosition) {
 - (void)updateOverlayText:(NSString*)text;
 - (void)updateTransientHUDText:(NSString*)text;
 - (void)updateTransientHUDText:(NSString*)text position:(TransientHUDPosition)position;
+- (void)updateTransientHUDText:(NSString*)text position:(TransientHUDPosition)position duration:(NSTimeInterval)duration;
 
 @end
