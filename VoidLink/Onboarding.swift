@@ -350,7 +350,7 @@ enum OnboardingTerminationUI {
 /// current edge hole pass through, so the real stream recognizers perform the lesson.
 @objc final class StreamViewOnboarding: UIView, OnScreenWidgetOnboardingProbe {
     private static let edgeCompletionKey = "StreamViewOnboarding.v13.completed"
-    private static let widgetCompletionKey = "StreamViewOnboarding.widgets.v1.20.completed"
+    private static let widgetCompletionKey = "StreamViewOnboarding.widgets.v1.21.completed"
     @objc var dismissalHandler: (() -> Void)?
     @objc var widgetsCompletionHandler: (() -> Void)?
     // e916dac6's first-stream tip stored true in hasStreamedBefore when shown.
@@ -2334,7 +2334,7 @@ protocol LayoutEditorOnboardingProbe: AnyObject {
 // MARK: - Layout editor onboarding: progress and one-time token
 
 struct LayoutEditorOnboardingProgress {
-    static let completionKey = "LayoutEditorOnboarding.v1.19.completed"
+    static let completionKey = "LayoutEditorOnboarding.v1.20.completed"
     private(set) var target = LayoutEditorOnboardingTarget.layoutFiles
     private(set) var completed = false
     private(set) var verificationToggles = 0

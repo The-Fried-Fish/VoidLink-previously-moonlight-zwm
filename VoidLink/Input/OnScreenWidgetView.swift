@@ -5279,7 +5279,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
                     UIView.animate(withDuration: duration, animations: {
                         widget.center = folder.center
                     },completion: { finished in
-                        widget.isUserInteractionEnabled = !folder.folded
+                        widget.isUserInteractionEnabled = !folded
                         widget.center = folder.folded ? folder.storedCenter : widget.storedCenter
                         widget.isHidden = folder.folded
                         if (widget.widgetType == .touchPad
@@ -5625,6 +5625,13 @@ protocol MagnifierOnboardingProbe: AnyObject {
             widget.accessWidgetAttributes()
         }
 
+        if let folder, editMode {
+            // Importing into the editor must not activate the imported profile's
+            // global exclusive folder and collapse/hide the destination's ancestors.
+            restoreImportedEditorFolderStates(in: folder, importedWidgets: newWidgetBatch)
+            return hasLegacyWidget
+        }
+
         if folder == nil {
             OnScreenWidgetView.unfoldedExclusiveFolderSequence = -1
         } else if let sequence = importedWidgetSequenceMap[oscProfile.unfoldedExclusiveFolderSequence] {
@@ -5641,6 +5648,14 @@ protocol MagnifierOnboardingProbe: AnyObject {
         OnScreenWidgetView.restoreFoldedStates()
 
         return hasLegacyWidget
+    }
+
+    private static func restoreImportedEditorFolderStates(in folder: OnScreenWidgetView,
+                                                          importedWidgets: Set<OnScreenWidgetView>) {
+        for widget in importedWidgets where widget.isFolder {
+            setCollection(folded: widget.folded, for: widget)
+        }
+        setCollection(folded: folder.folded, for: folder)
     }
 
     // MARK: - END shared profile widget loading

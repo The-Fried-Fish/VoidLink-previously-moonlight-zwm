@@ -1252,7 +1252,12 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
                     self->_embeddedWidgetSequences = sequences;
                     destination.widgetLabel = profile.name;
                     [destination setupAtrributedText];
-                    [OnScreenWidgetView setWithFolded:NO for:destination];
+                    // Expanding synchronously changes folder.folded before those old
+                    // folding completions run and can leave the children disabled.
+                    dispatch_async(dispatch_get_main_queue(), ^{
+                        if (OnScreenWidgetView.mapping[@(destination.sequence)] != destination || destination.superview != canvas) return;
+                        [OnScreenWidgetView setWithFolded:NO for:destination];
+                    });
                     for (NSNumber *sequence in sequences.allValues) {
                         OnScreenWidgetView *widget = OnScreenWidgetView.mapping[sequence];
                         [widget setupAtrributedText];
