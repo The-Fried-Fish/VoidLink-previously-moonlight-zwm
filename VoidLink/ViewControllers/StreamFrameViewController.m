@@ -382,6 +382,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 
 #if !TARGET_OS_TV
 - (void)startStreamOnboardingIfNeeded {
+    [self updateGamepadOverlayVisibilityForOnboarding];
     if (PublicUtils.isRunningOnMacAsiPadApp || !_streamConnected ||
         UIApplication.sharedApplication.applicationState != UIApplicationStateActive ||
         !self.view.window || _streamOnboarding.superview || _onboardingWidgetProfileReloadPending) return;
@@ -429,8 +430,10 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
             if (!strongSelf) return;
             if (!strongSelf->_streamOnboarding.superview) strongSelf->_streamOnboarding = nil;
             [strongSelf startStreamOnboardingIfNeeded];
+            [strongSelf updateGamepadOverlayVisibilityForOnboarding];
         });
     };
+    [self updateGamepadOverlayVisibilityForOnboarding];
     if (!_streamOnboarding.superview) [self presentPendingKeyboardMouseTipIfReady];
 }
 
@@ -470,6 +473,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     _onboardingWidgetProfileName = [profileName copy];
     [_streamOnboarding updateWidgetProfileName:profileName widgetsReloaded:widgetsReloaded];
     [self startStreamOnboardingIfNeeded];
+    [self updateGamepadOverlayVisibilityForOnboarding];
 }
 
 - (void)onboardingSettingsDidChangeExpanded:(BOOL)expanded {
@@ -2844,6 +2848,20 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 }
 
 #if !TARGET_OS_TV
+// Temporary onboarding suppression never changes the profile's overlay preference.
+- (BOOL)shouldShowGamepadOverlay {
+    NSString *profileName = _onboardingWidgetProfileName ?: _oscProfile.name;
+    BOOL onboardingPending = [StreamViewOnboarding shouldSuppressGamepadOverlayForWidgetProfileName:profileName];
+    return !_streamOnboarding.superview && !onboardingPending &&
+        OnScreenWidgetView.gamepadOverlayFLag && [_controllerSupport getConnectedGamepadCount] > 0;
+}
+
+- (void)updateGamepadOverlayVisibilityForOnboarding {
+    BOOL shouldShow = [self shouldShowGamepadOverlay];
+    _virtualGamepadOverlay.hidden = !shouldShow;
+    if (shouldShow && !_virtualGamepadOverlay) [self loadAbstractGamepadOverlayIfNeeded];
+}
+
 - (void)toggleGamepadOverlayWithOverlayEnabled:(BOOL)overlayEnabled API_AVAILABLE(ios(13.0)){
     OnScreenWidgetView.gamepadOverlayFLag = overlayEnabled;
     OnScreenWidgetView.profileChangedDuringStreaming = true;
@@ -2859,9 +2877,11 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0 * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{
         
-        if (self->_virtualGamepadOverlay != nil || self.view.window == nil) {
+        if (self->_virtualGamepadOverlay != nil) {
+            [self updateGamepadOverlayVisibilityForOnboarding];
             return;
         }
+        if (self.view.window == nil) return;
         
         BOOL usesXboxFaceButtons = self->_settings.emulatedControllerType.intValue == LI_CTYPE_XBOX;
         
@@ -2877,11 +2897,14 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
         overlayView.closeButtonDelegate = self;
         overlayView.center = CGPointMake(self.view.bounds.size.width-standardWidth/2-20, self.view.bounds.size.height-standardhHeight/2-20);
         overlayView.userInteractionEnabled = YES;
+        // Set visibility before attaching: controller arrival can precede guide installation.
+        overlayView.hidden = ![self shouldShowGamepadOverlay];
         [self.view addSubview:overlayView];
         [overlayView registerUserInteraction];
         [overlayView scheduleCloseButtonHideIfNeeded];
         
         self->_virtualGamepadOverlay = overlayView;
+        [self updateGamepadOverlayVisibilityForOnboarding];
     });
 }
 #endif

@@ -970,7 +970,8 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
 #if TARGET_OS_TV
     newProfile.gamepadOverlayEnabled = false;
 #else
-    newProfile.gamepadOverlayEnabled = _streamFrameVC.virtualGamepadOverlay != nil;
+    // Visibility may be temporarily suppressed by onboarding or controller presence.
+    newProfile.gamepadOverlayEnabled = OnScreenWidgetView.gamepadOverlayFLag;
 #endif
 
     CGPoint magnifierOffset = [_streamFrameVC persistableMagnifierContentOffset];

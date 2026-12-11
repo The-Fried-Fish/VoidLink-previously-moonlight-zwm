@@ -348,7 +348,7 @@ enum OnboardingTerminationUI {
 /// current edge hole pass through, so the real stream recognizers perform the lesson.
 @objc final class StreamViewOnboarding: UIView, OnScreenWidgetOnboardingProbe {
     private static let edgeCompletionKey = "StreamViewOnboarding.v13.completed"
-    private static let widgetCompletionKey = "StreamViewOnboarding.widgets.v1.8.completed"
+    private static let widgetCompletionKey = "StreamViewOnboarding.widgets.v1.18.completed"
     @objc var dismissalHandler: (() -> Void)?
     @objc var widgetsCompletionHandler: (() -> Void)?
     // e916dac6's first-stream tip stored true in hasStreamedBefore when shown.
@@ -457,6 +457,13 @@ enum OnboardingTerminationUI {
     private static func needsWidgetLesson(profileName: String?) -> Bool {
         guard profileName == "Default" else { return false }
         return !UserDefaults.standard.bool(forKey: widgetCompletionKey)
+    }
+
+    // Also covers the interval before installation while profile/settings UI closes.
+    @objc(shouldSuppressGamepadOverlayForWidgetProfileName:)
+    static func shouldSuppressGamepadOverlay(widgetProfileName: String?) -> Bool {
+        !PublicUtils.isRunningOnMacAsiPadApp &&
+            (needsEdgeLesson() || needsWidgetLesson(profileName: widgetProfileName))
     }
 
     @objc static func install(on streamView: UIView, settingsEdge: UIRectEdge,
