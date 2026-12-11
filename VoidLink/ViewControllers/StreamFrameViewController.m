@@ -2856,7 +2856,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     NSString *profileName = _onboardingWidgetProfileName ?: _oscProfile.name;
     BOOL embedWithDefaultLayout = _onboardingWidgetProfileName
         ? _onboardingWidgetProfileEmbedsDefaultLayout : _oscProfile.embedWithDefaultLayout;
-    BOOL onboardingPending = [StreamViewOnboarding shouldSuppressGamepadOverlayForWidgetProfileName:profileName embedWithDefaultLayout:embedWithDefaultLayout];
+    BOOL onboardingPending = [StreamViewOnboarding shouldSuppressGamepadOverlayForWidgetProfileName:profileName embedWithDefaultLayout:embedWithDefaultLayout inView:self.view];
     return !_streamOnboarding.superview && !onboardingPending &&
         OnScreenWidgetView.gamepadOverlayFLag && [_controllerSupport getConnectedGamepadCount] > 0;
 }

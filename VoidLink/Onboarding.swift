@@ -461,16 +461,26 @@ enum OnboardingTerminationUI {
         profileName == "Default" || (profileName == "Pencil Pro" && embedWithDefaultLayout)
     }
 
-    private static func needsWidgetLesson(profileName: String?, embedWithDefaultLayout: Bool) -> Bool {
-        guard supportsWidgetLesson(profileName: profileName, embedWithDefaultLayout: embedWithDefaultLayout) else { return false }
+    private static func widgetLessonAvailable(in view: UIView?) -> Bool {
+        guard PublicUtils.isIPhone, !PublicUtils.isFoldableRAMCached else { return true }
+        if let orientation = view?.window?.windowScene?.interfaceOrientation, orientation != .unknown {
+            return !orientation.isPortrait
+        }
+        let bounds = view?.window?.bounds ?? view?.bounds ?? .zero
+        return bounds.width > 0 && bounds.width >= bounds.height
+    }
+
+    private static func needsWidgetLesson(profileName: String?, embedWithDefaultLayout: Bool, in view: UIView?) -> Bool {
+        guard widgetLessonAvailable(in: view),
+              supportsWidgetLesson(profileName: profileName, embedWithDefaultLayout: embedWithDefaultLayout) else { return false }
         return !UserDefaults.standard.bool(forKey: widgetCompletionKey)
     }
 
     // Also covers the interval before installation while profile/settings UI closes.
-    @objc(shouldSuppressGamepadOverlayForWidgetProfileName:embedWithDefaultLayout:)
-    static func shouldSuppressGamepadOverlay(widgetProfileName: String?, embedWithDefaultLayout: Bool) -> Bool {
+    @objc(shouldSuppressGamepadOverlayForWidgetProfileName:embedWithDefaultLayout:inView:)
+    static func shouldSuppressGamepadOverlay(widgetProfileName: String?, embedWithDefaultLayout: Bool, in view: UIView?) -> Bool {
         !PublicUtils.isRunningOnMacAsiPadApp &&
-            (needsEdgeLesson() || needsWidgetLesson(profileName: widgetProfileName, embedWithDefaultLayout: embedWithDefaultLayout))
+            (needsEdgeLesson() || needsWidgetLesson(profileName: widgetProfileName, embedWithDefaultLayout: embedWithDefaultLayout, in: view))
     }
 
     @objc static func install(on streamView: UIView, settingsEdge: UIRectEdge,
@@ -480,7 +490,7 @@ enum OnboardingTerminationUI {
         guard !PublicUtils.isRunningOnMacAsiPadApp,
               let window = streamView.window else { return nil }
         let edgesCompleted = !needsEdgeLesson()
-        if edgesCompleted && !needsWidgetLesson(profileName: widgetProfileName, embedWithDefaultLayout: widgetProfileEmbedsDefaultLayout) { return nil }
+        if edgesCompleted && !needsWidgetLesson(profileName: widgetProfileName, embedWithDefaultLayout: widgetProfileEmbedsDefaultLayout, in: streamView) { return nil }
         let overlay = StreamViewOnboarding(streamView: streamView, settingsEdge: settingsEdge,
                                           distance: distance, tolerance: tolerance, closeSettings: closeSettings)
         overlay.updateWidgetProfile(name: widgetProfileName,
@@ -499,7 +509,7 @@ enum OnboardingTerminationUI {
     func updateWidgetProfile(name: String?, embedWithDefaultLayout: Bool, widgetsReloaded: Bool) {
         isWidgetProfileEligible = Self.supportsWidgetLesson(profileName: name, embedWithDefaultLayout: embedWithDefaultLayout)
         gamepadFolderLabel = name == "Pencil Pro" && embedWithDefaultLayout ? "Pencil Pro" : "=virtualGamepad"
-        if isWidgetLesson && (!isWidgetProfileEligible || widgetsReloaded) {
+        if isWidgetLesson && (!isWidgetProfileEligible || !Self.widgetLessonAvailable(in: streamView) || widgetsReloaded) {
             // Rebuilt views invalidate this lesson's captured targets. The controller
             // can start a fresh widget-only lesson after this reload, without consuming it.
             dismiss()
@@ -872,7 +882,7 @@ enum OnboardingTerminationUI {
     }
 
     private func beginWidgetLesson() {
-        guard isWidgetProfileEligible, let streamView,
+        guard isWidgetProfileEligible, Self.widgetLessonAvailable(in: streamView), let streamView,
               let folder = OnScreenWidgetView.mapping.values.first(where: {
                   $0.widgetLabel == "=widgets" && $0.isFolder && $0.autoDockEnabled
                       && !$0.isHidden && $0.isDescendant(of: streamView)
