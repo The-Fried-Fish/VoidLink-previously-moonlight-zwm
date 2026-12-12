@@ -101,7 +101,7 @@
         return NO;
     }
     if (_config.easyTierEndpoint.length && ![[serverInfoResp getStringTag:@"uniqueid"] isEqualToString:_config.hostUUID]) {
-        [_callbacks launchFailed:@"The ET host identity changed."];
+        [_callbacks launchFailed:[LocalizationHelper localizedStringForKey:@"The EasyTier host identity changed."]];
         return NO;
     }
     if (_config.usesUSBStreamTunnel) {
@@ -159,7 +159,7 @@
     if (_config.easyTierEndpoint.length) {
         sessionUrl = [[EasyTierNetworkManager shared] prepareRTSPForAddress:_config.easyTierEndpoint sessionURL:sessionUrl];
         if (!sessionUrl) {
-            [_callbacks launchFailed:@"Could not map the ET RTSP channel."];
+            [_callbacks launchFailed:[LocalizationHelper localizedStringForKey:@"Could not map the EasyTier RTSP channel."]];
             return NO;
         }
     }

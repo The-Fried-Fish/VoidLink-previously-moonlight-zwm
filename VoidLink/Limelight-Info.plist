@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Scan QR codes to import ET network configurations.</string>
+	<string>Scan QR codes to import EasyTier network configurations.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

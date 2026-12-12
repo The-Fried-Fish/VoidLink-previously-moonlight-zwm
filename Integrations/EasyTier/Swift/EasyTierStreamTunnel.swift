@@ -44,7 +44,7 @@ struct EasyTierStreamTunnel {
                   guard let value = UInt8(part) else { return false }
                   return String(value) == part
               }), let first = UInt8(octets[0]), first > 0, first != 127, first < 224 else {
-            throw EasyTierError.invalidConfiguration("A unicast PC virtual IPv4 address is required.")
+            throw EasyTierError.invalidConfiguration("A unicast PC virtual IPv4 address is required.".localized)
         }
         self.remoteIPv4 = remoteIPv4
         self.ports = ports
@@ -52,7 +52,7 @@ struct EasyTierStreamTunnel {
         func add(_ proto: EasyTierPortForward.Transport, _ local: UInt16, _ remote: UInt16) throws {
             guard local != 0, remote != 0,
                   !rules.contains(where: { $0.proto == proto && $0.localPort == local }) else {
-                throw EasyTierError.invalidConfiguration("Forward ports must be nonzero and unique per protocol.")
+                throw EasyTierError.invalidConfiguration("Forward ports must be nonzero and unique per protocol.".localized)
             }
             rules.append(EasyTierPortForward(proto: proto, localPort: local, remoteIPv4: remoteIPv4, remotePort: remote))
         }
@@ -72,11 +72,11 @@ struct EasyTierStreamTunnel {
               ["rtsp", "rtspenc"].contains(url.scheme?.lowercased() ?? ""),
               url.host != nil, url.user == nil, url.password == nil,
               url.port == Int(ports.rtsp) else {
-            throw EasyTierError.invalidConfiguration("RTSP URL does not match the configured forwarding port.")
+            throw EasyTierError.invalidConfiguration("RTSP URL does not match the configured forwarding port.".localized)
         }
         url.host = "127.0.0.1"
         url.port = Int(ports.localRTSP)
-        guard let value = url.string else { throw EasyTierError.invalidConfiguration("Invalid RTSP URL.") }
+        guard let value = url.string else { throw EasyTierError.invalidConfiguration("Invalid RTSP URL.".localized) }
         return value
     }
 }

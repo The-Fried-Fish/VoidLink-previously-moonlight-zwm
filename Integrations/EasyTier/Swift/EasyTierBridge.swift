@@ -18,10 +18,10 @@ enum EasyTierError: Error, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidConfiguration(let reason), .core(let reason):
-            return reason.replacingOccurrences(of: "EasyTier", with: "ET", options: .caseInsensitive)
-        case .alreadyRunning: return "ET is already running."
-        case .notRunning: return "ET is not running."
-        case .timedOut: return "Timed out waiting for the ET peer."
+            return reason
+        case .alreadyRunning: return "EasyTier is already running.".localized
+        case .notRunning: return "EasyTier is not running.".localized
+        case .timedOut: return "Timed out waiting for the EasyTier peer.".localized
         }
     }
 }
@@ -161,17 +161,17 @@ private final class EasyTierPayload {
 
     private init() throws {
         guard #available(iOS 15.0, *) else {
-            throw EasyTierError.core("ET requires iOS 15 or later.")
+            throw EasyTierError.core("EasyTier requires iOS 15 or later.".localized)
         }
         guard let path = Bundle.main.privateFrameworksURL?
             .appendingPathComponent("VoidLinkEasyTierPayload.framework/VoidLinkEasyTierPayload").path,
               let library = dlopen(path, RTLD_NOW | RTLD_LOCAL) else {
-            let reason = dlerror().map { String(cString: $0) } ?? "Payload is missing."
-            throw EasyTierError.core("Cannot load ET: " + reason)
+            let reason = dlerror().map { String(cString: $0) } ?? "Payload is missing.".localized
+            throw EasyTierError.core(LocalizationHelper.localizedString(forKey: "Cannot load EasyTier: %@", reason))
         }
         func symbol<T>(_ name: String, as type: T.Type) throws -> T {
             guard let address = dlsym(library, name) else {
-                throw EasyTierError.core("ET payload symbol is missing: " + name)
+                throw EasyTierError.core(LocalizationHelper.localizedString(forKey: "EasyTier payload symbol is missing: %@", name))
             }
             return unsafeBitCast(address, to: type)
         }
@@ -183,7 +183,7 @@ private final class EasyTierPayload {
             setForwards = try symbol("vl_et_set_forwards", as: SetForwards.self)
             stop = try symbol("vl_et_stop", as: Stop.self)
             freeString = try symbol("vl_et_free_string", as: FreeString.self)
-            guard abiVersion() == 1 else { throw EasyTierError.core("Unsupported ET bridge ABI.") }
+            guard abiVersion() == 1 else { throw EasyTierError.core("Unsupported EasyTier bridge ABI.".localized) }
         } catch {
             dlclose(library)
             throw error
@@ -200,13 +200,13 @@ final class EasyTierBridge: EasyTierCore {
         let api = try EasyTierPayload.loaded.get()
         let data = try JSONEncoder().encode(configuration)
         guard let json = String(data: data, encoding: .utf8) else {
-            throw EasyTierError.invalidConfiguration("Configuration must be UTF-8.")
+            throw EasyTierError.invalidConfiguration("Configuration must be UTF-8.".localized)
         }
         var error: UnsafeMutablePointer<CChar>?
         defer { api.freeString(error) }
         let result = json.withCString { api.start($0, &handle, &error) }
         guard result == 0, handle != nil else {
-            throw EasyTierError.core(error.map { String(cString: $0) } ?? "Cannot start ET.")
+            throw EasyTierError.core(error.map { String(cString: $0) } ?? "Cannot start EasyTier.".localized)
         }
         payload = api
     }
@@ -217,11 +217,11 @@ final class EasyTierBridge: EasyTierCore {
         var error: UnsafeMutablePointer<CChar>?
         defer { api.freeString(json); api.freeString(error) }
         guard api.status(handle, &json, &error) == 0, let json else {
-            throw EasyTierError.core(error.map { String(cString: $0) } ?? "Cannot query ET.")
+            throw EasyTierError.core(error.map { String(cString: $0) } ?? "Cannot query EasyTier.".localized)
         }
         let status = try JSONDecoder().decode(EasyTierStatus.self, from: Data(String(cString: json).utf8))
         guard status.abiVersion == 1 else {
-            throw EasyTierError.core("Unsupported ET status ABI.")
+            throw EasyTierError.core("Unsupported EasyTier status ABI.".localized)
         }
         return status
     }
@@ -232,7 +232,7 @@ final class EasyTierBridge: EasyTierCore {
         var error: UnsafeMutablePointer<CChar>?
         defer { api.freeString(error) }
         let result = String(decoding: data, as: UTF8.self).withCString { api.setForwards(handle, $0, &error) }
-        guard result == 0 else { throw EasyTierError.core(error.map { String(cString: $0) } ?? "Forwarding update failed") }
+        guard result == 0 else { throw EasyTierError.core(error.map { String(cString: $0) } ?? "Forwarding update failed".localized) }
     }
 
     static func importConfiguration(_ toml: String, localIPv4: String = "") throws -> EasyTierConfiguration {
@@ -242,7 +242,7 @@ final class EasyTierBridge: EasyTierCore {
         defer { api.freeString(json); api.freeString(error) }
         let result = toml.withCString { text in localIPv4.withCString { api.importConfig(text, $0, &json, &error) } }
         guard result == 0, let json else {
-            throw EasyTierError.core(error.map { String(cString: $0) } ?? "Import failed")
+            throw EasyTierError.core(error.map { String(cString: $0) } ?? "Import failed".localized)
         }
         return try JSONDecoder().decode(EasyTierConfiguration.self, from: Data(String(cString: json).utf8))
     }

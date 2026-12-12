@@ -1066,7 +1066,7 @@ static NSMutableSet* hostList;
 
 #if !TARGET_OS_TV
     if (@available(iOS 15.0, *)) {
-        [alertController addAction:[UIAlertAction actionWithTitle:[LocalizationHelper localizedStringForKey:@"添加 ET 网络"] style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        [alertController addAction:[UIAlertAction actionWithTitle:[LocalizationHelper localizedStringForKey:@"Add EasyTier Network"] style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
             [EasyTierNetworksViewController presentFrom:self];
         }]];
     } else {
