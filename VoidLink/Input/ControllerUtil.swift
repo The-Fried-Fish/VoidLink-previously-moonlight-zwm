@@ -1873,7 +1873,7 @@ private struct DualSenseHapticsEQView: View {
 
     private func parameterRow(_ parameter: Parameter) -> some View {
         HStack(spacing: 10) {
-            Text(parameter.title.localized)
+            Text(parameter.title)
                 .font(.system(size: 12.5, weight: .bold, design: .rounded))
                 .foregroundColor(Color.black.opacity(0.64))
                 .lineLimit(1)
@@ -1907,7 +1907,7 @@ private struct DualSenseHapticsEQView: View {
 
     private func actionButton(title: String, isPrimary: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title.localized)
+            Text(title)
                 .font(.system(size: 14, weight: .bold, design: .rounded))
                 .foregroundColor(isPrimary ? .white : Color.black.opacity(0.66))
                 .frame(maxWidth: .infinity)
