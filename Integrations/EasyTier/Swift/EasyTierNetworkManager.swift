@@ -9,7 +9,7 @@ struct EasyTierNetworkProfile: Codable {
     var enabled: Bool
     var name: String? = nil
     var fileName: String? = nil
-    var displayName: String { "\(configuration.networkName) [\(fileName ?? "未记录文件名")]" }
+    var displayName: String { "\(configuration.networkName) [\(fileName ?? LocalizationHelper.localizedString(forKey: "未记录文件名"))]" }
 
     init(configuration: EasyTierConfiguration, name: String? = nil, fileName: String? = nil) {
         // Saved configurations are independent, even within the same ET network.
@@ -37,7 +37,7 @@ struct EasyTierNetworkProfile: Codable {
         var ready = false
         var hasPeers = false
         var reconnecting = false
-        var status = "正在连接"
+        var status = LocalizationHelper.localizedString(forKey: "正在连接")
         // var lastNativeSequence: UInt64 = 0
         var statusTimeouts = 0
         // var lastSample: TimeInterval = 0
@@ -249,8 +249,8 @@ struct EasyTierNetworkProfile: Codable {
     }
     private func notify() {
         let rows = profiles.map { ($0.id, $0.displayName, $0.enabled,
-            stoppingNetworks.contains($0.id) ? ($0.enabled ? "等待重新连接…" : "正在停用…") :
-                (runtimes[$0.id]?.status ?? ($0.enabled ? "等待连接" : "已停用"))) }
+            stoppingNetworks.contains($0.id) ? ($0.enabled ? LocalizationHelper.localizedString(forKey: "等待重新连接…") : LocalizationHelper.localizedString(forKey: "正在停用…")) :
+                (runtimes[$0.id]?.status ?? ($0.enabled ? LocalizationHelper.localizedString(forKey: "等待连接") : LocalizationHelper.localizedString(forKey: "已停用")))) }
         let enabled = profiles.filter { $0.enabled }
         let retrying = enabled.filter {
             runtimes[$0.id]?.reconnecting == true
@@ -309,8 +309,8 @@ struct EasyTierNetworkProfile: Codable {
         let code = SecItemCopyMatching(query as CFDictionary, &result)
         if code == errSecSuccess, let data = result as? Data {
             do { profiles = try JSONDecoder().decode([EasyTierNetworkProfile].self, from: data) }
-            catch { storageError = "无法读取已保存的ET 网络配置" }
-        } else if code != errSecItemNotFound { storageError = "无法读取钥匙串配置（\(code)）" }
+            catch { storageError = LocalizationHelper.localizedString(forKey: "无法读取已保存的ET 网络配置") }
+        } else if code != errSecItemNotFound { storageError = LocalizationHelper.localizedString(forKey: "无法读取钥匙串配置（%d）", code) }
         guard storageError == nil else { return }
         var needsSave = false
         // Migrate client hostnames and legacy multi-enabled lists without losing entries.
@@ -326,7 +326,7 @@ struct EasyTierNetworkProfile: Codable {
             }
         }
         if needsSave {
-            do { try save() } catch { storageError = "无法保存ET 网络配置" }
+            do { try save() } catch { storageError = LocalizationHelper.localizedString(forKey: "无法保存ET 网络配置") }
         }
     }
     private func save() throws {
@@ -340,7 +340,7 @@ struct EasyTierNetworkProfile: Codable {
             item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
             code = SecItemAdd(item as CFDictionary, nil)
         }
-        guard code == errSecSuccess else { throw EasyTierError.core("无法保存ET 网络配置（\(code)）") }
+        guard code == errSecSuccess else { throw EasyTierError.core(LocalizationHelper.localizedString(forKey: "无法保存ET 网络配置（%d）", code)) }
     }
 
     @objc(attachDiscovery:) func attachDiscovery(_ manager: DiscoveryManager) {
@@ -430,7 +430,7 @@ struct EasyTierNetworkProfile: Codable {
             // /* Diagnostics disabled: easyTierLog("[ETRecovery] event=DECISION network_id=%@ reason=%@ %@", id, reason, policy.diagnosticDetails(now: now)) */
             // runtime.recoveryLogSignature = signature; runtime.lastRecoveryLog = now
         // }
-        if policy.exhausted { runtime.status = "自动恢复次数已达上限，请停用后重新启用"; return }
+        if policy.exhausted { runtime.status = LocalizationHelper.localizedString(forKey: "自动恢复次数已达上限，请停用后重新启用"); return }
         guard reason == "ready" else { return }
         recoveryGate.performIfIdle {
             // let fault = policy.fault?.rawValue ?? "unknown"
@@ -485,7 +485,7 @@ struct EasyTierNetworkProfile: Codable {
         queue.async {
             self.load()
             guard let index = self.profiles.firstIndex(where: { $0.id == id }) else {
-                DispatchQueue.main.async { completion("网络已不存在，请刷新后重试") }
+                DispatchQueue.main.async { completion(LocalizationHelper.localizedString(forKey: "网络已不存在，请刷新后重试")) }
                 return
             }
             let old = self.profiles
@@ -557,7 +557,7 @@ struct EasyTierNetworkProfile: Codable {
                 try? runtime.core.setForwards(runtime.forwards)
             }
         }
-        throw EasyTierError.core("没有可用的本地转发端口")
+        throw EasyTierError.core(LocalizationHelper.localizedString(forKey: "没有可用的本地转发端口"))
     }
 
     private func refreshKnownVirtualIPs() {
@@ -590,7 +590,7 @@ struct EasyTierNetworkProfile: Codable {
                     runtime.reconnecting = true
                     var admitted = false
                     recoveryGate.performIfIdle { admitted = true }
-                    guard admitted else { runtime.status = "等待空闲后恢复网络"; continue }
+                    guard admitted else { runtime.status = LocalizationHelper.localizedString(forKey: "等待空闲后恢复网络"); continue }
                 }
                 runtime.startAttempted = true
                 refreshKnownVirtualIPs()
@@ -607,7 +607,7 @@ struct EasyTierNetworkProfile: Codable {
                     /* Diagnostics disabled: easyTierLog("[ETDiscovery] event=CORE_STARTED network_id=%@ recovery_attempt=%d", profile.id, recoveryPolicies[profile.id]?.attempts ?? 0) */
                 } catch {
                     runtime.failed = true
-                    runtime.status = "启动失败，等待空闲恢复"
+                    runtime.status = LocalizationHelper.localizedString(forKey: "启动失败，等待空闲恢复")
                     recoveryPolicies[profile.id]?.didStart()
                     /* Diagnostics disabled: easyTierLog("[ETDiscovery] event=NETWORK_START_FAILED network=%@ recovery=idle_only", profile.configuration.networkName) */
                 }
@@ -678,7 +678,7 @@ struct EasyTierNetworkProfile: Codable {
                     }
                     recordRecoveryFault(.failed, id: profile.id)
                     runtime.failed = true; runtime.ready = false; runtime.hasPeers = false; runtime.reconnecting = false
-                    runtime.status = "核心异常，等待空闲恢复"
+                    runtime.status = LocalizationHelper.localizedString(forKey: "核心异常，等待空闲恢复")
                     for endpoint in endpoints.values where endpoint.profileID == profile.id { endpoint.available = false }
                     continue
                 }
@@ -695,7 +695,7 @@ struct EasyTierNetworkProfile: Codable {
                 let preferredIPs = nodeIPs.intersection(Set(knownVirtualIPsByHost.values))
                 let preferredNodes = nodes.filter { $0.ipv4.map(preferredIPs.contains) ?? false }
                 let remainingNodes = nodes.filter { !($0.ipv4.map(preferredIPs.contains) ?? false) }
-                runtime.status = "\(nodes.count) 个节点 · \(nodes.filter { $0.path == .direct }.count) 个直连"
+                runtime.status = LocalizationHelper.localizedString(forKey: "%ld 个节点 · %ld 个直连", nodes.count, nodes.filter { $0.path == .direct }.count)
                 for endpoint in endpoints.values where endpoint.profileID == profile.id {
                     let available = nodes.contains { $0.ipv4 == endpoint.ipv4 }
                     if endpoint.available != available { /* Diagnostics disabled: easyTierLog("[ETDiscovery] event=NODE_AVAILABILITY network_id=%@ ip=%@ available=%@ last_path=%@", profile.id, endpoint.ipv4, String(available), endpoint.path.rawValue) */ }
@@ -741,7 +741,7 @@ struct EasyTierNetworkProfile: Codable {
                 // instance, not owners of its lifetime. Never tear down live
                 // tunnels or forwarding rules in response to these errors.
                 if case EasyTierError.notRunning = error { recordRecoveryFault(.invalidHandle, id: profile.id) }
-                runtime.status = "状态或端口更新异常，保留当前连接"
+                runtime.status = LocalizationHelper.localizedString(forKey: "状态或端口更新异常，保留当前连接")
                 /* Diagnostics disabled: easyTierLog("[ETDiscovery] event=NETWORK_POLL_ERROR network=%@ core_preserved=true auto_restart=false", profile.configuration.networkName) */
             }
         }

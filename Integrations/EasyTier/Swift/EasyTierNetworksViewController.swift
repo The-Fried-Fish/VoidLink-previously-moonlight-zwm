@@ -16,7 +16,7 @@ import AVFoundation
     }
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = "ET网络"
+        title = LocalizationHelper.localizedString(forKey: "ET网络")
         navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(close))
         navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .add, target: self, action: #selector(add))
         observer = NotificationCenter.default.addObserver(forName: Notification.Name(EasyTierNetworkManager.changedNotification), object: nil, queue: .main) { [weak self] _ in self?.reload() }
@@ -33,7 +33,7 @@ import AVFoundation
     }
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = UITableViewCell(style: .subtitle, reuseIdentifier: nil)
-        guard !rows.isEmpty else { cell.textLabel?.text = "导入 ET 配置"; cell.accessoryType = .disclosureIndicator; return cell }
+        guard !rows.isEmpty else { cell.textLabel?.text = LocalizationHelper.localizedString(forKey: "导入 ET 配置"); cell.accessoryType = .disclosureIndicator; return cell }
         let row = rows[indexPath.row]
         cell.textLabel?.text = row.name
         cell.detailTextLabel?.text = row.status
@@ -42,7 +42,7 @@ import AVFoundation
             let spinner = UIActivityIndicatorView(style: .medium)
             spinner.startAnimating()
             cell.accessoryView = spinner
-            cell.detailTextLabel?.text = "正在保存…"
+            cell.detailTextLabel?.text = LocalizationHelper.localizedString(forKey: "正在保存…")
         }
         return cell
     }
@@ -52,21 +52,21 @@ import AVFoundation
         let row = rows[indexPath.row]
         guard pendingNetworks.isEmpty else { return }
         let alert = UIAlertController(title: row.name, message: row.status, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: row.enabled ? "停用网络" : "使用此配置", style: .default) { _ in
+        alert.addAction(UIAlertAction(title: row.enabled ? LocalizationHelper.localizedString(forKey: "停用网络") : LocalizationHelper.localizedString(forKey: "使用此配置"), style: .default) { _ in
             self.pendingNetworks.insert(row.id); self.reload()
             EasyTierNetworkManager.shared.setEnabled(!row.enabled, id: row.id) { [weak self] error in
                 self?.pendingNetworks.remove(row.id)
                 self?.showError(error)
             }
         })
-        alert.addAction(UIAlertAction(title: "移除网络", style: .destructive) { _ in
+        alert.addAction(UIAlertAction(title: LocalizationHelper.localizedString(forKey: "移除网络"), style: .destructive) { _ in
             self.pendingNetworks.insert(row.id); self.reload()
             EasyTierNetworkManager.shared.removeNetwork(row.id) { [weak self] error in
                 self?.pendingNetworks.remove(row.id)
                 self?.showError(error)
             }
         })
-        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+        alert.addAction(UIAlertAction(title: LocalizationHelper.localizedString(forKey: "取消"), style: .cancel))
         present(alert, animated: true)
     }
     private func showError(_ message: String?) {
@@ -74,8 +74,8 @@ import AVFoundation
         guard let message else { return }
         let show = { [weak self] in
             guard let self, self.viewIfLoaded?.window != nil else { return }
-            let alert = UIAlertController(title: "操作失败", message: message, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "好", style: .default))
+            let alert = UIAlertController(title: LocalizationHelper.localizedString(forKey: "操作失败"), message: message, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: LocalizationHelper.localizedString(forKey: "好"), style: .default))
             self.present(alert, animated: true)
         }
         // The operation can finish before the action menu has dismissed.
@@ -91,17 +91,17 @@ private final class EasyTierImportViewController: UIViewController, UIDocumentPi
     private var importedFileName: String?
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = "导入 ET 配置"
+        title = LocalizationHelper.localizedString(forKey: "导入 ET 配置")
         view.backgroundColor = .systemBackground
-        navigationItem.rightBarButtonItem = UIBarButtonItem(title: "导入", style: .done, target: self, action: #selector(save))
+        navigationItem.rightBarButtonItem = UIBarButtonItem(title: LocalizationHelper.localizedString(forKey: "导入"), style: .done, target: self, action: #selector(save))
         editor.font = .monospacedSystemFont(ofSize: 13, weight: .regular)
         editor.autocorrectionType = .no; editor.autocapitalizationType = .none
         editor.smartQuotesType = .no; editor.smartDashesType = .no
         editor.backgroundColor = .secondarySystemBackground
         editor.layer.cornerRadius = 8
-        editor.accessibilityLabel = "ET TOML 配置"
+        editor.accessibilityLabel = LocalizationHelper.localizedString(forKey: "ET TOML 配置")
         editor.delegate = self
-        placeholder.text = "或将 ET 配置粘贴于此处"
+        placeholder.text = LocalizationHelper.localizedString(forKey: "或将 ET 配置粘贴于此处")
         placeholder.font = editor.font
         placeholder.textColor = .placeholderText
         placeholder.numberOfLines = 0
@@ -115,10 +115,10 @@ private final class EasyTierImportViewController: UIViewController, UIDocumentPi
             placeholder.topAnchor.constraint(equalTo: editor.contentLayoutGuide.topAnchor, constant: editor.textContainerInset.top)
         ])
         let file = UIButton(type: .system)
-        file.setTitle("选择配置文件", for: .normal)
+        file.setTitle(LocalizationHelper.localizedString(forKey: "选择配置文件"), for: .normal)
         file.addTarget(self, action: #selector(openFile), for: .touchUpInside)
         let scan = UIButton(type: .system)
-        scan.setTitle("扫码添加", for: .normal)
+        scan.setTitle(LocalizationHelper.localizedString(forKey: "扫码添加"), for: .normal)
         scan.addTarget(self, action: #selector(scanCode), for: .touchUpInside)
         let importActions = UIStackView(arrangedSubviews: [file, scan])
         importActions.distribution = .fillEqually
@@ -165,9 +165,9 @@ private final class EasyTierImportViewController: UIViewController, UIDocumentPi
         }
     }
     private func showCameraPermissionError() {
-        let alert = UIAlertController(title: "无法使用相机", message: "请在系统设置中允许 VoidLink 使用相机，以扫描 ET 配置二维码。", preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
-        alert.addAction(UIAlertAction(title: "设置", style: .default) { _ in
+        let alert = UIAlertController(title: LocalizationHelper.localizedString(forKey: "无法使用相机"), message: LocalizationHelper.localizedString(forKey: "请在系统设置中允许 VoidLink 使用相机，以扫描 ET 配置二维码。"), preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: LocalizationHelper.localizedString(forKey: "取消"), style: .cancel))
+        alert.addAction(UIAlertAction(title: LocalizationHelper.localizedString(forKey: "设置"), style: .default) { _ in
             if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
         })
         present(alert, animated: true)
@@ -205,7 +205,7 @@ private final class EasyTierImportViewController: UIViewController, UIDocumentPi
     }
     private func normalizedDHCPText(_ text: String) throws -> String {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw EasyTierError.invalidConfiguration("请选择或粘贴 ET 配置")
+            throw EasyTierError.invalidConfiguration(LocalizationHelper.localizedString(forKey: "请选择或粘贴 ET 配置"))
         }
         return try EasyTierBridge.importConfiguration(text).toml ?? text
     }
@@ -228,8 +228,8 @@ private final class EasyTierImportViewController: UIViewController, UIDocumentPi
         return true
     }
     private func showError(_ message: String) {
-        let alert = UIAlertController(title: "导入失败", message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "好", style: .default)); present(alert, animated: true)
+        let alert = UIAlertController(title: LocalizationHelper.localizedString(forKey: "导入失败"), message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: LocalizationHelper.localizedString(forKey: "好"), style: .default)); present(alert, animated: true)
     }
 }
 
@@ -250,7 +250,7 @@ private final class EasyTierQRScannerViewController: UIViewController, AVCapture
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = "扫码添加"
+        title = LocalizationHelper.localizedString(forKey: "扫码添加")
         view.backgroundColor = .black
         navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(cancel))
         preview.videoGravity = .resizeAspectFill
@@ -264,7 +264,7 @@ private final class EasyTierQRScannerViewController: UIViewController, AVCapture
             })
         }
         let hint = UILabel()
-        hint.text = "将 ET 配置二维码放入取景框"
+        hint.text = LocalizationHelper.localizedString(forKey: "将 ET 配置二维码放入取景框")
         hint.textColor = .white
         hint.backgroundColor = UIColor.black.withAlphaComponent(0.6)
         hint.textAlignment = .center
@@ -316,19 +316,19 @@ private final class EasyTierQRScannerViewController: UIViewController, AVCapture
     private func configureCamera() throws {
         guard let camera = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
                 ?? AVCaptureDevice.default(for: .video) else {
-            throw EasyTierError.invalidConfiguration("此设备没有可用的相机")
+            throw EasyTierError.invalidConfiguration(LocalizationHelper.localizedString(forKey: "此设备没有可用的相机"))
         }
         let input = try AVCaptureDeviceInput(device: camera)
         let output = AVCaptureMetadataOutput()
         session.beginConfiguration()
         defer { session.commitConfiguration() }
         guard session.canAddInput(input), session.canAddOutput(output) else {
-            throw EasyTierError.invalidConfiguration("无法启动二维码扫描")
+            throw EasyTierError.invalidConfiguration(LocalizationHelper.localizedString(forKey: "无法启动二维码扫描"))
         }
         session.addInput(input)
         session.addOutput(output)
         guard output.availableMetadataObjectTypes.contains(.qr) else {
-            throw EasyTierError.invalidConfiguration("此设备不支持二维码扫描")
+            throw EasyTierError.invalidConfiguration(LocalizationHelper.localizedString(forKey: "此设备不支持二维码扫描"))
         }
         output.setMetadataObjectsDelegate(self, queue: .main)
         output.metadataObjectTypes = [.qr]
