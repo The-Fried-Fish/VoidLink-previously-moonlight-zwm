@@ -1,8 +1,9 @@
 import UIKit
 
-/// Sends native multi-touch gestures delegated by RelativeTouchHandler.
+/// Sends negotiated native multi-touch gestures from the stream or a mousepad widget.
 @objc class TrackpadTouchHandler: UIResponder {
     private weak var streamView: StreamView?
+    private weak var touchSurface: UIView?
     private var gestureSensitivity: CGFloat
     private let sender: TrackpadTouchSender
     // UIKit coordinates and mapping objects are accessed only on the main thread.
@@ -43,8 +44,13 @@ import UIKit
     private var macRotationReady = false
     private var macScrollRemainder = CGVector.zero
 
-    @objc init(view: StreamView, settings: TemporarySettings) {
+    @objc convenience init(view: StreamView, settings: TemporarySettings) {
+        self.init(view: view, touchSurface: view, settings: settings)
+    }
+
+    init(view: StreamView, touchSurface: UIView, settings: TemporarySettings) {
         streamView = view
+        self.touchSurface = touchSurface
         gestureSensitivity = max(0.05, CGFloat(settings.trackpadGestureSensitivity.floatValue))
         macDecisionIntervals = PublicUtils.refreshRate >= 120 ? 4 : 2
         sender = TrackpadTouchSender(interpolateMoves: PublicUtils.refreshRate == 60)
@@ -88,12 +94,22 @@ import UIKit
         endTouches(touches, with: event, eventType: UInt8(LI_TOUCH_EVENT_CANCEL))
     }
 
+    // Widget contacts belong to that UIView, not StreamView. Keep coordinates in
+    // the stream's space while restricting sampling to the owning input surface.
+    private func inputTouches(with event: UIEvent?) -> Set<UITouch> {
+        guard let touchSurface else { return [] }
+        return UITouchUtil.touches(in: touchSurface, from: event)
+    }
+
+    private func isCapturedElsewhere(_ touch: UITouch) -> Bool {
+        touchSurface === streamView && OnScreenControls.touchesCapturedByOnScreenControls()?.contains(touch) == true
+    }
+
     private func macPairSample(with event: UIEvent?) -> MacPairSample? {
         guard let view = streamView, let event else { return nil }
-        let captured = OnScreenControls.touchesCapturedByOnScreenControls()
-        let touches = (event.touches(for: view) ?? []).filter {
+        let touches = inputTouches(with: event).filter {
             $0.type == .direct && $0.phase != .ended && $0.phase != .cancelled &&
-            captured?.contains($0) != true
+            !isCapturedElsewhere($0)
         }
         guard touches.count == 2, let first = touches.first,
               let second = touches.first(where: { $0 !== first }) else { return nil }
@@ -213,7 +229,7 @@ import UIKit
 
     private func endMacTrackpad(_ touches: Set<UITouch>, with event: UIEvent?, cancelled: Bool) {
         resetMacSampling()
-        if let view = streamView, (event?.touches(for: view) ?? []).subtracting(touches).contains(where: {
+        if inputTouches(with: event).subtracting(touches).contains(where: {
             $0.type == .direct && $0.phase != .ended && $0.phase != .cancelled
         }) {
             return
@@ -243,14 +259,13 @@ import UIKit
     }
 
     private func endTouches(_ touches: Set<UITouch>, with event: UIEvent?, eventType: UInt8) {
-        guard !stoppedUntilReset, let streamView else { return }
-        let capturedTouches = OnScreenControls.touchesCapturedByOnScreenControls()
+        guard !stoppedUntilReset, streamView != nil else { return }
         // UITouchUtil includes the contacts ending in this event. Subtract them
         // before counting the valid fingers that remain on the surface.
-        let remainingTouches = UITouchUtil.touches(in: streamView, from: event)
+        let remainingTouches = inputTouches(with: event)
             .subtracting(touches).filter {
                 $0.type == .direct && $0.phase != .ended && $0.phase != .cancelled &&
-                capturedTouches?.contains($0) != true
+                !isCapturedElsewhere($0)
             }
         let stop = remainingTouches.count == 1
         enqueue(stop ? touches.union(remainingTouches) : touches, with: event, eventType: eventType)
@@ -268,7 +283,7 @@ import UIKit
         let bounds = streamView.bounds
         let beginning = eventType == UInt8(LI_TOUCH_EVENT_DOWN)
         let ending = eventType == UInt8(LI_TOUCH_EVENT_UP) || eventType == UInt8(LI_TOUCH_EVENT_CANCEL)
-        let capturedTouches = OnScreenControls.touchesCapturedByOnScreenControls()
+        let capturedTouches = touchSurface === streamView ? OnScreenControls.touchesCapturedByOnScreenControls() : nil
         var samples: [ObjectIdentifier: TrackpadTouchSample] = [:]
         let startingGesture = pointers.isEmpty
 
@@ -276,7 +291,7 @@ import UIKit
         if beginning && bounds.width > 0 && bounds.height > 0 {
             for touch in touches.sorted(by: { $0.timestamp < $1.timestamp }) where touch.type == .direct {
                 let key = ObjectIdentifier(touch)
-                guard capturedTouches?.contains(touch) != true,
+                guard !isCapturedElsewhere(touch),
                       pointers[key] == nil, pointers.count < 5 else { continue }
                 if normalizationBounds == nil {
                     // All contacts share a fixed square for this gesture. Its
@@ -353,11 +368,10 @@ import UIKit
 
     private func updateTwoFingerGesture(with event: UIEvent?, in view: StreamView) -> (touches: Set<UITouch>, pinch: Bool)? {
         guard pointers.count == 2, let normalizationBounds else { return nil }
-        let capturedTouches = OnScreenControls.touchesCapturedByOnScreenControls()
-        let touches = UITouchUtil.touches(in: view, from: event).filter {
+        let touches = inputTouches(with: event).filter {
             pointers[ObjectIdentifier($0)] != nil &&
             ($0.phase == .moved || $0.phase == .stationary) &&
-            capturedTouches?.contains($0) != true
+            !isCapturedElsewhere($0)
         }
         guard touches.count == 2 else { return nil }
         // Initial ordering stays stable even if the physical fingers cross.

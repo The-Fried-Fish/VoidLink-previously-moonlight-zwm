@@ -40,11 +40,10 @@ import UIKit
         if PublicUtils.isRunningOnMacAsiPadApp {
             return
         }
-        if hardwareKeyboardAlreadyDetected {
-            _ = isFirstHardwareKeyboardOrMouseConnection()
-            return;
-        }
-        else if isFirstHardwareKeyboardOrMouseConnection() {
+        // Already-connected hardware is eligible too. Inspect its current presence
+        // before reading/consuming the one-time tip token.
+        guard vc != nil, ControllerSupport.hasKeyboardOrMouse() else { return }
+        if isFirstHardwareKeyboardOrMouseConnection() {
             AlertControllerUtil.showAlert(
                 in: vc,
                 title: LocalizationHelper.localizedString(forKey: "Keyboard/Mouse Connected"),
@@ -247,43 +246,6 @@ import UIKit
         return false
     }
     
-    @objc public static func isFirstTappingFolderInLayoutTool() -> Bool {
-        let key = "hasTappedFolderInLayoutTool2"
-        let defaults = UserDefaults.standard
-        let launchedBefore = defaults.bool(forKey: key)
-        if !launchedBefore {
-            defaults.set(true, forKey: key)
-            return true
-        }
-        return false
-    }
-    
-    @objc public static var hasTappedMagnifier = false
-    @objc public static func isFirstTappingMagnifier() -> Bool {
-        guard !hasTappedMagnifier else { return false }
-        hasTappedMagnifier = true
-        let key = "hasTappedMagnifier2"
-        let defaults = UserDefaults.standard
-        let launchedBefore = defaults.bool(forKey: key)
-        if !launchedBefore {
-            defaults.set(true, forKey: key)
-            return true
-        }
-        return false
-    }
-    @objc public static func handleMagnifierTip(in vc: UIViewController?) {
-        if isFirstTappingMagnifier() {
-            AlertControllerUtil.showAlert(
-                in: vc,
-                title: LocalizationHelper.localizedString(forKey: "Magnifier"),
-                message: "\n\(LocalizationHelper.localizedString(forKey: "magnifierTip"))\n\n\(LocalizationHelper.localizedString(forKey: "magnifierPersistTip"))",
-                withCancel: false,
-                buttonTitle: LocalizationHelper.localizedString(forKey: "Got it!"),
-                countdown: 5,
-            )
-        }
-    }
-    
     @objc public static var hasTappedVelocityBasedTouchpad = false
     @objc public static func isFirstTappingVelocityBasedTouchpad() -> Bool {
         guard !hasTappedVelocityBasedTouchpad else { return false }
@@ -338,55 +300,6 @@ import UIKit
                 withCancel: false,
                 buttonTitle: LocalizationHelper.localizedString(forKey: "Got it!"),
                 countdown: 5,
-            )
-        }
-    }
-    
-    @objc public static var hasTappedGamingLayoutFolderInEditMode: Bool = false
-    @objc public static func isFirstTappingGamingLayoutFolderInEditMode() -> Bool {
-        guard !hasTappedGamingLayoutFolderInEditMode else { return false }
-        hasTappedGamingLayoutFolderInEditMode = true
-        let key = "hasTappedGamingLayoutFolderInEditMode"
-        let defaults = UserDefaults.standard
-        let launchedBefore = defaults.bool(forKey: key)
-        if !launchedBefore {
-            defaults.set(true, forKey: key)
-            return true
-        }
-        return false
-    }
-    @objc public static func handleGamingLayoutFolderTip(in vc: UIViewController?) {
-        if isFirstTappingGamingLayoutFolderInEditMode() {
-            AlertControllerUtil.showAlert(
-                in: vc,
-                title: LocalizationHelper.localizedString(forKey: "Tips"),
-                message: "\n\(LocalizationHelper.localizedString(forKey: "gamingLayoutFolderTip"))",
-                withCancel: false,
-                buttonTitle: LocalizationHelper.localizedString(forKey: "Got it!"),
-                countdown: 5,
-            )
-        }
-    }
-    
-    @objc public static func isFirstEnteringLayoutTool() -> Bool {
-        let key = "hasEnteredLayoutTool1"
-        let defaults = UserDefaults.standard
-        let launchedBefore = defaults.bool(forKey: key)
-        if !launchedBefore {
-            defaults.set(true, forKey: key)
-            return true
-        }
-        return false
-    }
-    @objc public static func handleLayoutToolTip(in vc: UIViewController?) {
-        if isFirstEnteringLayoutTool() {
-            AlertControllerUtil.showAlert(
-                in: vc,
-                title: LocalizationHelper.localizedString(forKey: "Tips"),
-                message: "\n\(LocalizationHelper.localizedString(forKey: "layoutToolTip"))",
-                withCancel: false,
-                buttonTitle: LocalizationHelper.localizedString(forKey: "Got it!"),
-                countdown: 7,
             )
         }
     }
@@ -693,27 +606,25 @@ import UIKit
     }
 
 
-    @objc public static func isFirstOpeningNewToolbox() -> Bool {
-        let key = "isFirstOpeningNewToolbox6"
+    @objc public static func isFirstEditingToolbox() -> Bool {
+        let key = "isFirstEditingToolbox"
         let defaults = UserDefaults.standard
-        let launchedBefore = defaults.bool(forKey: key)
-        if !launchedBefore {
+        let hasEditedBefore = defaults.bool(forKey: key)
+        if !hasEditedBefore {
             defaults.set(true, forKey: key)
             return true
         }
         return false
     }
-    @objc public static func handleFirstOpeningNewToolbox(in vc: UIViewController?, handler: @escaping () -> Void) {
+    @objc public static func handleFirstEditingToolbox(in vc: UIViewController?) {
         AlertControllerUtil.showAlert(
             in: vc,
             title: "Tips".localized,
-            message: "newToolboxTip".localized,
+            message: "toolboxEditingReorderTip".localized,
             withCancel: false,
             buttonTitle: "Got it!".localized,
             countdown: 4,
-            completion: {
-                handler()
-            }
+            completion: {}
         )
     }
     

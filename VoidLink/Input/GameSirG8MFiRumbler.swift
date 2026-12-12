@@ -66,9 +66,14 @@ final class GameSirG8MFiRumbler: NSObject, StreamDelegate {
             return false
         }
 
+        let protocols = Bundle.main.object(
+            forInfoDictionaryKey: "UISupportedExternalAccessoryProtocols"
+        ) as? [String] ?? []
+        
         return vendorName.range(of: Self.gameSirManufacturer, options: [.caseInsensitive, .diacriticInsensitive]) != nil &&
             vendorName.range(of: "G8+", options: [.caseInsensitive, .diacriticInsensitive]) != nil &&
-            vendorName.range(of: "MFi", options: [.caseInsensitive, .diacriticInsensitive]) != nil
+            vendorName.range(of: "MFi", options: [.caseInsensitive, .diacriticInsensitive]) != nil &&
+            protocols.contains(Self.gameSirG8MFiProtocol)
     }
 
     @objc(setLowFrequencyMotor:highFrequencyMotor:)

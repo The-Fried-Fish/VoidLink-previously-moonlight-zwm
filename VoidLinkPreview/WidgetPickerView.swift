@@ -10,6 +10,155 @@ import SwiftUI
 import UIKit
 import Combine
 
+// MARK: - Optional layout onboarding UI bridge
+
+@available(iOS 13.0, *)
+enum WidgetPickerOnboardingStage { case gamepadX, keyboardButtons, mousepad, pool, create, label, confirm, editCombination, editActions }
+
+@available(iOS 13.0, *)
+final class WidgetPickerOnboardingBridge: ObservableObject {
+    @Published var stage: WidgetPickerOnboardingStage? = .gamepadX
+    var onSelectionChanged: ((Set<String>) -> Void)?
+    var onSheetChanged: ((Bool) -> Void)?
+    var onClosed: (() -> Void)?
+    var onOpened: (() -> Void)?
+    var visibleTab: String?
+    private(set) var sheetVisible = false
+    private(set) var commands: Set<String> = []
+    private class Anchor { weak var view: UIView?; init(_ view: UIView) { self.view = view } }
+    private var anchors: [String: [Anchor]] = [:]
+
+    func register(_ view: UIView, for key: String) {
+        // SwiftUI can update outgoing and incoming key views in either order.
+        // Keep weak candidates so a detached old view cannot replace a live one.
+        var candidates = anchors[key] ?? []
+        candidates.removeAll { $0.view == nil || $0.view === view }
+        candidates.append(Anchor(view))
+        anchors[key] = candidates
+    }
+
+    func updateSelection(_ selection: Set<String>) {
+        let normalized = Set(selection.map { $0 == "QMAC" ? "Q" : $0 })
+        guard normalized != commands else { return }
+        commands = normalized
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.commands == normalized else { return }
+            self.onSelectionChanged?(normalized)
+        }
+    }
+
+    func updateSheet(_ visible: Bool) {
+        guard sheetVisible != visible else { return }
+        sheetVisible = visible
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.sheetVisible == visible else { return }
+            self.onSheetChanged?(visible)
+        }
+    }
+
+    func allowsSelection(_ command: String) -> Bool {
+        let key = command == "QMAC" ? "Q" : command
+        guard let stage else { return true }
+        guard !commands.contains(key) else { return false }
+        switch stage {
+        case .gamepadX: return key == "OSCX"
+        case .keyboardButtons: return key == "Q" || key == "MLEFT"
+        case .mousepad: return key == "MOUSEPAD"
+        default: return false
+        }
+    }
+
+    func frames(in coordinateView: UIView) -> [CGRect] {
+        guard let stage else { return [] }
+        if stage == .gamepadX && visibleTab != "gamepad" { return [] }
+        if (stage == .keyboardButtons || stage == .mousepad) && visibleTab != "keyboard" { return [] }
+        guard sheetVisible == (stage == .label || stage == .confirm) else { return [] }
+        let keys: [String]
+        switch stage {
+        case .gamepadX: keys = ["command.OSCX"]
+        case .keyboardButtons: keys = ["command.Q", "command.MLEFT"]
+        case .mousepad: keys = ["command.MOUSEPAD"]
+        case .pool: keys = ["pool.tip", "pool.grid"]
+        case .create: keys = ["create"]
+        case .label: keys = ["label"]
+        case .confirm: keys = ["confirm"]
+        case .editCombination: keys = ["pool.panel", "picker.panel", "pool.actions", "reset"]
+        case .editActions: keys = ["create", "modify"]
+        }
+        let rects = keys.compactMap { key -> CGRect? in
+            for candidate in (anchors[key] ?? []).reversed() {
+                guard let view = candidate.view, view.window != nil,
+                      view.window === coordinateView.window, !view.isHidden, !view.bounds.isEmpty else { continue }
+                let rect = view.convert(view.bounds, to: coordinateView)
+                if rect.intersects(coordinateView.bounds) { return rect }
+            }
+            return nil
+        }
+        guard rects.count == keys.count else { return [] }
+        if stage == .editCombination {
+            let pool = rects[0], picker = rects[1], actions = rects[2], reset = rects[3]
+            let region: CGRect
+            if pool.maxX <= picker.minX + 1 || picker.maxX <= pool.minX + 1 {
+                let panels = pool.union(picker)
+                region = CGRect(x: panels.minX, y: panels.minY, width: panels.width,
+                                height: max(0, min(panels.maxY, actions.minY - 12) - panels.minY))
+            } else {
+                // In a vertical layout, keep the picker and Reset as disjoint holes.
+                region = picker
+            }
+            return region.isEmpty ? [] : [region, reset]
+        }
+        return stage == .pool || stage == .editActions
+            ? [rects.reduce(CGRect.null) { $0.union($1) }] : rects
+    }
+}
+
+@available(iOS 13.0, *)
+private struct WidgetPickerOnboardingEnvironmentKey: EnvironmentKey {
+    static let defaultValue: WidgetPickerOnboardingBridge? = nil
+}
+
+@available(iOS 13.0, *)
+extension EnvironmentValues {
+    var widgetPickerOnboardingBridge: WidgetPickerOnboardingBridge? {
+        get { self[WidgetPickerOnboardingEnvironmentKey.self] }
+        set { self[WidgetPickerOnboardingEnvironmentKey.self] = newValue }
+    }
+}
+
+@available(iOS 13.0, *)
+private struct WidgetPickerOnboardingAnchor: UIViewRepresentable {
+    let key: String
+    let bridge: WidgetPickerOnboardingBridge
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        bridge.register(view, for: key)
+        return view
+    }
+    func updateUIView(_ view: UIView, context: Context) { bridge.register(view, for: key) }
+}
+
+@available(iOS 13.0, *)
+private struct WidgetPickerOnboardingAnchorModifier: ViewModifier {
+    @Environment(\.widgetPickerOnboardingBridge) var bridge
+    let key: String
+    @ViewBuilder func body(content: Content) -> some View {
+        if let bridge {
+            content.background(WidgetPickerOnboardingAnchor(key: key, bridge: bridge))
+        } else {
+            content
+        }
+    }
+}
+
+@available(iOS 13.0, *)
+extension View {
+    func widgetPickerOnboardingAnchor(_ key: String) -> some View {
+        modifier(WidgetPickerOnboardingAnchorModifier(key: key))
+    }
+}
+
 /// Optional widget configuration travels alongside the legacy command payload.
 /// Add independent typed fields here as more controls acquire configuration options.
 struct WidgetAdditionalPayload: Codable, Equatable {
@@ -534,6 +683,7 @@ struct WidgetPickerView: View {
     private let shortcutPickerTipText: String?
     private let shortcutIdentifier: String?
     @ObservedObject private var presentationState: WidgetPickerPresentationState
+    var onboardingBridge: WidgetPickerOnboardingBridge?
     var onWidgetCreated: (([String: Any]) -> Void)? = nil
     var onCloseRequested: (() -> Void)? = nil
 
@@ -561,6 +711,7 @@ struct WidgetPickerView: View {
     @SwiftUI.State private var pendingSubmissionAction: WidgetPickerSubmissionAction = .create
     @SwiftUI.State private var didApplyInitialConfiguration: Bool = false
     @SwiftUI.State private var selectionSyncToken: Int = 0
+    @SwiftUI.State private var showMacroInsertionMenu = false
     @SwiftUI.State private var showButtonMacroSheet = false
     @SwiftUI.State private var editingButtonMacroItemID: UUID? = nil
     @SwiftUI.State private var buttonMacroMode: WidgetButtonMacroMode = .holdUntilRelease
@@ -599,6 +750,7 @@ struct WidgetPickerView: View {
         shortcutPickerTipText: String? = nil,
         shortcutIdentififier: String? = nil,
         presentationState: WidgetPickerPresentationState = WidgetPickerPresentationState(),
+        onboardingBridge: WidgetPickerOnboardingBridge? = nil,
         onWidgetCreated: (([String: Any]) -> Void)? = nil,
         onCloseRequested: (() -> Void)? = nil
     ) {
@@ -617,6 +769,7 @@ struct WidgetPickerView: View {
         self.shortcutPickerTipText = shortcutPickerTipText
         self.shortcutIdentifier = shortcutIdentififier
         self.presentationState = presentationState
+        self.onboardingBridge = onboardingBridge
         self.onWidgetCreated = onWidgetCreated
         self.onCloseRequested = onCloseRequested
         _selectedGamingWidgetStyle = SwiftUI.State(initialValue: initialAdditionalPayload.gamingWidgetStyle)
@@ -1076,19 +1229,32 @@ struct WidgetPickerView: View {
                 triggerIntervalSheet
                     .zIndex(1002)
             }
+
+            if showMacroInsertionMenu {
+                macroInsertionSheet
+                    .zIndex(1003)
+            }
         }
+        .environment(\.widgetPickerOnboardingBridge, onboardingBridge)
+        .onReceive(onboardingBridge?.$stage.eraseToAnyPublisher() ?? Just(nil).eraseToAnyPublisher()) { stage in
+            if stage == .gamepadX { selectedTab = .gamepad }
+            if stage == .keyboardButtons || stage == .mousepad { selectedTab = .keyboard }
+        }
+        .onReceive(Just(Set(poolItems.map(\.cmd)))) { onboardingBridge?.updateSelection($0) }
+        .onReceive(Just(selectedTab.persistenceIdentifier)) { onboardingBridge?.visibleTab = $0 }
+        .onReceive(Just(showCreateWidgetSheet)) { onboardingBridge?.updateSheet($0) }
         .transaction { transaction in
             if suppressKeyboardDrivenLayoutAnimation {
                 transaction.animation = nil
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { notification in
-            guard showCreateWidgetSheet || showButtonMacroSheet || showTriggerIntervalSheet else { return }
+            guard showCreateWidgetSheet || showButtonMacroSheet || showTriggerIntervalSheet || showMacroInsertionMenu else { return }
             suppressKeyboardDrivenLayoutAnimation = true
             resetKeyboardAnimationSuppression(using: notification)
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { notification in
-            guard showCreateWidgetSheet || showButtonMacroSheet || showTriggerIntervalSheet else { return }
+            guard showCreateWidgetSheet || showButtonMacroSheet || showTriggerIntervalSheet || showMacroInsertionMenu else { return }
             suppressKeyboardDrivenLayoutAnimation = true
             resetKeyboardAnimationSuppression(using: notification)
         }
@@ -1168,7 +1334,7 @@ struct WidgetPickerView: View {
                             }
                         }
                     }
-                    .allowsHitTesting(!showGyroPicker && !showCreateWidgetSheet && !showButtonMacroSheet && !showTriggerIntervalSheet)
+                    .allowsHitTesting(!showGyroPicker && !showCreateWidgetSheet && !showButtonMacroSheet && !showTriggerIntervalSheet && !showMacroInsertionMenu)
                     .padding(.top, verticalOuterPadding)
                     .padding(.leading, pickerMetrics.outerPadding)
                     .padding(.trailing, pickerMetrics.outerPadding)
@@ -1353,6 +1519,7 @@ struct WidgetPickerView: View {
         .background(panelCardFill(metrics: metrics))
         .overlay(panelCardStroke(metrics: metrics))
         .shadow(color: Color.black.opacity(0.08), radius: metrics.panelShadowRadius, x: 0, y: metrics.panelShadowYOffset)
+        .widgetPickerOnboardingAnchor("picker.panel")
     }
 
     private func isContentVisible(for tab: WidgetPickerTab) -> Bool {
@@ -1397,7 +1564,8 @@ struct WidgetPickerView: View {
     }
 
     private func synchronizePoolSelections() {
-        selectedCmds = poolItems.filter { !isTriggerIntervalItem($0) }
+        let activeItems = releaseNodeIndex.map { Array(poolItems.dropFirst($0 + 1)) } ?? poolItems
+        selectedCmds = activeItems.filter { $0.source != .interval }
             .map { Self.selectionIdentifier(for: $0.cmd) }
         selectedGyroCommand = poolItems.first(where: { gyroCommands.contains($0.cmd) })?.cmd
         selectionSyncToken += 1
@@ -1540,6 +1708,7 @@ struct WidgetPickerView: View {
             }
 
             poolTipArea(metrics: metrics, customHeight: poolTipHeight, customFontSize: poolTipFontSize)
+                .widgetPickerOnboardingAnchor("pool.tip")
 
             WidgetPoolGridView(
                 items: poolItems,
@@ -1550,6 +1719,7 @@ struct WidgetPickerView: View {
                 scrollRequestToken: poolAutoScrollRequestToken
             )
                 .id(poolGridInteractionResetToken)
+                .widgetPickerOnboardingAnchor("pool.grid")
                 .aspectRatio(1, contentMode: .fit)
                 .frame(maxWidth: poolGridWidth ?? .infinity, alignment: .center)
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -1589,13 +1759,14 @@ struct WidgetPickerView: View {
                         }
                     )
                     PoolActionChip(
-                        title: LocalizationHelper.localizedString(forKey: "Insert trigger interval"),
+                        title: "Insert macro".localized,
                         isPrimary: false,
                         height: poolChipHeight,
                         fontSize: poolChipFontSize,
                         cornerRadius: metrics.chipCornerRadius
                     ) {
-                        handleInsertTriggerIntervalTap()
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                        showMacroInsertionMenu = true
                     }
                 }
             }
@@ -1614,6 +1785,7 @@ struct WidgetPickerView: View {
                 ) {
                     presentCreateWidgetSheet(for: .create)
                 }
+                .widgetPickerOnboardingAnchor("create")
 
                 if isEditMode {
                     PoolActionChip(
@@ -1625,6 +1797,7 @@ struct WidgetPickerView: View {
                     ) {
                         presentCreateWidgetSheet(for: .modify)
                     }
+                    .widgetPickerOnboardingAnchor("modify")
                 }
 
                 PoolActionChip(
@@ -1642,13 +1815,16 @@ struct WidgetPickerView: View {
                     resetToken += 1
                     selectionSyncToken += 1
                 }
+                .widgetPickerOnboardingAnchor("reset")
             }
+            .widgetPickerOnboardingAnchor("pool.actions")
         }
         .padding(metrics.panelPadding)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(panelCardFill(metrics: metrics))
         .overlay(panelCardStroke(metrics: metrics))
         .shadow(color: Color.black.opacity(0.08), radius: metrics.panelShadowRadius, x: 0, y: metrics.panelShadowYOffset)
+        .widgetPickerOnboardingAnchor("pool.panel")
     }
 
     private func poolTipArea(metrics: WidgetPickerMetrics, customHeight: CGFloat? = nil, customFontSize: CGFloat? = nil) -> some View {
@@ -1723,15 +1899,21 @@ struct WidgetPickerView: View {
         }
         let existingCount = poolItems.count
         let shouldRebalanceTriggerIntervals = hasTriggerIntervalSlots
+        let resolvedCommand = releaseNodeIndex != nil && (source == .gamepad || source == .keyboard)
+            && !gamepadPadCommands.contains(cmd) && !keyboardPadCommands.contains(cmd)
+            && Self.macroDuration(for: cmd) == nil ? "\(cmd).30" : cmd
         let item = WidgetPoolItem(
-            cmd: cmd,
+            cmd: resolvedCommand,
             source: source,
             visualKind: visualKind(for: cmd, source: source),
             staysAtTail: shouldMarkItemAsTailLocked(cmd: cmd, source: source, existingCount: existingCount),
-            displayText: keyboardPoolDisplayText(for: cmd, source: source)
+            displayText: resolvedCommand != cmd ? macroDisplayText(for: resolvedCommand, source: source) : keyboardPoolDisplayText(for: cmd, source: source)
         )
 
-        if shouldInsertCommandAtFront(cmd) {
+        if releaseNodeIndex != nil {
+            selectedCmds.append(Self.selectionIdentifier(for: cmd))
+            poolItems.append(item)
+        } else if shouldInsertCommandAtFront(cmd) {
             selectedCmds.insert(Self.selectionIdentifier(for: cmd), at: 0)
             poolItems.insert(item, at: 0)
         } else if shouldKeepItemAtPoolTail(item), !poolItems.isEmpty {
@@ -1849,6 +2031,7 @@ struct WidgetPickerView: View {
     private func normalizeLeadingFunctionalItemPriorityIfNeeded() {
         guard let leadingItemIndex = poolItems.firstIndex(where: {
             leadingPriorityFunctionalCommands.contains(Self.selectionIdentifier(for: $0.cmd))
+                && !isAfterReleaseNode($0)
         }), leadingItemIndex > 0 else {
             return
         }
@@ -1974,7 +2157,7 @@ struct WidgetPickerView: View {
         wasdSingleCommands.contains(cmd) || arrowSingleCommands.contains(cmd) || dpadSingleCommands.contains(cmd)
     }
 
-    private func removeCommand(_ cmd: String, source: WidgetPoolSource) {
+    private func removeCommand(_ cmd: String, source: WidgetPoolSource, itemID: UUID? = nil) {
         guard !cmd.isEmpty else { return }
 
         let shouldRebalanceTriggerIntervals = hasTriggerIntervalSlots && source != .interval
@@ -1986,7 +2169,7 @@ struct WidgetPickerView: View {
             }
         }
 
-        if let itemIndex = poolItems.firstIndex(where: { $0.cmd == cmd && $0.source == source }) {
+        if let itemIndex = poolItems.firstIndex(where: { itemID != nil ? $0.id == itemID : ($0.cmd == cmd && $0.source == source) }) {
             poolItems.remove(at: itemIndex)
         }
 
@@ -2000,7 +2183,8 @@ struct WidgetPickerView: View {
 
     private func removePoolItem(_ item: WidgetPoolItem) {
         let deselectionCommand = Self.selectionIdentifier(for: item.cmd)
-        removeCommand(item.cmd, source: item.source)
+        removeCommand(item.cmd, source: item.source, itemID: item.id)
+        synchronizePoolSelections()
         let shouldClearHighlight = !selectedCmds.contains(deselectionCommand)
 
         switch item.source {
@@ -2026,6 +2210,7 @@ struct WidgetPickerView: View {
     }
 
     private func handlePoolItemTap(_ item: WidgetPoolItem) {
+        if item.cmd == "|" { removePoolItem(item); synchronizePoolSelections(); return }
         if isTriggerIntervalItem(item) {
             prepareTriggerIntervalSheet(for: item)
             showTriggerIntervalSheet = true
@@ -2076,7 +2261,7 @@ struct WidgetPickerView: View {
                 buttonMacroDuration = buttonMacroTimedMinimumDuration
             }
         } else {
-            buttonMacroMode = .holdUntilRelease
+            buttonMacroMode = isAfterReleaseNode(item) ? .tap : .holdUntilRelease
         }
         normalizeButtonMacroState()
     }
@@ -2232,7 +2417,33 @@ struct WidgetPickerView: View {
     }
 
     private func isTriggerIntervalItem(_ item: WidgetPoolItem) -> Bool {
-        item.visualKind == .triggerInterval
+        item.visualKind == .triggerInterval && item.cmd != "|"
+    }
+
+    private var releaseNodeIndex: Int? { poolItems.firstIndex { $0.cmd == "|" } }
+
+    private func isAfterReleaseNode(_ item: WidgetPoolItem) -> Bool {
+        guard let node = releaseNodeIndex, let index = poolItems.firstIndex(where: { $0.id == item.id }) else { return false }
+        return index > node
+    }
+
+    private var availableButtonMacroModes: [WidgetButtonMacroMode] {
+        guard let id = editingButtonMacroItemID, let item = poolItems.first(where: { $0.id == id }),
+              isAfterReleaseNode(item) else { return WidgetButtonMacroMode.allCases }
+        return [.timedRelease, .tap]
+    }
+
+    private func insertReleaseExecutionSign() {
+        guard releaseNodeIndex == nil, poolItems.contains(where: isButtonItem) else { return }
+        guard occupiedSlots < maxPoolSlots else {
+            setTipMessage("Widget pool is full".localized, type: .error)
+            return
+        }
+        poolItems.append(WidgetPoolItem(cmd: "|", source: .interval, visualKind: .triggerInterval,
+                                        staysAtTail: false, displayText: "Release".localized))
+        synchronizePoolSelections()
+        poolAutoScrollTargetItemID = poolItems.last?.id
+        poolAutoScrollRequestToken += 1
     }
 
     private func isButtonItem(_ item: WidgetPoolItem) -> Bool {
@@ -2267,31 +2478,37 @@ struct WidgetPickerView: View {
     }
 
     private func rebalanceTriggerIntervalItems(defaultMilliseconds: Int? = nil) {
-        let baseItems = poolItems.filter { !isTriggerIntervalItem($0) }
-        let buttonCount = baseItems.filter(isButtonItem).count
-        guard buttonCount >= 2 else {
-            poolItems = baseItems
-            return
+        func rebalance(_ items: [WidgetPoolItem]) -> [WidgetPoolItem] {
+            let baseItems = items.filter { !isTriggerIntervalItem($0) }
+            let buttonCount = baseItems.filter(isButtonItem).count
+            guard buttonCount >= 2 else {
+                return baseItems
+            }
+
+            let existingValues = items.filter(isTriggerIntervalItem).compactMap { Self.triggerIntervalMilliseconds(for: $0.cmd) }
+            var nextIntervalIndex = 0
+            var remainingButtons = buttonCount
+            var rebuiltItems: [WidgetPoolItem] = []
+
+            for item in baseItems {
+                rebuiltItems.append(item)
+                guard isButtonItem(item) else { continue }
+                remainingButtons -= 1
+                guard remainingButtons > 0 else { continue }
+                let milliseconds = defaultMilliseconds
+                    ?? (nextIntervalIndex < existingValues.count ? existingValues[nextIntervalIndex] : nil)
+                    ?? 0
+                rebuiltItems.append(makeTriggerIntervalItem(milliseconds: milliseconds))
+                nextIntervalIndex += 1
+            }
+
+            return rebuiltItems
         }
-
-        let existingValues = triggerIntervalItems.compactMap { Self.triggerIntervalMilliseconds(for: $0.cmd) }
-        var nextIntervalIndex = 0
-        var remainingButtons = buttonCount
-        var rebuiltItems: [WidgetPoolItem] = []
-
-        for item in baseItems {
-            rebuiltItems.append(item)
-            guard isButtonItem(item) else { continue }
-            remainingButtons -= 1
-            guard remainingButtons > 0 else { continue }
-            let milliseconds = defaultMilliseconds
-                ?? (nextIntervalIndex < existingValues.count ? existingValues[nextIntervalIndex] : nil)
-                ?? 0
-            rebuiltItems.append(makeTriggerIntervalItem(milliseconds: milliseconds))
-            nextIntervalIndex += 1
+        if let node = releaseNodeIndex {
+            poolItems = rebalance(Array(poolItems[..<node])) + [poolItems[node]] + rebalance(Array(poolItems.dropFirst(node + 1)))
+        } else {
+            poolItems = rebalance(poolItems)
         }
-
-        poolItems = rebuiltItems
         normalizeLeadingFunctionalItemPriorityIfNeeded()
     }
 
@@ -2312,7 +2529,13 @@ struct WidgetPickerView: View {
             return
         }
 
-        let requiredSlots = buttonCount - 1
+        let requiredSlots: Int
+        if let node = releaseNodeIndex {
+            requiredSlots = max(0, poolItems[..<node].filter(isButtonItem).count - 1)
+                + max(0, poolItems.dropFirst(node + 1).filter(isButtonItem).count - 1)
+        } else {
+            requiredSlots = buttonCount - 1
+        }
         guard occupiedSlots + requiredSlots <= maxPoolSlots else {
             setTipMessage(LocalizationHelper.localizedString(forKey: "Not enough room to insert trigger interval slots"), type: .error)
             return
@@ -2402,6 +2625,7 @@ struct WidgetPickerView: View {
     }
 
     private func canSelectCommand(_ cmd: String, source: WidgetPoolSource) -> Bool {
+        if onboardingBridge?.allowsSelection(cmd) == false { return false }
         if selectedCmds.contains(Self.selectionIdentifier(for: cmd)) {
             return canAppendDuplicateCommand(cmd, source: source)
         }
@@ -2653,6 +2877,7 @@ struct WidgetPickerView: View {
                                     text: $widgetButtonLabel
                                 )
                                 .frame(height: fieldHeight)
+                                .widgetPickerOnboardingAnchor("label")
                             }
                             .zIndex(40)
                         }
@@ -2743,6 +2968,7 @@ struct WidgetPickerView: View {
                     ) {
                         submitWidgetPayload()
                     }
+                    .widgetPickerOnboardingAnchor("confirm")
                 }
                 .padding(.top, usePhoneLayout ? 2 : 0)
                 .zIndex(0)
@@ -2761,6 +2987,76 @@ struct WidgetPickerView: View {
             .padding(.horizontal, horizontalInset)
         }
         .widgetPickerIgnoreKeyboardSafeAreaWhenAvailable()
+    }
+
+    private var macroInsertionSheet: some View {
+        let usePhoneLayout = !WidgetPickerView.useTabletLayout
+        let contentSpacing: CGFloat = usePhoneLayout ? 10 : 16
+        let actionHeight: CGFloat = usePhoneLayout ? 34 : 44
+        let actionFontSize: CGFloat = usePhoneLayout ? 13 : 15
+        let cardPadding: CGFloat = usePhoneLayout ? 12 : 18
+        let cardMaxWidth: CGFloat = usePhoneLayout ? 320 : 420
+        let cardCornerRadius: CGFloat = usePhoneLayout ? 22 : 28
+        let horizontalInset: CGFloat = usePhoneLayout ? 14 : 24
+
+        return ZStack {
+            Color.black.opacity(0.28)
+                .edgesIgnoringSafeArea(.all)
+                .contentShape(Rectangle())
+                .onTapGesture { showMacroInsertionMenu = false }
+
+            VStack(alignment: .leading, spacing: contentSpacing) {
+                createWidgetSection(title: "Insert macro".localized) {
+                    VStack(spacing: contentSpacing) {
+                        PoolActionChip(
+                            title: "Insert trigger interval".localized,
+                            isPrimary: true,
+                            height: actionHeight,
+                            fontSize: actionFontSize,
+                            cornerRadius: 14
+                        ) {
+                            showMacroInsertionMenu = false
+                            handleInsertTriggerIntervalTap()
+                        }
+
+                        PoolActionChip(
+                            title: "Release execution sign".localized,
+                            isPrimary: true,
+                            height: actionHeight,
+                            fontSize: actionFontSize,
+                            cornerRadius: 14
+                        ) {
+                            showMacroInsertionMenu = false
+                            insertReleaseExecutionSign()
+                        }
+                        .disabled(releaseNodeIndex != nil || buttonItemsInPool.isEmpty)
+                        .opacity(releaseNodeIndex == nil && !buttonItemsInPool.isEmpty ? 1 : 0.45)
+                    }
+                }
+
+                PoolActionChip(
+                    title: "Cancel".localized,
+                    isPrimary: false,
+                    height: actionHeight,
+                    fontSize: actionFontSize,
+                    cornerRadius: 14
+                ) {
+                    showMacroInsertionMenu = false
+                }
+            }
+            .padding(cardPadding)
+            .frame(maxWidth: cardMaxWidth)
+            .background(
+                RoundedRectangle(cornerRadius: cardCornerRadius, style: .continuous)
+                    .fill(Color(red: 0.94, green: 0.97, blue: 0.98).opacity(0.98))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: cardCornerRadius, style: .continuous)
+                            .stroke(Color.white.opacity(0.96), lineWidth: 1.1)
+                    )
+            )
+            .shadow(color: Color.black.opacity(0.12), radius: 24, x: 0, y: 12)
+            .padding(.horizontal, horizontalInset)
+        }
     }
 
     private var buttonMacroSheet: some View {
@@ -2789,7 +3085,7 @@ struct WidgetPickerView: View {
                             controlHeight: segmentedControlHeight
                         ) {
                             Picker("", selection: buttonMacroModeSelectionBinding) {
-                                ForEach(WidgetButtonMacroMode.allCases) { mode in
+                                ForEach(availableButtonMacroModes) { mode in
                                     Text(mode.title).tag(mode.rawValue)
                                 }
                             }
@@ -3003,7 +3299,7 @@ struct WidgetPickerView: View {
                     controlHeight: segmentedControlHeight
                 ) {
                     Picker("", selection: buttonMacroModeSelectionBinding) {
-                        ForEach(WidgetButtonMacroMode.allCases) { mode in
+                        ForEach(availableButtonMacroModes) { mode in
                             Text(mode.title).tag(mode.rawValue)
                         }
                     }
@@ -3192,7 +3488,7 @@ struct WidgetPickerView: View {
     */
 
     private var firstPoolItem: WidgetPoolItem? {
-        poolItems.first(where: { !isTriggerIntervalItem($0) })
+        poolItems.first(where: { $0.source != .interval })
     }
 
     private var targetWidgetKind: WidgetCreateTargetKind {
@@ -3245,7 +3541,7 @@ struct WidgetPickerView: View {
 
     private var forcedComboMode: WidgetCreateComboMode? {
         guard showsComboModeControl else { return nil }
-        if hasTriggerIntervalSlots {
+        if hasTriggerIntervalSlots || releaseNodeIndex != nil {
             return .skill
         }
         if targetWidgetKind == .button && (hasPadCommand || hasGamepadButtonCommand) {
@@ -3434,18 +3730,27 @@ struct WidgetPickerView: View {
     }
 
     private func buildCmdString() -> String {
+        guard let node = releaseNodeIndex else { return buildCmdString(for: poolItems) }
+        let press = buildCmdString(for: Array(poolItems[..<node]))
+        let release = buildCmdString(for: Array(poolItems.dropFirst(node + 1)))
+        return press.isEmpty && release.isEmpty ? "" : press + "|" + release
+    }
+
+    private func buildCmdString(for items: [WidgetPoolItem]) -> String {
         if isShortcutPickerMode {
-            var cmdString = poolItems.map(\.cmd).joined(separator: "+")
+            var cmdString = items.map(\.cmd).joined(separator: "+")
             if shortcutPickerButtonMode == .tapToToggle, !cmdString.isEmpty {
                 cmdString += "+NULL"
             }
             return cmdString
         }
 
+        let triggerIntervalItems = items.filter(isTriggerIntervalItem)
+        let hasTriggerIntervalSlots = !triggerIntervalItems.isEmpty
         let joiner = comboJoiner
         if hasTriggerIntervalSlots {
             let intervalValues = triggerIntervalItems.compactMap { Self.triggerIntervalMilliseconds(for: $0.cmd) }
-            let nonIntervalCommands = poolItems.filter { !isTriggerIntervalItem($0) }.map(\.cmd)
+            let nonIntervalCommands = items.filter { !isTriggerIntervalItem($0) }.map(\.cmd)
             guard !nonIntervalCommands.isEmpty else { return "" }
 
             if intervalValues.allSatisfy({ $0 == 0 }) {
@@ -3464,7 +3769,7 @@ struct WidgetPickerView: View {
                 return cmdString
             }
 
-            let inlineTokens = poolItems.compactMap { item -> String? in
+            let inlineTokens = items.compactMap { item -> String? in
                 if isTriggerIntervalItem(item) {
                     guard let milliseconds = Self.triggerIntervalMilliseconds(for: item.cmd), milliseconds > 0 else {
                         return nil
@@ -3476,11 +3781,11 @@ struct WidgetPickerView: View {
             return inlineTokens.joined(separator: joiner)
         }
 
-        let payloadCommands = poolItems.map(\.cmd)
+        let payloadCommands = items.map(\.cmd)
         guard !payloadCommands.isEmpty else { return "" }
         var cmdString = (comboJoiner == "+" && payloadCommands.count == 1) ? "\(payloadCommands[0])+" : payloadCommands.joined(separator: joiner)
 
-        let shouldAppendInterval = effectiveWidgetComboMode != .shortcut
+        let shouldAppendInterval = releaseNodeIndex == nil && effectiveWidgetComboMode != .shortcut
             && effectiveTriggerIntervalValue != 0
             && (hasPadCommand || effectiveWidgetComboMode == .skill)
         if shouldAppendInterval {
@@ -3503,10 +3808,15 @@ struct WidgetPickerView: View {
     }
 
     private func defaultWidgetButtonLabel() -> String {
-        if let selectedFunctionalButtonOption {
+        if let selectedFunctionalButtonOption, releaseNodeIndex == nil {
             return selectedFunctionalButtonOption.localizationKey
         }
 
+        if let node = releaseNodeIndex {
+            let pressLabel = poolItems[..<node].compactMap(defaultLabelPart(for:)).joined(separator: comboJoiner)
+            let releaseLabel = poolItems.dropFirst(node + 1).compactMap(defaultLabelPart(for:)).joined(separator: comboJoiner)
+            return sanitizedAutoButtonLabel(pressLabel + "|" + releaseLabel)
+        }
         let labelParts = poolItems.compactMap(defaultLabelPart(for:))
         guard !labelParts.isEmpty else { return "" }
         return sanitizedAutoButtonLabel(labelParts.joined(separator: comboJoiner))
@@ -3517,7 +3827,7 @@ struct WidgetPickerView: View {
     }
 
     private func defaultLabelPart(for item: WidgetPoolItem) -> String? {
-        if isTriggerIntervalItem(item) {
+        if item.source == .interval {
             return nil
         }
         if let displayText = item.displayText?.trimmingCharacters(in: .whitespacesAndNewlines), !displayText.isEmpty {
@@ -3551,7 +3861,7 @@ struct WidgetPickerView: View {
     }
 
     private var comboJoiner: String {
-        (isShortcutPickerMode || effectiveWidgetComboMode == .shortcut)
+        releaseNodeIndex == nil && (isShortcutPickerMode || effectiveWidgetComboMode == .shortcut)
         && selectedFunctionalButtonOption?.allowsShortcutCombo != false ? "+" : "-"
     }
 
@@ -3626,10 +3936,23 @@ struct WidgetPickerView: View {
             selectedTab = .shortcuts
         }
 
-        updateTipMessageForCurrentPoolState()
+        synchronizePoolSelections()
     }
 
     private func parseCommands(from cmdString: String) -> [(cmd: String, source: WidgetPoolSource, isTailLocked: Bool, displayText: String?)] {
+        if cmdString.contains("|") {
+            let parts = cmdString.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false)
+            let before = parseCommands(from: String(parts[0]))
+            let after = parseCommands(from: String(parts[1])).map { descriptor in
+                var descriptor = descriptor
+                if descriptor.source != .interval, Self.macroDuration(for: descriptor.cmd) == nil {
+                    descriptor.cmd += ".30"
+                    descriptor.displayText = macroDisplayText(for: descriptor.cmd, source: descriptor.source)
+                }
+                return descriptor
+            }
+            return before + [(cmd: "|", source: .interval, isTailLocked: false, displayText: "Release".localized)] + after
+        }
         let normalized = cmdString
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .uppercased()
@@ -3829,6 +4152,7 @@ struct WidgetPickerView: View {
     }
 
     static func intervalDisplayText(for cmd: String) -> String {
+        if cmd == "|" { return "Release".localized }
         guard let milliseconds = triggerIntervalMilliseconds(for: cmd) else { return cmd.lowercased() }
         return "\(milliseconds)ms"
     }
@@ -4602,8 +4926,8 @@ struct WidgetPoolGridView: View {
                     .fill(
                         LinearGradient(
                             gradient: Gradient(colors: [
-                                PoolPadHighlightStyle.fillTop,
-                                PoolPadHighlightStyle.fillBottom
+                                item.cmd == "|" ? Color(red: 0.88, green: 0.98, blue: 0.96) : PoolPadHighlightStyle.fillTop,
+                                item.cmd == "|" ? Color(red: 0.73, green: 0.91, blue: 0.88) : PoolPadHighlightStyle.fillBottom
                             ]),
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
@@ -4611,7 +4935,9 @@ struct WidgetPoolGridView: View {
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .stroke(PoolPadHighlightStyle.stroke, lineWidth: 1.2)
+                            .stroke(item.cmd == "|"
+                                ? Color(red: 0.18, green: 0.56, blue: 0.52).opacity(0.52)
+                                : PoolPadHighlightStyle.stroke, lineWidth: 1.2)
                     )
                     .overlay(
                         Text(item.displayCmd)

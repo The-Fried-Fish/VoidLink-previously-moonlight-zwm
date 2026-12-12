@@ -1325,7 +1325,7 @@ static NSMutableSet* hostList;
     if (host.usesUSBStreamTunnel) {
         bitrateKbps = MIN(bitrateKbps, (NSInteger)USBStreamMaxBitrateKbps);
     }
-    return [FoundationSunUtils requestBitrateForHost:host bitrate:bitrateKbps clientName:@"unknown"];
+    return [FoundationSunUtils requestBitrateForHost:host bitrate:bitrateKbps clientName:@"VoidLink"];
 }
 
 - (HttpResponse* )requestToQuitApp:(TemporaryApp* )app{
@@ -1713,6 +1713,9 @@ static NSMutableSet* hostList;
     }
     
     currentPosition = position;
+#if !TARGET_OS_TV
+    [streamFrameViewController onboardingSettingsDidChangeExpanded:position != FrontViewPositionLeft];
+#endif
 }
 // #endif
 

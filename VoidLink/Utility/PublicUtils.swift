@@ -14,8 +14,35 @@ import UIKit
 import AVFoundation
 import GameController
 import VideoToolbox
+import StoreKit
 
 @objc public class PublicUtils: NSObject {
+    // MARK: - App purchase information
+
+    /// Returns the verified original production App Store purchase date, independently of add-ons.
+    /// nil means unknown (including sandbox dates). Completion always runs on the main thread.
+    @objc public static func fetchOriginalAppPurchaseDate(completion: @escaping (Date?) -> Void) {
+        guard #available(iOS 16.0, tvOS 16.0, *) else {
+            DispatchQueue.main.async { completion(nil) }
+            return
+        }
+        Task {
+            let purchaseDate: Date?
+            do {
+                switch try await AppTransaction.shared {
+                case .verified(let transaction):
+                    // Sandbox dates are synthetic and cannot establish the user's real purchase time.
+                    purchaseDate = transaction.environment == .production ? transaction.originalPurchaseDate : nil
+                case .unverified:
+                    purchaseDate = nil
+                }
+            } catch {
+                purchaseDate = nil
+            }
+            await MainActor.run { completion(purchaseDate) }
+        }
+    }
+
     /// Returns the system hardware identifier without a model-name lookup.
     @objc public static let hardwareModelName: String = {
         let identifier: String
@@ -76,6 +103,11 @@ import VideoToolbox
         return UIDevice.current.userInterfaceIdiom == .pad
     }()
 
+    private static let isKnownFoldablePhone: Bool = {
+        let pool: Set<String> = ["iPhone19,4"]
+        return pool.contains(hardwareModelName)
+    }()
+    
     @objc public static let isFoldableIPhoneUserDefaultsKey = "isFoldableIPhone"
 
     /// Do not register a default for this key: nil means detection is still needed.
@@ -98,6 +130,8 @@ import VideoToolbox
 
     /// Resolve once on the main actor; subsequent callers only read memory.
     @objc public static var isFoldableRAMCached: Bool {
+        if isKnownFoldablePhone {return true}
+        
         foldableRAMCacheLock.lock()
         let cached = foldableRAMCacheValue
         foldableRAMCacheLock.unlock()

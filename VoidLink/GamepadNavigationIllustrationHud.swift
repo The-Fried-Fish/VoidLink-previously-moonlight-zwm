@@ -146,6 +146,11 @@ final class GamepadNavigationIllustrationHud: UIView {
     
     @objc static func updateHud(forceDisplay: Bool = false) {
         PublicUtils.runOnMain {
+#if !os(tvOS)
+            if let streamFrameVC = StreamFrameViewController.sharedInstance() {
+                streamFrameVC.setNeedsUpdateOfScreenEdgesDeferringSystemGestures()
+            }
+#endif
             let elements = ControllerNavigator.uiNavigationDelegate?.getNavigationElements() ?? []
             updateNavigationElements(elements, forceDisplay: forceDisplay)
         }

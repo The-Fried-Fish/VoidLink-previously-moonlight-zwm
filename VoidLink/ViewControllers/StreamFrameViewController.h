@@ -22,6 +22,12 @@
 #import <UIKit/UIKit.h>
 
 @class LayoutOnScreenControlsViewController;
+@class OSCProfile;
+
+typedef NS_ENUM(NSInteger, TransientHUDPosition) {
+    TransientHUDPositionTopLeft,
+    TransientHUDPositionCenter,
+};
 
 #if TARGET_OS_TV
 @import GameController;
@@ -45,6 +51,8 @@
 @property (nonatomic, strong) ImGuiRenderer *imguiView;
 @property (nonatomic, strong) UIView* virtualGamepadOverlay;
 @property (nonatomic, strong) UIScrollView* scrollView;
+@property (nonatomic, readonly) UIView *widgetCanvasView;
+- (UIView *)widgetCanvasForProfile:(OSCProfile *)profile;
 
 @property (nonatomic, assign) CGPoint streamViewMagnifierContentOffset;
 @property (nonatomic, assign) CGFloat streamViewMagnifierZoomScale;
@@ -56,6 +64,9 @@
 + (StreamFrameViewController *)sharedInstance;
 
 #if !TARGET_OS_TV
+- (void)onboardingSettingsDidChangeExpanded:(BOOL)expanded;
+- (void)streamOnboardingWidgetProfileWillReload:(NSString *)profileName embedWithDefaultLayout:(BOOL)embedWithDefaultLayout widgetsReloaded:(BOOL)widgetsReloaded;
+- (void)streamOnboardingWidgetProfileDidReload:(NSString *)profileName embedWithDefaultLayout:(BOOL)embedWithDefaultLayout widgetsReloaded:(BOOL)widgetsReloaded;
 // Zero when this stream has no active orientation lock.
 @property (nonatomic, readonly) UIInterfaceOrientationMask streamOrientationMask;
 #endif
@@ -85,5 +96,7 @@
 - (void)remoteTextInputForTvOS;
 - (void)updateOverlayText:(NSString*)text;
 - (void)updateTransientHUDText:(NSString*)text;
+- (void)updateTransientHUDText:(NSString*)text position:(TransientHUDPosition)position;
+- (void)updateTransientHUDText:(NSString*)text position:(TransientHUDPosition)position duration:(NSTimeInterval)duration;
 
 @end

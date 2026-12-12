@@ -14,6 +14,13 @@
 
 @implementation OSCProfile
 
+- (instancetype)init {
+    if ((self = [super init])) {
+        _layoutOrientation = OSCLayoutOrientationUnspecified;
+    }
+    return self;
+}
+
 - (id) initWithName:(NSString*)name buttonStates:(NSMutableArray*)buttonStates isSelected:(BOOL)isSelected {
     if ((self = [self init])) {
         self.name = name;
@@ -30,6 +37,11 @@
 
 - (void) encodeWithCoder:(NSCoder*)encoder {
     [encoder encodeObject:self.name forKey:@"name"];
+    [encoder encodeBool:self.embedWithDefaultLayout forKey:@"embedWithDefaultLayout"];
+    // Folder-state saves must not turn a legacy layout's unknown direction into landscape.
+    if (self.layoutOrientation != OSCLayoutOrientationUnspecified) {
+        [encoder encodeInteger:self.layoutOrientation forKey:@"layoutOrientation"];
+    }
     [encoder encodeObject:self.buttonStatesEncoded forKey:@"buttonStates"];
     [encoder encodeInt32:self.unfoldedExclusiveFolderSequence forKey:@"unfoldedExclusiveFolderSequence"];
     [encoder encodeObject:self.postExclusiveUnfoldedSequences forKey:@"postExclusiveUnfoldedSequences"];
@@ -95,6 +107,11 @@
                     [NSData class],
                     nil]
                                        forKey:@"buttonStates"];
+        NSInteger direction = [decoder containsValueForKey:@"layoutOrientation"]
+            ? [decoder decodeIntegerForKey:@"layoutOrientation"] : OSCLayoutOrientationUnspecified;
+        self.layoutOrientation = direction == OSCLayoutOrientationLandscape || direction == OSCLayoutOrientationPortrait
+            ? direction : OSCLayoutOrientationUnspecified;
+        self.embedWithDefaultLayout = [decoder decodeBoolForKey:@"embedWithDefaultLayout"];
         self.unfoldedExclusiveFolderSequence = [decoder containsValueForKey:@"unfoldedExclusiveFolderSequence"] ? [decoder decodeInt32ForKey:@"unfoldedExclusiveFolderSequence"] : -1;
         self.postExclusiveUnfoldedSequences = [decoder containsValueForKey:@"postExclusiveUnfoldedSequences"] ?
             [decoder decodeObjectOfClasses:
@@ -214,6 +231,8 @@
 - (nonnull id)mutableCopyWithZone:(nullable NSZone *)zone {
     OSCProfile *copy = [[[self class] allocWithZone:zone] init];
     copy.name = [self.name mutableCopy]; // NSString → NSMutableString
+    copy.layoutOrientation = self.layoutOrientation;
+    copy.embedWithDefaultLayout = self.embedWithDefaultLayout;
     copy.buttonStatesEncoded = [[NSMutableArray alloc] initWithArray:self.buttonStatesEncoded copyItems:YES];
     copy.unfoldedExclusiveFolderSequence = self.unfoldedExclusiveFolderSequence;
     copy.postExclusiveUnfoldedSequences = [self.postExclusiveUnfoldedSequences copy];

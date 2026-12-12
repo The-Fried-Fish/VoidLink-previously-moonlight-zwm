@@ -1,6 +1,412 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "You can now copy files from the host." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can now copy files from the host."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이제 호스트에서 파일을 복사할 수 있어요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现在开始可以从主机复制文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在開始可以從主機複製檔案"
+          }
+        }
+      }
+    },
+    "Responses to host file copy requests are now disabled." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Responses to host file copy requests are now disabled."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "호스트 파일 복사 요청에 응답하지 않아요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主机文件复制响应已关闭"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主機檔案複製回應已關閉"
+          }
+        }
+      }
+    },
+    "Lift your fingers, then continue." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "손가락을 뗀 뒤 계속하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先松开手指，再继续下一步。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請先鬆開手指，再繼續下一步。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請先鬆開手指，再繼續下一步。"
+          }
+        }
+      }
+    },
+    "Double-tap with one finger to restore the stream view." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "한 손가락으로 두 번 탭하면 스트리밍 화면이 원래대로 돌아와요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用单指双击，恢复串流视图。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用單指點兩下，恢復串流視圖。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用單指點兩下，恢復串流視圖。"
+          }
+        }
+      }
+    },
+    "Use two fingers to [zoom and move] the stream view." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "두 손가락으로 스트리밍 화면을 [확대·이동]해 보세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用双指 [缩放+移动] 串流视图。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用雙指 [縮放+移動] 串流視圖。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用雙指 [縮放+移動] 串流視圖。"
+          }
+        }
+      }
+    },
+    "Use one finger to [pan] the stream view." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "한 손가락으로 스트리밍 화면을 [이동]해 보세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用单指 [平移] 串流视图。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用單指 [平移] 串流視圖。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用單指 [平移] 串流視圖。"
+          }
+        }
+      }
+    },
+    "Cancel embedding" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "넣기 취소"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消嵌入"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消嵌入"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消嵌入"
+          }
+        }
+      }
+    },
+    "Embed with default layout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기본 레이아웃에 넣기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "嵌入默认布局"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "嵌入預設佈局"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "嵌入預設佈局"
+          }
+        }
+      }
+    },
+    "Widget tutorial completed. Enjoy streaming!" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위젯 안내를 마쳤어요. 즐거운 스트리밍 되세요!"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已完成控件操作向导，祝您串流愉快"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已完成控件操作導覽，祝您串流愉快"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已完成控件操作導覽，祝您串流愉快"
+          }
+        }
+      }
+    },
+    "Close the gamepad components." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "게임패드 구성 요소를 닫으세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起手柄组件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起手把組件"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起手把組件"
+          }
+        }
+      }
+    },
+    "Open the standard gamepad layout." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기본 게임패드 레이아웃을 여세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展开标准手柄游戏布局"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展開標準手把遊戲佈局"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展開標準手把遊戲佈局"
+          }
+        }
+      }
+    },
+    "Slide to the navigation button and release to close the navigation components." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "탐색 버튼까지 밀고 떼면 탐색 구성 요소가 닫혀요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑动到导航按键并松开，收起导航组件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑動到導覽按鍵並鬆開，收起導覽組件。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑動到導覽按鍵並鬆開，收起導覽組件。"
+          }
+        }
+      }
+    },
+    "There are many shortcuts on the left. Keep holding." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "왼쪽에 단축키가 많아요. 계속 누르고 있으세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左边有很多快捷键。请继续保持按住。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左邊有很多快捷鍵。請繼續保持按住。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左邊有很多快捷鍵。請繼續保持按住。"
+          }
+        }
+      }
+    },
+    "Press and hold [Widgets menu]." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[위젯 메뉴]를 길게 누르세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住 [控件菜单]。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住 [控件選單]。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住 [控件選單]。"
+          }
+        }
+      }
+    },
     "\nHost processing latency min/max/avg: %.1f/%.1f/%.1f ms" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -703,6 +1109,35 @@
         }
       }
     },
+    "[%@] no longer opens controller navigation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이제 [%@] 버튼으로 컨트롤러 메뉴가 열리지 않아요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[%@]不再打开手柄导航"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[%@]不再開啟手把導覽"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[%@]不再開啟手把導覽"
+          }
+        }
+      }
+    },
     "%.0f%% velocity" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -740,7 +1175,7 @@
     },
     "%@" : {
 
-},
+    },
     "%@ (%d)" : {
       "comment" : "Host card onboarding Next button with remaining countdown seconds.",
       "extractionState" : "manual",
@@ -6458,6 +6893,35 @@
         }
       }
     },
+    "Add a composite widget" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "조합 위젯 추가"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加一个复合型控件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增複合型控制項"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增複合型控制項"
+          }
+        }
+      }
+    },
     "Add Host" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6801,6 +7265,35 @@
         }
       }
     },
+    "Adjust child widget opacity in bulk" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "안의 위젯 불투명도 일괄 조정"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "批量调节子控件透明度"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "批次調整子控制項透明度"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "批次調整子控制項透明度"
+          }
+        }
+      }
+    },
     "Adjust the pressure curve by adding or dragging the purple squares." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6975,6 +7468,35 @@
         }
       }
     },
+    "Any combination that fits in this grid can become a widget. This selection creates a composite widget that presses gamepad X, keyboard Q, and the left mouse button while also moving the mouse." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 칸에 들어가는 조합이면 무엇이든 위젯으로 만들 수 있어요. 지금 고른 조합은 게임패드 X, 키보드 Q, 마우스 왼쪽 버튼을 함께 누르면서 마우스도 움직이는 조합 위젯이 돼요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只要能放进这个网格区域的，都能生成对应控件。已选的组合将会生成一个按下手柄 X、键盘 Q、鼠标左键，并能同时移动鼠标的复合控件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只要能放進此網格區域的組合，都能產生對應控制項。所選組合會建立一個可按下手掣 X、鍵盤 Q、滑鼠左鍵，並能同時移動滑鼠的複合控制項。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只要能放進此網格區域的組合，都能產生對應控制項。所選組合會建立一個可按下手掣 X、鍵盤 Q、滑鼠左鍵，並能同時移動滑鼠的複合控制項。"
+          }
+        }
+      }
+    },
     "Appearance" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7093,6 +7615,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "套用"
+          }
+        }
+      }
+    },
+    "Arrow-key touchpad practice completed. Release your fingers to continue." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrow-key touchpad practice completed. Release your fingers to continue."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "방향키 터치패드 연습을 마쳤어요. 손가락을 떼면 계속돼요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "方向键触控板练习完成，请松开手指继续。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "方向鍵觸控板練習完成，請放開手指繼續。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "方向鍵觸控板練習完成，請放開手指繼續。"
           }
         }
       }
@@ -8639,6 +9196,35 @@
         }
       }
     },
+    "Check how the folder stores its widgets" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "폴더에 위젯이 잘 담겼는지 확인"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "验证一下控件夹收纳效果"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確認控制項夾的收納效果"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確認控制項夾的收納效果"
+          }
+        }
+      }
+    },
     "Check the command and parameter." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8668,6 +9254,35 @@
         }
       }
     },
+    "Choose a button" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "버튼 하나 선택"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选一个按键"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇一個按鍵"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇一個按鍵"
+          }
+        }
+      }
+    },
     "Choose a gyro control style" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8693,6 +9308,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇陀螺儀控制樣式"
+          }
+        }
+      }
+    },
+    "Choose a touchpad" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "터치패드 하나 선택"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选一个触控板"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇一個觸控板"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇一個觸控板"
           }
         }
       }
@@ -8837,6 +9481,64 @@
         }
       }
     },
+    "Choose the complete layout to import" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가져올 레이아웃 선택"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择用于导入的完整布局"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇要匯入的完整佈局"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇要匯入的完整佈局"
+          }
+        }
+      }
+    },
+    "Choose two more buttons" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "버튼 두 개 더 선택"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再选两个按键"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再選擇兩個按鍵"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再選擇兩個按鍵"
+          }
+        }
+      }
+    },
     "Circle" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8920,6 +9622,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "清空"
+          }
+        }
+      }
+    },
+    "Clear all child widgets from this folder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 폴더 안의 위젯 모두 비우기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清空此控件夹所有子控件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除此控制項夾內的所有子控制項"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除此控制項夾內的所有子控制項"
           }
         }
       }
@@ -9796,6 +10527,35 @@
         }
       }
     },
+    "Continue Guide" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "안내 계속"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续向导"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "繼續導覽"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "繼續導覽"
+          }
+        }
+      }
+    },
     "Controller" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10106,6 +10866,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "複製 DeepLink"
+          }
+        }
+      }
+    },
+    "Copy the default layout for editing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "편집용으로 기본 레이아웃 복제"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制默认布局，用于编辑"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "複製預設佈局以進行編輯"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "複製預設佈局以進行編輯"
           }
         }
       }
@@ -10728,6 +11517,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "捏合快速鍵"
+          }
+        }
+      }
+    },
+    "Customize the button label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "버튼 이름 바꾸기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义按键标签"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自訂按鍵標籤"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自訂按鍵標籤"
           }
         }
       }
@@ -12102,6 +12920,35 @@
         }
       }
     },
+    "Double-tap dragging succeeded!" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "두 번 탭해서 끌기 성공!"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "双击拖移成功！"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連按兩下拖曳成功！"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連按兩下拖曳成功！"
+          }
+        }
+      }
+    },
     "Double-tap to press LS/RS" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12515,6 +13362,35 @@
         }
       }
     },
+    "Drag the widget into the target folder, then release your finger" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위젯을 넣을 폴더로 끌어다 놓고 손을 떼세요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将控件拖入目标控件夹，并松开手指"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將控制項拖入目標控制項夾，然後放開手指"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將控制項拖入目標控制項夾，然後放開手指"
+          }
+        }
+      }
+    },
     "Drawing Pauses Native Touch" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12823,6 +13699,35 @@
         }
       }
     },
+    "Duplicate the default layout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기본 레이아웃 복제"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制默认布局"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "複製預設佈局"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "複製預設佈局"
+          }
+        }
+      }
+    },
     "e.g. ctrl, lswheel, wasdpad..." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12974,6 +13879,35 @@
         }
       }
     },
+    "Edit child widget properties in bulk" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "안의 위젯 속성 일괄 편집"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "批量修改子控件属性"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "批次修改子控制項屬性"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "批次修改子控制項屬性"
+          }
+        }
+      }
+    },
     "Edit layout" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13032,6 +13966,35 @@
         }
       }
     },
+    "Edit or quickly duplicate a widget" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위젯 편집 또는 빠른 복제"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑/快速复制单个控件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯／快速複製單一控制項"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯／快速複製單一控制項"
+          }
+        }
+      }
+    },
     "Edit Selected Widget" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13057,6 +14020,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "編輯選取的控制項"
+          }
+        }
+      }
+    },
+    "Edit the widget combination in this area." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기서 위젯 조합을 편집해요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可在此区域编辑控件组合。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可在此區域編輯控制項組合。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可在此區域編輯控制項組合。"
           }
         }
       }
@@ -13314,6 +14306,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "關閉此選項將停用螢幕控制元件與實體滑鼠。Apple Pencil 也將無法正常使用。"
+          }
+        }
+      }
+    },
+    "End Guide" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "안내 끝내기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "终止向导"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "終止導覽"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "終止導覽"
           }
         }
       }
@@ -14202,6 +15223,64 @@
         }
       }
     },
+    "Expand the widget folder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "폴더 펼치기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展开控件夹"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展開控制項夾"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展開控制項夾"
+          }
+        }
+      }
+    },
+    "Expand this widget folder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 폴더 펼치기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展开这个控件夹"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展開此控制項夾"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展開此控制項夾"
+          }
+        }
+      }
+    },
     "Expands setting menu during streaming" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14256,6 +15335,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "實驗性"
+          }
+        }
+      }
+    },
+    "Explore PC navigation components" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explore PC navigation components"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PC 탐색 구성 요소 알아보기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "探索PC导航组件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "探索PC導航元件"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "探索PC導航元件"
+          }
+        }
+      }
+    },
+    "Explore widget folders" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "폴더 알아보기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "了解“控件夹 (folder)”按键"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "認識「控制項夾 (folder)」按鈕"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "認識「控制項夾 (folder)」按鈕"
           }
         }
       }
@@ -14801,6 +15944,35 @@
         }
       }
     },
+    "Finish bulk editing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일괄 편집 마치기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成批量修改"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成批次修改"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成批次修改"
+          }
+        }
+      }
+    },
     "Finished" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15175,41 +16347,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Folder 控件夾按鍵支援以下模式：\n\n- 滑動時按下：按壓時展開，鬆開折疊。雙擊並長按可在串流過程中拖動。\n\n- 可移動：點按切換展開／折疊狀態。長按進入可拖動狀態。\n\n- 常規：點按切換展開／折疊狀態。無法在串流中被拖動。"
-          }
-        }
-      }
-    },
-    "folderTutorialTip" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "\nCollect widgets into folder: drag other widgets (buttons or touchpads). Release when the touch point enters the folder’s bounding frame.\n\n- When the folder is unfolded, the collected widget will snap back to its original position. Otherwise, the collected widget will be hidden\n\n- Drag a sub-widget or a folder over the trash icon (do not release) to detach it from the collection.\n\n- The [Widgets] folder button (you just selected) can be dragged & relocated during streaming by quick double tap and keep holding-down."
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "\n위젯을 폴더에 넣기: 다른 위젯(버튼이나 터치패드)을 끌어서, 손가락이 폴더 테두리 안에 들어가면 놓으세요.\n\n- 폴더를 펼치면 넣은 위젯이 원래 자리로 돌아가고, 접으면 숨겨져요.\n\n- 하위 위젯이나 폴더를 휴지통 아이콘 위로 끌고 가면(놓지 말고) 폴더에서 빠져요.\n\n- 방금 고른 [위젯] 폴더 버튼은 스트리밍 중에도 빠르게 두 번 탭한 뒤 누르고 있으면 위치를 옮길 수 있어요."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "\n收纳控件：拖动其他控件(按键或触控板)，当手指触点进入控件夹按键边框时松开即可。\n\n- 当控件夹展开时，被收纳控件将弹回原先的位置，反之则隐藏。\n\n- 拖动子控件或控件夹划过垃圾桶图标(不要松开)，即可解除收纳关系。\n\n您刚刚选择的 [控件菜单] 控件夹，在串流时也能通过快速双击并保持长按，拖动改变其位置。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "\n收納控制項：拖動其他螢幕控制項（按鍵或觸控板），當手指觸點進入控制項夾按键邊框時放開即可。\n\n- 當控制項夾處於展開狀態時，被收納的控制項會彈回原本的位置。反之被收納的控制項會隱藏。\n\n- 拖動子控制項或控制項夾按键，劃過垃圾桶圖示（不要放開），即可解除收納關係。\n\n您剛剛選擇的 [控制項選單] 控制項夾，在串流時可透過快速雙擊後持續按住，拖曳變更其位置。"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "\n收納控制項：拖動其他螢幕控制項（按鍵或觸控板），當手指觸點進入控制項夾按键邊框時放開即可。\n\n- 當控制項夾處於展開狀態時，被收納的控制項會彈回原本的位置。反之被收納的控制項會隱藏。\n\n- 拖動子控制項或控制項夾按键，劃過垃圾桶圖示（不要放開），即可解除收納關係。\n\n您剛剛選擇的 [控制項選單] 控制項夾，在串流時可透過快速雙擊後持續按住，拖曳變更其位置。"
           }
         }
       }
@@ -16347,41 +17484,6 @@
         }
       }
     },
-    "gamingLayoutFolderTip" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Best way to edit your gaming widgets for this universal template:\n\n- Edit on another profile instead of current complicated layout\n- Unfold current folder\n- Tap “clear” to remove sub-widgets\n- Tap “import” and select the edited target profile\n- Gaming widgets will be imported to current folder\n(“Widgets”, “Layouts” & “Edit layout” buttons will be filtered automatically)"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 범용 템플릿에서 게임용 위젯을 편집하는 가장 좋은 방법:\n\n- 지금 복잡한 레이아웃 대신 다른 프로필에서 편집하세요\n- 현재 폴더를 펼치세요\n- “지우기”를 눌러 하위 위젯을 지우세요\n- “가져오기”를 눌러 편집해 둔 프로필을 고르세요\n- 게임용 위젯이 현재 폴더로 들어와요\n(“위젯”, “레이아웃”, “레이아웃 편집” 버튼은 자동으로 빠져요)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "为全能型方案编辑游戏布局的最佳方法：\n\n- 当前布局层级较多， 建议先在其他配置文件中编辑游戏布局。\n- 完成后，展开当前控件夹\n- 点“清空” 移除子控件\n- 点“导入”并选择已编辑好的目标配置文件\n- 选中配置的布局将导入到当前控件夹中\n(App自动过滤”控件菜单”, “切换布局”, “修改布局”按键)"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "適用於全能型方案的遊戲佈局編輯最佳方式：\n\n- 目前佈局層級較多，建議先在其他配置檔中編輯遊戲佈局。\n- 完成後，展開目前的控制項夾。\n- 點擊「清空」移除所有子控制項。\n- 點擊「匯入」，並選擇已編輯完成的目標遊戲配置。\n- 所選遊戲配置中的佈局將匯入至目前的控制項夾中。\n（系統會自動過濾「控制項選單」、「切換佈局」、「修改佈局」按鍵。"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "適用於全能型方案的遊戲佈局編輯最佳方式：\n\n- 目前佈局層級較多，建議先在其他配置檔中編輯遊戲佈局。\n- 完成後，展開目前的控制項夾。\n- 點擊「清空」移除所有子控制項。\n- 點擊「匯入」，並選擇已編輯完成的目標遊戲配置。\n- 所選遊戲配置中的佈局將匯入至目前的控制項夾中。\n（系統會自動過濾「控制項選單」、「切換佈局」、「修改佈局」按鍵。"
-          }
-        }
-      }
-    },
     "Gesture Sensitivity" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17247,6 +18349,35 @@
         }
       }
     },
+    "Hidden features of the widget panel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위젯 패널 숨은 기능"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "控件面板隐藏功能"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "控制項面板的隱藏功能"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "控制項面板的隱藏功能"
+          }
+        }
+      }
+    },
     "Hide App" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18108,6 +19239,64 @@
         }
       }
     },
+    "Import an entire layout into a widget folder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "레이아웃 전체를 폴더로 가져오기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将整个布局导入控件夹"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將整個佈局匯入控制項夾"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將整個佈局匯入控制項夾"
+          }
+        }
+      }
+    },
+    "Import another entire layout into this folder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 레이아웃 전체를 이 폴더로 가져오기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将另一完整布局，导入此控件夹"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將另一個完整佈局匯入此控制項夾"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將另一個完整佈局匯入此控制項夾"
+          }
+        }
+      }
+    },
     "Important Tips" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18255,6 +19444,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "長按任意按鍵2秒後，可拖曳調整按鍵順序、刪除按鍵"
+          }
+        }
+      }
+    },
+    "Insert macro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insert macro"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "매크로 넣기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "插入宏命令"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "插入巨集命令"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "插入巨集命令"
           }
         }
       }
@@ -18650,6 +19874,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搖桿樣式"
+          }
+        }
+      }
+    },
+    "Keep the original layout orientation?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the original layout orientation?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "원래 레이아웃 방향을 유지할까요?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是否保持原有布局方向？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是否保持原有佈局方向？"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是否保持原有佈局方向？"
+          }
+        }
+      }
+    },
+    "Keep holding, slide your finger to the target button, then release." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "누른 채로 손가락을 목표 버튼까지 밀고 떼세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保持按住，手指滑动到目标按键再松开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保持按住，手指滑動到目標按鍵再放開"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保持按住，手指滑動到目標按鍵再放開"
           }
         }
       }
@@ -19148,6 +20436,64 @@
         }
       }
     },
+    "Layout Editor Guide" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "레이아웃 편집기 안내"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "布局编辑器向导"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "佈局編輯器導覽"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "佈局編輯器導覽"
+          }
+        }
+      }
+    },
+    "Layout Editor Guide %d: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "레이아웃 편집기 안내 %d: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "布局编辑器向导 %d: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "佈局編輯器導覽 %d: %@"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "佈局編輯器導覽 %d: %@"
+          }
+        }
+      }
+    },
     "Layout of the Default profile can not be changed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19177,37 +20523,31 @@
         }
       }
     },
-    "layoutToolTip" : {
+    "layoutEditorDocLink" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Welcome to the world of touch control game streaming!\n\n- The “Default” layout can’t be modified, please tap the “tray / drawer” icon to duplicate it and edit the copy instead.\n\n-  Please carefully read the one-time pop-up tips that appear during use. They will help you understand how to use this layout tool."
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "터치로 즐기는 게임 스트리밍에 오신 걸 환영해요!\n\n- “Default” 레이아웃은 수정할 수 없어요. “서랍” 아이콘을 눌러 복제한 뒤 사본을 편집하세요.\n\n- 쓰다 보면 한 번씩 뜨는 안내를 꼭 읽어 보세요. 레이아웃 도구를 익히는 데 도움이 돼요."
+            "value" : "https://voidlink.yuque.com/org-wiki-voidlink-znirha/fa3tgr/dcke52amz8ay3g37"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "欢迎来到触屏串流的世界！\n\n- “Default” 即默认布局无法被修改保存，请点击 [抽屉] 图标，将其复制并修改其副本。\n\n- 请仔细阅读使用过程中弹出的其他一次性提示， 这将帮助您理解如何使用布局修改工具。"
+            "value" : "https://voidlink.yuque.com/org-wiki-voidlink-znirha/fa3tgr/zrg0ga93avz4s747"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "歡迎來到觸控串流的世界！\n\n- 「Default」即預設佈局，無法被修改儲存。請點選「抽屜」圖示，將其複製後再修改副本。\n\n- 請仔細閱讀使用過程中彈出的其他一次性提示，這將幫助您理解如何使用佈局修改工具。"
+            "value" : "https://voidlink.yuque.com/org-wiki-voidlink-znirha/fa3tgr/zrg0ga93avz4s747"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "歡迎來到觸控串流的世界！\n\n- 「Default」即預設佈局，無法被修改儲存。請點選「抽屜」圖示，將其複製後再修改副本。\n\n- 請仔細閱讀使用過程中彈出的其他一次性提示，這將幫助您理解如何使用佈局修改工具。"
+            "value" : "https://voidlink.yuque.com/org-wiki-voidlink-znirha/fa3tgr/zrg0ga93avz4s747"
           }
         }
       }
@@ -20002,35 +21342,6 @@
         }
       }
     },
-    "[%@] no longer opens controller navigation" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이제 [%@] 버튼으로 컨트롤러 메뉴가 열리지 않아요"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[%@]不再打开手柄导航"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[%@]不再開啟手把導覽"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "[%@]不再開啟手把導覽"
-          }
-        }
-      }
-    },
     "Long press [%@] to activate controller menu" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20428,6 +21739,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "單指平移/豎移串流視圖，雙指捏合縮放串流視圖。雙擊復原串流視圖。\n\n目前 Metal 渲染模式下無法使用放大鏡控制項。"
+          }
+        }
+      }
+    },
+    "Make the new widget a little larger" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 위젯을 조금 키우기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将新控件调大一点"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將新控制項調大一點"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將新控制項調大一點"
           }
         }
       }
@@ -21048,6 +22388,41 @@
         }
       }
     },
+    "Mouse-wheel touchpad practice completed. Release your fingers to continue." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mouse-wheel touchpad practice completed. Release your fingers to continue."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "마우스 휠 터치패드 연습을 마쳤어요. 손가락을 떼면 계속돼요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "鼠标滚轮触控板练习完成，请松开手指继续。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑鼠滾輪觸控板練習完成，請放開手指繼續。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑鼠滾輪觸控板練習完成，請放開手指繼續。"
+          }
+        }
+      }
+    },
     "Mouse" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21102,6 +22477,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "滑鼠指標速度：%d%%"
+          }
+        }
+      }
+    },
+    "Mouse right-click triggered successfully." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오른쪽 클릭 성공!"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成功触发鼠标右键"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成功觸發滑鼠右鍵"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成功觸發滑鼠右鍵"
           }
         }
       }
@@ -21193,6 +22597,35 @@
         }
       }
     },
+    "Move the new widget into a folder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 위젯을 폴더에 넣기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将新增的控件放入控件夹"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將新增的控制項放入控制項夾"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將新增的控制項放入控制項夾"
+          }
+        }
+      }
+    },
     "Move the stick you want to use for mouse control. The other stick will be used for vertical and horizontal scrolling" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21218,6 +22651,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移動用於控制滑鼠指標的搖桿。另一側的搖桿將用於控制垂直、水平滾動。"
+          }
+        }
+      }
+    },
+    "Move the widget to a suitable position" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위젯을 알맞은 곳으로 옮기기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将控件移动到合适位置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將控制項移到合適的位置"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將控制項移到合適的位置"
           }
         }
       }
@@ -21681,37 +23143,37 @@
         }
       }
     },
-    "newToolboxTip" : {
+    "toolboxEditingReorderTip" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enter the Toolbox edit mode and long press a card to reorder it. Controller users can follow the on-screen instructions in the bottom-right corner."
+            "value" : "After entering edit mode, long press to reorder."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "도구 상자 편집 모드에서 카드를 길게 누르면 순서를 바꿀 수 있어요. 컨트롤러는 오른쪽 아래 안내대로 하면 돼요."
+            "value" : "편집 상태에서 길게 누르면 순서를 바꿀 수 있어요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "进入工具箱编辑模式后，长按即可重新排序卡片。手柄用户请直接按右下角提示操作。"
+            "value" : "进入编辑状态后，长按可排序"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "進入工具箱編輯模式後，長按即可重新排序卡片。手把使用者請直接依照右下角提示操作。"
+            "value" : "進入編輯狀態後，長按可排序"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "進入工具箱編輯模式後，長按即可重新排序卡片。手把使用者請直接依照右下角提示操作。"
+            "value" : "進入編輯狀態後，長按可排序"
           }
         }
       }
@@ -22850,6 +24312,41 @@
         }
       }
     },
+    "Open the widget keyboard." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the widget keyboard."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위젯 키보드를 여세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展开控件键盘"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展開控件鍵盤"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展開控件鍵盤"
+          }
+        }
+      }
+    },
     "Open on-screen widget layout tool" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22904,6 +24401,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "串流時開啟設定"
+          }
+        }
+      }
+    },
+    "Open the layout file manager" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "레이아웃 파일 관리 열기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开布局文件管理"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟佈局檔案管理"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟佈局檔案管理"
           }
         }
       }
@@ -24454,6 +25980,76 @@
         }
       }
     },
+    "Please slide on the mouse-wheel touchpad." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Please slide on the mouse-wheel touchpad."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "마우스 휠 터치패드를 밀어 보세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请滑动鼠标滚轮触控板。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請滑動滑鼠滾輪觸控板。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請滑動滑鼠滾輪觸控板。"
+          }
+        }
+      }
+    },
+    "Please slide on the arrow-key touchpad." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Please slide on the arrow-key touchpad."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "방향키 터치패드를 밀어 보세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请滑动方向键触控板。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請滑動方向鍵觸控板。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請滑動方向鍵觸控板。"
+          }
+        }
+      }
+    },
     "Please enable pressure curve in settings menu" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24855,6 +26451,181 @@
         }
       }
     },
+    "Press and hold to open the [Mouse wheel] touchpad." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press and hold to open the [Mouse wheel] touchpad."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "길게 눌러 [마우스 휠] 터치패드를 여세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住展开 [鼠标滚轮] 触控板"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住展開 [滑鼠滾輪] 觸控板"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住展開 [滑鼠滾輪] 觸控板"
+          }
+        }
+      }
+    },
+    "Press and hold to open the [Arrow keys] touchpad." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press and hold to open the [Arrow keys] touchpad."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "길게 눌러 [방향키] 터치패드를 여세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住展开 [方向键] 触控板"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住展開 [方向鍵] 觸控板"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住展開 [方向鍵] 觸控板"
+          }
+        }
+      }
+    },
+    "Press and hold to open the [Function keys] component." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press and hold to open the [Function keys] component."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "길게 눌러 [기능 키] 구성 요소를 여세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住展开 [功能键] 组件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住展開 [功能鍵] 元件"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住展開 [功能鍵] 元件"
+          }
+        }
+      }
+    },
+    "Press and hold to open the [Edit] component." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press and hold to open the [Edit] component."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "길게 눌러 [편집] 구성 요소를 여세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住展开 [编辑] 组件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住展開 [編輯] 元件"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住展開 [編輯] 元件"
+          }
+        }
+      }
+    },
+    "Press and hold the widgets folder, slide to the highlighted navigation button, then release." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press and hold the widgets folder, slide to the highlighted navigation button, then release."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위젯 폴더를 길게 누른 채 강조된 탐색 버튼까지 밀고 떼세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住控件夹，滑动到高亮的导航组件按键后松开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住控件夾，滑動到醒目顯示的導航元件按鍵後放開。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住控件夾，滑動到醒目顯示的導航元件按鍵後放開。"
+          }
+        }
+      }
+    },
     "Press  🖥️  to quit app" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24979,6 +26750,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按下切換陀螺儀模式的手把按鍵。\n您可以為陀螺儀切換和保持各設置一個按鍵。"
+          }
+        }
+      }
+    },
+    "Press and hold this widget" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 위젯을 길게 누르세요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住此控件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住此控制項"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住此控制項"
           }
         }
       }
@@ -25801,6 +27601,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "佇列緩衝"
+          }
+        }
+      }
+    },
+    "Quickly double-tap and hold, then move your finger to drag the mouse." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "빠르게 두 번 탭하고 누른 채 손가락을 움직이면 끌 수 있어요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请快速双击并按住，完成鼠标拖移操作。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請快速連按兩下並按住，完成滑鼠拖曳操作。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請快速連按兩下並按住，完成滑鼠拖曳操作。"
+          }
+        }
+      }
+    },
+    "Quickly tap the touchpad with two fingers to right-click." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "터치패드를 두 손가락으로 빠르게 탭하면 오른쪽 클릭이에요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "双指快速点按触控板区域，触发鼠标右键。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "雙指快速點按觸控板區域，觸發滑鼠右鍵。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "雙指快速點按觸控板區域，觸發滑鼠右鍵。"
           }
         }
       }
@@ -26919,6 +28777,111 @@
         }
       }
     },
+    "Rearrange and resize widgets to keep the original landscape or portrait layout?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rearrange and resize widgets to keep the original landscape or portrait layout?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "원래 가로·세로 배치를 유지하도록 위젯 위치와 크기를 다시 맞출까요?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是否重新排列控件并调整大小，以保持原有的横屏或竖屏布局？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是否重新排列控件並調整大小，以保持原有的橫向或直向佈局？"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是否重新排列控件並調整大小，以保持原有的橫向或直向佈局？"
+          }
+        }
+      }
+    },
+    "Release execution sign" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Release execution sign"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "떼기 지점 넣기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "释放执行标记"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "釋放執行標記"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "釋放執行標記"
+          }
+        }
+      }
+    },
+    "Release" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Release"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "떼기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "释放节点"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "釋放節點"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "釋放節點"
+          }
+        }
+      }
+    },
     "Reset" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -26989,35 +28952,6 @@
         }
       }
     },
-    "Respond to Navigation Button While Streaming" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "스트리밍 중 메뉴 버튼에 반응"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "串流时响应导航键"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "串流時回應導覽鍵"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "串流時回應導覽鍵"
-          }
-        }
-      }
-    },
     "Resolution" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -27082,6 +29016,35 @@
         }
       }
     },
+    "Respond to Navigation Button While Streaming" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스트리밍 중 메뉴 버튼에 반응"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "串流时响应导航键"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "串流時回應導覽鍵"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "串流時回應導覽鍵"
+          }
+        }
+      }
+    },
     "Restart Required" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -27107,6 +29070,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "需要重新啟動App"
+          }
+        }
+      }
+    },
+    "Restart the Layout Editor Guide" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "레이아웃 편집기 안내 다시 보기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新运行编辑器向导"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新執行佈局編輯器導覽"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新執行佈局編輯器導覽"
           }
         }
       }
@@ -28139,6 +30131,35 @@
         }
       }
     },
+    "Save layout changes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "레이아웃 변경 저장"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存布局修改"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存佈局修改"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存佈局修改"
+          }
+        }
+      }
+    },
     "Save Logs" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -28564,6 +30585,64 @@
         }
       }
     },
+    "Select a secondary widget folder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "하위 폴더 선택"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择一个二级子控件夹"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇一個第二層子控制項夾"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇一個第二層子控制項夾"
+          }
+        }
+      }
+    },
+    "Select a widget folder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "폴더 선택"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点选一个控件夹"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點選一個控制項夾"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點選一個控制項夾"
+          }
+        }
+      }
+    },
     "Select at least one command before creating a widget" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -28792,6 +30871,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選取新主機"
+          }
+        }
+      }
+    },
+    "Select the composite widget you just created" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "방금 만든 조합 위젯 선택"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点选刚生成的复合控件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點選剛建立的複合控制項"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點選剛建立的複合控制項"
+          }
+        }
+      }
+    },
+    "Select the target widget folder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "넣을 폴더 선택"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点选目标控件夹"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點選目標控制項夾"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點選目標控制項夾"
           }
         }
       }
@@ -29918,6 +32055,35 @@
         }
       }
     },
+    "Skip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "건너뛰기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳过"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "略過"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "略過"
+          }
+        }
+      }
+    },
     "Slide Distance for in-Stream Menu: %.2f * screen-width" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -30059,6 +32225,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "滑動閾值: %.1f"
+          }
+        }
+      }
+    },
+    "Slide to the target button again and release to close the secondary controls." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 목표 버튼까지 밀고 떼면 하위 컨트롤이 닫혀요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再次滑动到目标按键并松开，收起二级控件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再次滑動到目標按鍵並放開，收起次級控件"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再次滑動到目標按鍵並放開，收起次級控件"
           }
         }
       }
@@ -31105,6 +33300,41 @@
         }
       }
     },
+    "Streaming session ended" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Streaming session ended"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스트리밍 세션 종료됨"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "串流状态已结束"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "串流狀態已結束"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "串流狀態已結束"
+          }
+        }
+      }
+    },
     "Streaming Target" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -31252,41 +33482,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "筆跡起始端勾子過濾深度: "
-          }
-        }
-      }
-    },
-    "Streaming session ended" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Streaming session ended"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "스트리밍 세션 종료됨"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "串流状态已结束"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "串流狀態已結束"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "串流狀態已結束"
           }
         }
       }
@@ -31564,6 +33759,64 @@
         }
       }
     },
+    "Swipe inward from the highlighted %@ edge by %d%% of the window width to open %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "강조된 %1$@ 가장자리에서 창 너비의 %2$d%%만큼 안쪽으로 밀어 %3$@를 열어 보세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从高亮的%@边缘向内滑动窗口宽度的 %d%%，打开%@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從醒目的%@邊緣向內滑動視窗寬度的 %d%%，開啟%@。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從高亮的%@邊緣向內滑動視窗寬度的 %d%%，開啟%@。"
+          }
+        }
+      }
+    },
+    "Swipe upward from the screen edge here to open the widgets menu." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기 화면 가장자리에서 위로 밀어 위젯 메뉴를 열어 보세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从此位置的屏幕边缘向上搓动，展开控件菜单"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從此位置的螢幕邊緣向上搓動，展開控件選單"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從此位置的螢幕邊緣向上搓動，展開控件選單"
+          }
+        }
+      }
+    },
     "Switch Gyro by Controller" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -31676,6 +33929,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "單擊"
+          }
+        }
+      }
+    },
+    "Tap again to close the numeric keypad." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap again to close the numeric keypad."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 누르면 숫자 키패드가 닫혀요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再次点击，收起小键盘"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再次點擊，收起小鍵盤"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再次點擊，收起小鍵盤"
+          }
+        }
+      }
+    },
+    "Tap to open the numeric keypad." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to open the numeric keypad."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "눌러서 숫자 키패드를 여세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击展开 数字小键盘"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點擊展開 數字小鍵盤"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點擊展開 數字小鍵盤"
           }
         }
       }
@@ -31885,6 +34208,180 @@
         }
       }
     },
+    "Tap here to add a widget" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기를 눌러 위젯 추가"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点此添加控件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點選此處新增控制項"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點選此處新增控制項"
+          }
+        }
+      }
+    },
+    "Tap here to confirm." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기를 눌러 확인해요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点此确认。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點選此處確認。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點選此處確認。"
+          }
+        }
+      }
+    },
+    "Tap here to create the widget" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기를 눌러 위젯 만들기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点此创建控件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點選此處建立控制項"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點選此處建立控制項"
+          }
+        }
+      }
+    },
+    "Tap here to edit or quickly duplicate the widget" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기를 눌러 위젯 편집 또는 빠른 복제"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点此编辑/快速复制控件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點選此處編輯／快速複製控制項"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點選此處編輯／快速複製控制項"
+          }
+        }
+      }
+    },
+    "Tap here to save layout changes." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기를 눌러 레이아웃 변경을 저장해요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点此保存布局修改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點選此處儲存佈局修改。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點選此處儲存佈局修改。"
+          }
+        }
+      }
+    },
+    "Tap Save to finish copying the layout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장을 눌러 레이아웃 복제 마치기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击保存，完成布局复制"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點選儲存以完成佈局複製"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點選儲存以完成佈局複製"
+          }
+        }
+      }
+    },
     "Tap the host icon to open Host Settings." : {
       "comment" : "Host card first-touch onboarding guide.",
       "extractionState" : "manual",
@@ -31946,6 +34443,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "您可以點擊主機圖示，在主機設定中預設多組自訂解像度，並隱藏此選項(可在實驗性分區中恢復)"
+          }
+        }
+      }
+    },
+    "Tap the opacity label four times" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "불투명도 글자를 네 번 누르기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击透明度标签4次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點選透明度標籤四次"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點選透明度標籤四次"
+          }
+        }
+      }
+    },
+    "Tap the parent folder again to collapse its child folders" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "상위 폴더를 다시 눌러 하위 폴더 접기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再点一下上级控件夹，收起子控件夹"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再點選一次上層控制項夾，收起子控制項夾"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再點選一次上層控制項夾，收起子控制項夾"
           }
         }
       }
@@ -32260,6 +34815,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "取得顯示器逾時，請檢查主機連線後重試。"
+          }
+        }
+      }
+    },
+    "The double-tap interval was too long. Dragging was not activated." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "두 번 탭하는 간격이 너무 길어서 끌기가 시작되지 않았어요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "双击间隔过长，未触发拖移。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連按兩下的間隔過長，未觸發拖曳。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連按兩下的間隔過長，未觸發拖曳。"
           }
         }
       }
@@ -32719,6 +35303,35 @@
         }
       }
     },
+    "This guide is important for editing VoidLink on-screen widget layouts. Are you sure you want to exit?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoidLink 화면 위젯 레이아웃을 편집하려면 꼭 필요한 안내예요. 정말 끝낼까요?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此向导对于修改 VoidLink 虚拟控件布局非常重要，确认要退出吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此導覽對於修改 VoidLink 虛擬控制項佈局非常重要，確定要退出嗎？"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此導覽對於修改 VoidLink 虛擬控制項佈局非常重要，確定要退出嗎？"
+          }
+        }
+      }
+    },
     "This is an experimental feature that may cause stuttering or freezing in the stream view." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -33174,6 +35787,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "触控"
+          }
+        }
+      }
+    },
+    "Touch input disabled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "터치 입력 꺼짐"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全局触控已关闭"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全域觸控已關閉"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全域觸控已關閉"
+          }
+        }
+      }
+    },
+    "Touch input enabled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "터치 입력 켜짐"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全局触控已打开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全域觸控已開啟"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全域觸控已開啟"
           }
         }
       }
@@ -34340,6 +37011,35 @@
         }
       }
     },
+    "Update the current widget here, or create another widget using the current settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기서 지금 위젯을 업데이트하거나, 지금 설정으로 위젯을 하나 더 만들 수 있어요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可在此处选择更新当前的控件，或按当前参数新增控件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可在此處更新目前的控制項，或依目前參數新增控制項。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可在此處更新目前的控制項，或依目前參數新增控制項。"
+          }
+        }
+      }
+    },
     "USB Hosts" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -34780,6 +37480,35 @@
         }
       }
     },
+    "View Online Documentation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "온라인 문서 보기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "访问在线文档"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看線上文件"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看線上文件"
+          }
+        }
+      }
+    },
     "View Zoom" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -34933,6 +37662,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "VoidLink現已具備更強效能!"
+          }
+        }
+      }
+    },
+    "VoidLink's touchpad uses the same double-tap-and-hold dragging gesture as a Windows laptop. Please practice now." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoidLink 터치패드는 Windows 노트북처럼 두 번 탭하고 누른 채 끌어요. 지금 연습해 보세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoidLink 触控板采用与 Win 笔记本电脑相同的双击、按住拖动方式。现在请进行适应性操作。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoidLink 觸控板採用與 Win 筆記型電腦相同的連按兩下、按住拖曳方式。現在請進行適應性操作。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoidLink 觸控板採用與 Win 手提電腦相同的連按兩下、按住拖曳方式。現在請進行適應性操作。"
           }
         }
       }
@@ -35972,6 +38730,35 @@
         }
       }
     },
+    "You can tap this button at any time to restart the guide." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 버튼을 누르면 언제든 안내를 다시 볼 수 있어요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您可以随时点此按钮，重新运行向导。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您可以隨時點選此按鈕，重新執行導覽。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您可以隨時點選此按鈕，重新執行導覽。"
+          }
+        }
+      }
+    },
     "Your network connection isn't performing well. Reduce your video bitrate setting or try a faster connection." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -36090,7 +38877,7 @@
     },
     "闽ICP备17012590号-3A   主办单位：福州创图信息技术有限公司" : {
 
-},
+    },
     "%ld 个节点 · %ld 个直连" : {
       "extractionState" : "manual",
       "localizations" : {

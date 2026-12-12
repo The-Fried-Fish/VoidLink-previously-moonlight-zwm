@@ -153,6 +153,9 @@ final class SettingsViewController: UIViewController, RearNavigationBarMenuDeleg
     }
 
     func initParentStack() {
+#if !os(tvOS)
+        scrollView?.scrollsToTop = false
+#endif
         scrollView?.contentInsetAdjustmentBehavior = .automatic
         scrollView?.delegate = self
         scrollView?.alwaysBounceVertical = true

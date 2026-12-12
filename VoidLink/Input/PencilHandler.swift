@@ -376,6 +376,7 @@ import UIKit
             var normalizedLocation = self.getNormalizedLocation(point: point)
             sideButtonPosition = normalizedLocation
             var force = Float(touch.force/touch.maximumPossibleForce)/sin(Float(altitude))
+            force = force.isNaN ? 0 : min(max(force, 0), 1)
             force  = (self.pencilTickEnabled && force == 0) ? previousForce : force
             
             self.strokeSampleIndex += 1

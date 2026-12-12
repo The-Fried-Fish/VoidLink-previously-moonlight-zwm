@@ -108,7 +108,7 @@
  * draws a horizontal and vertical line that is made visible and positioned over whichever button the user is dragging around the screen
  */
 - (void) drawGuidelines {
-    horizontalGuideline = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self._view.frame.size.width * 2, 2)];
+    horizontalGuideline = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self._view.frame.size.width * 20, 2)];
     horizontalGuideline.backgroundColor = [UIColor blueColor];
     horizontalGuideline.hidden = YES;
     horizontalGuideline.layer.shadowColor = [UIColor blackColor].CGColor;
@@ -117,7 +117,7 @@
     horizontalGuideline.layer.shadowRadius = 2;
     [self._view addSubview: horizontalGuideline];
     
-    verticalGuideline = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 2, self._view.frame.size.height * 2)];
+    verticalGuideline = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 2, self._view.frame.size.height * 20)];
     verticalGuideline.backgroundColor = [UIColor blueColor];
     verticalGuideline.hidden = YES;
     verticalGuideline.layer.shadowColor = [UIColor blackColor].CGColor;

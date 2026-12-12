@@ -2212,6 +2212,7 @@ struct ABXYClusterView: View {
             ZStack {
                 LetterButton(title: leftButtonTitle, systemSymbolName: leftButtonSymbolName, size: size, isHighlighted: highlightedButtons.contains(.x), usesOverlayHighlight: usesOverlayButtonHighlight)
                     .frame(width: size, height: size)
+                    .widgetPickerOnboardingAnchor("command.OSCX")
                     .offset(x: -offset, y: 0)
                     .onTapGesture { onTap(.x) }
                 

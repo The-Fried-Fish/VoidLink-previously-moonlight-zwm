@@ -10,7 +10,375 @@ import UIKit
 import SVGKit
 import ObjectiveC.runtime
 
+// MARK: - Streaming widget canvas
+
+/// Keeps a profile's normalized coordinates in its authored direction. Empty space
+/// passes through to the stream; child widgets remain interactive.
+@objc final class WidgetCanvasView: UIButton {
+    @objc var layoutOrientation: OSCLayoutOrientation = .landscape
+    @objc var portraitAspectRatioOverride: CGFloat = 0
+    private var isTransitioning = false
+
+    @objc(canvasFrameInBounds:orientation:)
+    static func canvasFrame(in bounds: CGRect, orientation: OSCLayoutOrientation) -> CGRect {
+        guard bounds.width > 0, bounds.height > 0 else { return bounds }
+        let landscape = bounds.width >= bounds.height
+        guard landscape != (orientation == .landscape) else { return bounds }
+        if orientation == .landscape {
+            let height = bounds.width * (bounds.width / bounds.height)
+            return CGRect(x: bounds.minX, y: bounds.maxY - height, width: bounds.width, height: height)
+        }
+        let width = bounds.height * (bounds.height / bounds.width)
+        return CGRect(x: bounds.maxX - width, y: bounds.minY, width: width, height: bounds.height)
+    }
+
+    private func targetFrame(in hostBounds: CGRect) -> CGRect {
+        if hostBounds.width > 0, hostBounds.height > hostBounds.width,
+           portraitAspectRatioOverride.isFinite, portraitAspectRatioOverride > 0 {
+            let height = hostBounds.width / portraitAspectRatioOverride
+            return CGRect(x: hostBounds.minX, y: hostBounds.maxY - height,
+                          width: hostBounds.width, height: height)
+        }
+        return Self.canvasFrame(in: hostBounds, orientation: layoutOrientation)
+    }
+
+    @objc(updateLayoutInBounds:)
+    func updateLayout(in hostBounds: CGRect) {
+        guard !isTransitioning else { return }
+        let target = targetFrame(in: hostBounds)
+        if bounds.size != target.size {
+            OnScreenWidgetView.transitionWidgets(in: self, to: target.size, coordinator: nil)
+        }
+        frame = target
+    }
+
+    @objc(transitionToHostSize:coordinator:)
+    func transition(to hostSize: CGSize, coordinator: UIViewControllerTransitionCoordinator) {
+        let oldFrame = frame
+        let target = targetFrame(in: CGRect(origin: .zero, size: hostSize))
+        isTransitioning = true
+        OnScreenWidgetView.transitionWidgets(in: self, to: target.size, coordinator: coordinator)
+        let registered = coordinator.animate(alongsideTransition: { _ in
+            self.frame = target
+        }, completion: { context in
+            self.isTransitioning = false
+            if context.isCancelled { self.frame = oldFrame }
+            if let host = self.superview { self.updateLayout(in: host.bounds) }
+        })
+        if !registered {
+            isTransitioning = false
+            frame = target
+        }
+    }
+
+    override var canBecomeFocused: Bool { false }
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let target = super.hitTest(point, with: event)
+        return target === self ? nil : target
+    }
+}
+
+// MARK: - Portrait Default folder layout geometry
+
+private enum PortraitDefaultFolderLayout {
+    struct Item {
+        let id: Int16
+        let command: String
+        let position: CGPoint
+        let size: CGSize
+    }
+
+    private static func ordered(_ items: [Item]) -> [Item] {
+        let tolerance = max(1, min(8, (items.map(\.size.height).min() ?? 30) * 0.3))
+        let byY = items.sorted { $0.position.y == $1.position.y ? $0.id < $1.id : $0.position.y < $1.position.y }
+        var rows: [[Item]] = []
+        for item in byY {
+            if let last = rows.last, abs(item.position.y - last[0].position.y) <= tolerance {
+                rows[rows.count - 1].append(item)
+            } else { rows.append([item]) }
+        }
+        return rows.flatMap { row in
+            row.sorted { $0.position.x == $1.position.x ? $0.id < $1.id : $0.position.x < $1.position.x }
+        }
+    }
+
+    private static func width(_ row: [Item], gap: CGFloat) -> CGFloat {
+        row.reduce(0) { $0 + $1.size.width } + CGFloat(max(0, row.count - 1)) * gap
+    }
+
+    // Minimize row count, then balance unused width instead of leaving one tiny last row.
+    private static func flow(_ items: [Item], width available: CGFloat, gap: CGFloat) -> [[Item]]? {
+        guard items.allSatisfy({ $0.size.width > 0 && $0.size.height > 0 && $0.size.width <= available }) else { return nil }
+        guard !items.isEmpty else { return [] }
+        let n = items.count
+        var counts = [Int](repeating: n + 1, count: n + 1)
+        var costs = [CGFloat](repeating: .greatestFiniteMagnitude, count: n + 1)
+        var ends = [Int](repeating: n, count: n)
+        counts[n] = 0; costs[n] = 0
+        for start in stride(from: n - 1, through: 0, by: -1) {
+            var used: CGFloat = 0
+            for end in start..<n {
+                used += items[end].size.width + (end == start ? 0 : gap)
+                if used > available + 0.001 { break }
+                let count = 1 + counts[end + 1]
+                let cost = pow(max(0, available - used), 2) + costs[end + 1]
+                if count < counts[start] || (count == counts[start] && cost < costs[start]) {
+                    counts[start] = count; costs[start] = cost; ends[start] = end + 1
+                }
+            }
+        }
+        var rows: [[Item]] = []
+        var start = 0
+        while start < n {
+            let end = ends[start]
+            guard end > start else { return nil }
+            rows.append(Array(items[start..<end])); start = end
+        }
+        return rows
+    }
+
+    static func positions(for items: [Item], in area: CGRect, keyboard: Bool) -> [Int16: CGPoint]? {
+        guard area.width > 0, area.height > 0, Set(items.map(\.id)).count == items.count else { return nil }
+        let ordered = ordered(items)
+        if keyboard {
+            return keyboardFrames(for: items, in: area)?.mapValues { CGPoint(x: $0.midX, y: $0.midY) }
+        }
+        let horizontalGap: CGFloat = 5
+        let verticalGap: CGFloat = 6
+        guard let rows = flow(ordered, width: area.width, gap: horizontalGap) else { return nil }
+        let heights = rows.map { $0.map(\.size.height).max() ?? 0 }
+        let totalHeight = heights.reduce(0, +) + CGFloat(max(0, rows.count - 1)) * verticalGap
+        guard totalHeight <= area.height else { return nil } // Never shrink authored buttons to force a fit.
+        var result: [Int16: CGPoint] = [:]
+        var y = area.maxY - totalHeight
+        for (index, row) in rows.enumerated() {
+            var x = area.midX - width(row, gap: horizontalGap) / 2
+            for item in row {
+                let centerX = x + item.size.width / 2
+                result[item.id] = CGPoint(x: centerX, y: y + heights[index] / 2)
+                x += item.size.width + horizontalGap
+            }
+            y += heights[index] + verticalGap
+        }
+        return result.count == items.count ? result : nil
+    }
+
+    // A compact staggered keyboard, including the utility keys, instead of flowing
+    // each authored row independently. Sizes are even points, matching resizeWidgetView.
+    static func keyboardFrames(for items: [Item], in area: CGRect) -> [Int16: CGRect]? {
+        guard area.width > 0, area.height > 0, !items.isEmpty,
+              Set(items.map(\.id)).count == items.count else { return nil }
+        let gap: CGFloat = 1
+        let keyWidth = floor((area.width - gap * 10) / 10.75 / 2) * 2
+        let authoredHeight = items.map(\.size.height).min() ?? keyWidth
+        let keyHeight = floor(min(authoredHeight * 1.08, keyWidth) / 2) * 2
+        let pitch = keyWidth + gap
+        let rowPitch = keyHeight + 3
+        // The two utility rows keep their previous size and spacing.
+        let utilityKeyWidth = floor((area.width - 3 * 10) / 10.75 / 2) * 2
+        let utilityHeight = floor(min(authoredHeight, utilityKeyWidth) / 2) * 2
+        let utilityRowPitch = utilityHeight + 5
+        let totalHeight = utilityRowPitch * 2 + rowPitch * 5 - 3
+        guard keyWidth > 0, keyHeight > 0, totalHeight <= area.height else { return nil }
+        let top = area.maxY - totalHeight
+        var remaining = ordered(items)
+        var frames: [Int16: CGRect] = [:]
+        @discardableResult
+        func place(_ command: String, row: Int, x: CGFloat, width: CGFloat? = nil) -> Bool {
+            guard let index = remaining.firstIndex(where: { $0.command == command }) else { return false }
+            let item = remaining.remove(at: index)
+            let y = row < 2 ? CGFloat(row) * utilityRowPitch : utilityRowPitch * 2 + CGFloat(row - 2) * rowPitch
+            frames[item.id] = CGRect(x: x, y: top + y,
+                                     width: width ?? keyWidth, height: row < 2 ? utilityHeight : keyHeight)
+            return true
+        }
+        // Fill two complete utility rows. Keep punctuation pairs together and
+        // align Up over Down without reserving empty key-sized slots.
+        let utilityWidth = floor((area.width - 3 * 7) / 8 / 2) * 2
+        let utilityPitch = (area.width - utilityWidth) / 7
+        let utilityRows = [
+            ["GRAVEACCENT", "MINUS", "EQUALS", "FORWARDSLASH", "UPARR", "OPENBRACKET", "CLOSEBRACKET", "BACKSLASH"],
+            ["TAB", "SEMICOLON", "SINGLEQUOTE", "LEFTARR", "DOWNARR", "RIGHTARR", "BACKSPACE", "ENTER"]
+        ]
+        for (row, commands) in utilityRows.enumerated() {
+            for (column, command) in commands.enumerated() {
+                place(command, row: row, x: area.minX + CGFloat(column) * utilityPitch, width: utilityWidth)
+            }
+        }
+        let letterRows: [(Int, [String], CGFloat)] = [
+            (2, Array("1234567890").map { String($0) }, CGFloat(0)),
+            (3, Array("QWERTYUIOP").map { String($0) }, CGFloat(0.25)),
+            (4, ["CAPSLOCK"] + Array("ASDFGHJKL").map { String($0) }, CGFloat(0.5)),
+            (5, ["SHIFT"] + Array("ZXCVBNM").map { String($0) } + ["COMMA", "PERIOD"], CGFloat(0.75))
+        ]
+        for (row, commands, offset) in letterRows {
+            for (i, command) in commands.enumerated() {
+                place(command, row: row, x: area.minX + (CGFloat(i) + offset) * pitch)
+            }
+        }
+        let spaceWidth = keyWidth * 3 + gap * 2
+        let bottomWidth = keyWidth * 6 + spaceWidth + gap * 6
+        var x = area.midX - bottomWidth / 2
+        for command in ["CTRL", "WIN", "ALT", "SPACE", "ALT", "CTRL", "SHIFT"] {
+            let w = command == "SPACE" ? spaceWidth : keyWidth
+            place(command, row: 6, x: x, width: w)
+            x += w + gap
+        }
+        guard remaining.isEmpty, frames.values.allSatisfy({ area.contains($0) }) else { return nil }
+        return frames
+    }
+
+}
+
+// MARK: - Optional onboarding probe
+
+// Returning false preserves the normal touch path. The guide owns this weak probe
+// only while teaching the default docked folder; regular widget use is unchanged.
+enum OnScreenWidgetOnboardingTouchPhase { case began, moved, ended, cancelled }
+protocol OnScreenWidgetOnboardingProbe: AnyObject {
+    func handleOnboardingTouch(in widget: OnScreenWidgetView, touches: Set<UITouch>,
+                               phase: OnScreenWidgetOnboardingTouchPhase) -> Bool
+    func allowsOnboardingButtonAction(in widget: OnScreenWidgetView, isPress: Bool) -> Bool
+    func onboardingMousepadTouchDown(in widget: OnScreenWidgetView, quickDoubleTapDetected: Bool, previousTapInterval: TimeInterval?)
+    func onboardingMousepadDragEvaluated(in widget: OnScreenWidgetView, quickDoubleTapDetected: Bool)
+    func onboardingMousepadRightClick(in widget: OnScreenWidgetView)
+}
+
+protocol MagnifierOnboardingProbe: AnyObject {
+    func magnifierTouchesChanged(count: Int, cancelled: Bool)
+    func magnifierDidMove(touchCount: Int, translation: CGVector, pinchDelta: CGFloat)
+    func magnifierDidReset()
+}
+
 @objc class OnScreenWidgetView: UIButton {
+    static weak var onboardingProbe: OnScreenWidgetOnboardingProbe?
+    weak var magnifierOnboardingProbe: MagnifierOnboardingProbe?
+    private var magnifierOnboardingSuppressedTouches: Set<UITouch> = []
+
+    // The gesture that opens the guide must end before any native magnifier input.
+    private func handleMagnifierOnboardingTouch(_ touches: Set<UITouch>, phase: OnScreenWidgetOnboardingTouchPhase) -> Bool {
+#if !os(tvOS)
+        guard touchPadString == "MAGNIFIER", !Self.editMode else { return false }
+        switch phase {
+        case .began:
+            let started = MagnifierOnboarding.beginIfNeeded(on: self)
+            guard started || !magnifierOnboardingSuppressedTouches.isEmpty else { return false }
+            magnifierOnboardingSuppressedTouches.formUnion(touches)
+        case .moved:
+            return !magnifierOnboardingSuppressedTouches.isEmpty
+        case .ended, .cancelled:
+            guard !magnifierOnboardingSuppressedTouches.isDisjoint(with: touches) else { return false }
+            magnifierOnboardingSuppressedTouches.subtract(touches)
+            if magnifierOnboardingSuppressedTouches.isEmpty {
+                // A fresh tap must not pair with the gesture that opened the guide.
+                touchTapTimeStamp = 0
+                quickDoubleTapDetected = false
+                touchBegan = false
+                directionPadTouchBegan = false
+                activeTouchesCount = 0
+            }
+        }
+        magnifierOnboardingProbe?.magnifierTouchesChanged(count: magnifierOnboardingSuppressedTouches.count,
+                                                         cancelled: phase == .cancelled)
+        return true
+#else
+        return false
+#endif
+    }
+
+    // Practice-scoped cancellation prevents a delayed click from pressing the mouse
+    // again after Skip/background cleanup has already released it. Normal clicks use nil.
+    private let onboardingMousepadLock = NSLock()
+    private var onboardingMousepadGeneration: UInt64 = 0
+    private var onboardingMousepadPracticeActive = false
+    private var onboardingPreviousTapInterval: TimeInterval?
+
+    func beginOnboardingMousepadPractice() {
+        onboardingMousepadLock.lock()
+        onboardingMousepadGeneration &+= 1
+        onboardingMousepadPracticeActive = true
+        quickDoubleTapDetected = false
+        onboardingPreviousTapInterval = nil
+        touchTapTimeStamp = 0
+        onboardingMousepadLock.unlock()
+    }
+
+    func endOnboardingMousepadPractice() {
+        onboardingMousepadLock.lock()
+        if onboardingMousepadPracticeActive {
+            onboardingMousepadPracticeActive = false
+            onboardingMousepadGeneration &+= 1
+            quickDoubleTapDetected = false
+            mousePointerMoved = false
+            touchBegan = false
+            twoTouchesDetected = false
+            activeTouchesCount = 0
+            LiSendMouseButtonEvent(CChar(BUTTON_ACTION_RELEASE), BUTTON_LEFT)
+        }
+        onboardingMousepadLock.unlock()
+    }
+
+    // Only the guide invokes this when a held folder hides an active arrow pad.
+    func endOnboardingArrowPadInteraction() {
+        guard touchPadString == "ARROWPAD" else { return }
+        for key in ["UP_ARROW", "DOWN_ARROW", "LEFT_ARROW", "RIGHT_ARROW"] {
+            if let code = CommandManager.keyboardButtonMappings[key] {
+                LiSendKeyboardEvent(code, Int8(KEY_ACTION_UP), 0)
+            }
+        }
+        previousButtonMask = Direction.initialStatus.rawValue
+        directionPadTouchBegan = false
+        for indicator in [upIndicator, downIndicator, leftIndicator, rightIndicator] { indicator.isHidden = true }
+    }
+
+    private func mousepadOnboardingSession() -> UInt64? {
+        onboardingMousepadLock.lock()
+        defer { onboardingMousepadLock.unlock() }
+        return onboardingMousepadPracticeActive ? onboardingMousepadGeneration : nil
+    }
+
+    @discardableResult
+    private func withMousepadOnboardingSession(_ session: UInt64?, perform action: () -> Void) -> Bool {
+        guard let session else { action(); return true }
+        onboardingMousepadLock.lock()
+        defer { onboardingMousepadLock.unlock() }
+        guard onboardingMousepadPracticeActive, onboardingMousepadGeneration == session else { return false }
+        action()
+        return true
+    }
+
+    func beginOnboardingSlide(touches: Set<UITouch>) {
+        firstTouchMoved = false
+        setLock.lock()
+        capturedTouches.union(touches)
+        setLock.unlock()
+        buttonDownVisualEffect()
+    }
+
+    func updateOnboardingSlide(touches: Set<UITouch>) {
+        handleButtonSliding(touches: touches)
+    }
+
+    func finishOnboardingSlide(touches: Set<UITouch>) {
+        setLock.lock()
+        let participants = Set(Self.mapping.values).union([self]).filter { widget in
+            touches.contains { widget.capturedTouches.contains($0) }
+        }
+        setLock.unlock()
+        for widget in participants { widget.firstTouchMoved = false }
+        handleFingerUpAfterSliding(touches: touches)
+        // Hidden/disabled widgets may be skipped by the normal release path. Always
+        // balance their visual feedback and clear this lesson's captured touches too.
+        for widget in participants {
+            widget.autoTapTimer?.pause()
+            if widget.logicallyDown { widget.buttonUpVisualEffect() }
+            setLock.lock()
+            widget.capturedTouches.minus(touches)
+            setLock.unlock()
+        }
+    }
+
     @objc(widgetWithCmdString:buttonLabel:shape:profile:)
     class func widget(cmdString: String, buttonLabel: String, shape: String, profile: OSCProfile) -> OnScreenWidgetView? {
         return OnScreenWidgetView(cmdString: cmdString, buttonLabel: buttonLabel, shape: shape, profile: profile)
@@ -23,6 +391,7 @@ import ObjectiveC.runtime
     @objc public static var autoDockRestoreInitByViewResize: Bool = false
     @objc public static func set(widget:OnScreenWidgetView, for key:Int16) {
         mapping[key] = widget
+        visibilityHelperStartIfNeeded()
     }
     @objc public static func widgetFor(key:Int16) -> OnScreenWidgetView? {
         return mapping[key]
@@ -31,6 +400,7 @@ import ObjectiveC.runtime
         mapping.removeValue(forKey: key)
     }
     @objc public static func clearMappings() {
+        visibilityHelperStop()
         mapping.removeAll()
     }
     @objc public static var unfoldedExclusiveFolderSequence:Int16 = -1
@@ -91,7 +461,14 @@ import ObjectiveC.runtime
     
     @objc public var widgetType: WidgetTypeEnum = WidgetTypeEnum.uninitialized
     
-    @objc static public var editMode: Bool = false
+    @objc static public var editMode: Bool = false {
+        didSet {
+            guard oldValue != editMode else { return }
+            visibilityHelperStop(removeMaterials: false)
+            refreshVisibilityMaterials()
+            visibilityHelperStartIfNeeded()
+        }
+    }
     @objc static public var buttonVisualFeedbackEnabled: Bool = true
     
     @objc public var widgetLabel: String
@@ -111,6 +488,9 @@ import ObjectiveC.runtime
     @objc public var touchPadString: String = ""
     // super combo key string set
     @objc public var comboButtonStrings: [String] = []
+    @objc public var comboButtonStringsAfterRelease: [String] = []
+    private var pressCmdString: String { String(cmdString.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false)[0]) }
+    private let afterReleaseQueue = DispatchQueue(label: "VoidLink.widget.afterRelease", qos: .userInteractive)
     private var comboKeyTimeIntervalMs: UInt32 = 0
     
     @objc public var temporarilyStoredHidden: Bool = false
@@ -533,10 +913,15 @@ import ObjectiveC.runtime
 
         self.cmdString = cmdString
         self.touchPadString = ""
+        let parts = cmdString.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false)
+        let pressCommand = String(parts[0])
+        if parts.count == 2 {
+            comboButtonStringsAfterRelease = String(parts[1]).split(separator: "-").map { String($0) }
+        }
         
-        if !self.cmdString.contains("+"){
+        if !pressCommand.contains("+"){
             // 安全解包并处理 `comboKeyStrings`
-            if let comboStrings = CommandManager.shared.extractCmdStrings(from: self.cmdString) {
+            if let comboStrings = CommandManager.shared.extractCmdStrings(from: pressCommand) {
                 
                 if CommandManager.touchPadCmds.contains(comboStrings.first ?? "") {self.widgetType = WidgetTypeEnum.touchPad}
                 else {self.widgetType = WidgetTypeEnum.button}
@@ -549,7 +934,7 @@ import ObjectiveC.runtime
                 self.functionalButtonString = Set(self.comboButtonStrings).intersection(Set(CommandManager.functionalButtonCmds)).first ?? ""
                 self.motionControlButtonString = Set(self.comboButtonStrings).intersection(Set(CommandManager.motionControlButtonCmds)).first ?? ""
 
-                switch self.cmdString {
+                switch pressCommand {
                 case "LSPAD", "LSVPAD", "LSWHEEL":
                     self.comboButtonStrings = ["OSCL3"]
                 case "RSPAD", "RSVPAD", "RSWHEEL":
@@ -606,6 +991,7 @@ import ObjectiveC.runtime
         }
         self.activePointerIds = []
         self.oscProfile = profile
+        visibilityHelperIncludesDescendants = ["=edit", "=functions", "=widgetKeyboard", "=numpad"].contains(buttonLabel)
         self.inertialScroller = InertialScroller()
         dWheelWalkModeThreshold = stickMaxOffset*0.2
         // self.motionHandler = MotionHandler.shared(profile: profile)
@@ -624,16 +1010,16 @@ import ObjectiveC.runtime
             if !self.motionControlButtonString.isEmpty {
                 self.buttonMode = .tapToToggle
             }
-            if self.cmdString.contains("BRUSH"){
+            if self.pressCmdString.contains("BRUSH"){
                 self.functionalButtonString = "BRUSH"
             }
-            if self.cmdString.contains("ERASER"){
+            if self.pressCmdString.contains("ERASER"){
                 self.functionalButtonString = "ERASER"
             }
-            if self.cmdString.contains("FOLDER") {
+            if self.pressCmdString.contains("FOLDER") {
                 self.functionalButtonString = "FOLDER"
-                if self.cmdString.contains("TYPE2FOLDER") {self.folderType = .type2SlideRestricted}
-                if self.cmdString.contains("LABELEDFOLDER") {self.folderType = .labeled}
+                if self.pressCmdString.contains("TYPE2FOLDER") {self.folderType = .type2SlideRestricted}
+                if self.pressCmdString.contains("LABELEDFOLDER") {self.folderType = .labeled}
             }
             if self.isRegularFunctionalButton {
                 self.buttonMode = .movable
@@ -732,7 +1118,7 @@ import ObjectiveC.runtime
         self.hasAutoTap = self.widgetType == WidgetTypeEnum.button && self.functionalButtonString == "" && self.motionControlButtonString == ""
         self.isMousePadWithButtonActions = CommandManager.mousePadWithButtonActions.contains(self.touchPadString) && widgetType == WidgetTypeEnum.touchPad
         self.hasInertia = CommandManager.inertialTouchPads.contains(self.touchPadString)
-        self.isRegularFunctionalButton = (self.functionalButtonString != "" || self.cmdString.contains("+")) && !CommandManager.freeModeFunctionalButtons.contains(self.functionalButtonString)
+        self.isRegularFunctionalButton = (self.functionalButtonString != "" || self.pressCmdString.contains("+")) && !CommandManager.freeModeFunctionalButtons.contains(self.functionalButtonString)
         self.isMotionControlButton = !self.motionControlButtonString.isEmpty
         self.isTapToToggleException = (self.functionalButtonString == "NOSINGLETOUCH"
                                        || self.functionalButtonString == "PENCILHOVER"
@@ -743,8 +1129,8 @@ import ObjectiveC.runtime
         self.hasWalkSprintKeys = self.isDirectionPad && (self.touchPadString == "WASDPAD"
                                                          || self.touchPadString == "ARROWPAD")
         self.isStickWheel = self.widgetType == WidgetTypeEnum.touchPad && CommandManager.stickWheels.contains(self.touchPadString)
-        self.isFolder = self.cmdString.contains("FOLDER")
-        self.containsShortcutAction = self.cmdString.contains("+")
+        self.isFolder = self.pressCmdString.contains("FOLDER")
+        self.containsShortcutAction = self.pressCmdString.contains("+")
         
         self.hasComponent = self.isStickWheel
             || (self.isDisplacementBasedStickPad && gamingWidgetStyle.supportsThumbSizing && !self.touchPointAnchored)
@@ -757,20 +1143,20 @@ import ObjectiveC.runtime
          || (self.widgetType == WidgetTypeEnum.button
          && (buttonMode == .slideAndHold || buttonMode == .slideToToggle)))*/
         self.hasTrackPoint = true
-        self.hasNonEditableLabel = (self.cmdString == "DISABLETOUCH"
-                                    || self.cmdString == "HOSTFILECOPY"
-                                    || self.cmdString == "GAMEPADOVERLAY"
-                                    || self.cmdString == "DISABLETILT"
-                                    || self.cmdString == "NOSINGLETOUCH")
+        self.hasNonEditableLabel = (self.pressCmdString == "DISABLETOUCH"
+                                    || self.pressCmdString == "HOSTFILECOPY"
+                                    || self.pressCmdString == "GAMEPADOVERLAY"
+                                    || self.pressCmdString == "DISABLETILT"
+                                    || self.pressCmdString == "NOSINGLETOUCH")
         self.hasTemporaryLabel = CommandManager.velocityBasedTouchPads.contains(self.touchPadString) && (self.isMotionControlButton || self.buttonString == "NULL")
-        || self.cmdString == "RSVPAD"
-        || self.cmdString == "LSVPAD"
+        || self.pressCmdString == "RSVPAD"
+        || self.pressCmdString == "LSVPAD"
 
-        self.mouseButtonActionDelay = self.cmdString.contains("ABSMOUSEPAD") ? 0.005 : 0
+        self.mouseButtonActionDelay = self.pressCmdString.contains("ABSMOUSEPAD") ? 0.005 : 0
         
         self.standardFoldingInterval = widgetType == .touchPad ? 0.05 : 0.065;
         
-        self.isMagnifier = self.cmdString.contains("MAGNIFIER")
+        self.isMagnifier = self.pressCmdString.contains("MAGNIFIER")
         
         self.hasAnchorMode = (isDisplacementBasedStickPad || isDirectionPad) && gamingWidgetStyle.supportsTouchPointAnchoring
         
@@ -866,6 +1252,177 @@ import ObjectiveC.runtime
         layoutChanges.removeLast()
     }
     
+    // MARK: - visibilityHelper
+
+    private static var visibilityHelperTimer: Timer?
+    private var visibilityHelperIncludesDescendants = false
+    private var visibilityHelperMaterial: UIVisualEffectView?
+    private var visibilityHelperVibrancy: UIVisualEffectView?
+    private static let visibilityHelperTintOpacityScale: CGFloat = 0.000
+
+    private var visibilityHelperLabelContainer: UIView {
+        visibilityHelperVibrancy?.contentView ?? visibilityHelperMaterial?.contentView ?? self
+    }
+
+    private var visibilityHelperLabelColor: UIColor {
+        visibilityHelperMaterial != nil
+            ? UIColor.label.withAlphaComponent(abs(labelAlpha))
+            : UIColor(white: labelAlpha > 0 ? 1 : 0, alpha: abs(labelAlpha))
+    }
+
+    private var visibilityHelperStrokeColor: UIColor {
+        visibilityHelperMaterial != nil ? .clear
+            : (labelAlpha > 0 ? UIColor.black : UIColor.white).withAlphaComponent(abs(labelAlpha) * 0.43)
+    }
+
+    private var visibilityHelperIsStreamingDefault: Bool {
+        oscProfile.name == "Default" && functionalWidgetDelegate is StreamFrameViewController
+    }
+
+    private var visibilityHelperEligible: Bool {
+        guard !Self.editMode, visibilityHelperIsStreamingDefault,
+              window != nil, superview != nil else { return false }
+        // Only descendants of these folders opt in; all other widgets keep their
+        // authored rendering. Check the whole chain before accepting the hierarchy.
+        var parent = parentSequence
+        var visited: Set<Int16> = []
+        var included = false
+        while parent != -1 {
+            guard visited.insert(parent).inserted, let folder = Self.mapping[parent] else { return false }
+            if folder.isFolder && folder.visibilityHelperIncludesDescendants { included = true }
+            parent = folder.parentSequence
+        }
+        return included
+    }
+
+    // Loading and mode changes refresh once; only the editor polls mutable hierarchies.
+    @objc static func refreshVisibilityMaterials() {
+        for widget in mapping.values { widget.visibilityHelperUpdate() }
+    }
+
+    private static func visibilityHelperStartIfNeeded() {
+        guard editMode, visibilityHelperTimer == nil,
+              mapping.values.contains(where: { $0.window != nil }) else { return }
+        let timer = Timer(timeInterval: 0.25, repeats: true) { _ in
+            let widgets = Array(mapping.values)
+            guard editMode, widgets.contains(where: { $0.window != nil }) else {
+                visibilityHelperStop(removeMaterials: false)
+                return
+            }
+            for widget in widgets {
+                if widget.isHidden { continue }
+                widget.visibilityHelperUpdate()
+            }
+        }
+        visibilityHelperTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    private static func visibilityHelperStop(removeMaterials: Bool = true) {
+        visibilityHelperTimer?.invalidate()
+        visibilityHelperTimer = nil
+        if removeMaterials {
+            for widget in mapping.values { widget.visibilityHelperRemove() }
+        }
+    }
+
+    private func visibilityHelperUpdate() {
+        guard visibilityHelperEligible else { visibilityHelperRemove(); return }
+        // Transparent touch surfaces only get material behind their visible caption.
+        // They never acquire a full-pad blur or a new opaque input surface.
+        if widgetType == .touchPad {
+            let labelVisible = !label.isHidden && !(label.attributedText?.string ?? label.text ?? "").isEmpty
+            let commandVisible = !cmdLabel.isHidden && !(cmdLabel.attributedText?.string ?? cmdLabel.text ?? "").isEmpty
+            if abs(labelAlpha) < 0.001 || (!labelVisible && !commandVisible) {
+                visibilityHelperMaterial?.isHidden = true
+                return
+            }
+        }
+        if visibilityHelperMaterial == nil {
+            let material: UIVisualEffectView
+#if !os(tvOS)
+            material = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterial))
+#else
+            material = UIVisualEffectView(effect: UIBlurEffect(style: .light))
+#endif
+            material.isUserInteractionEnabled = false
+            material.clipsToBounds = true
+            insertSubview(material, at: 0)
+            visibilityHelperMaterial = material
+            if let blur = material.effect as? UIBlurEffect {
+#if !os(tvOS)
+                let foreground = UIVisualEffectView(effect: UIVibrancyEffect(blurEffect: blur, style: .label))
+#else
+                let foreground = UIVisualEffectView(effect: UIVibrancyEffect(blurEffect: blur))
+#endif
+                foreground.isUserInteractionEnabled = false
+                foreground.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                material.contentView.addSubview(foreground)
+                visibilityHelperVibrancy = foreground
+            }
+            visibilityHelperLabelContainer.addSubview(labelStackView)
+            if #available(iOS 17.0, tvOS 17.0, *) {
+                label.preferredVibrancy = .automatic
+                cmdLabel.preferredVibrancy = .automatic
+            }
+            // Reparenting removes constraints installed against the old hierarchy.
+            changeAndActivateContraints()
+            setupAtrributedText()
+        }
+        guard visibilityHelperMaterial != nil else { return }
+        visibilityHelperUpdateGeometry()
+        visibilityHelperApplyTint()
+    }
+
+    private func visibilityHelperUpdateGeometry() {
+        guard let material = visibilityHelperMaterial else { return }
+        let captionOnly = widgetType == .touchPad
+        if captionOnly {
+            let caption = labelStackView.convert(labelStackView.bounds, to: self)
+            material.frame = caption.insetBy(dx: -6, dy: -4)
+            material.layer.cornerRadius = min(10, material.bounds.height / 2)
+            material.isHidden = label.isHidden && cmdLabel.isHidden
+        } else {
+            material.frame = bounds
+            material.layer.cornerRadius = layer.cornerRadius
+            material.isHidden = false
+        }
+        visibilityHelperVibrancy?.frame = material.bounds
+    }
+
+    private func visibilityHelperApplyTint() {
+        guard let material = visibilityHelperMaterial else { return }
+        // Preserve authored values and folder phase. Never lower the effect view's
+        // alpha: native backdrop materials need their compositing surface at alpha 1.
+        let opacity = widgetType == .touchPad ? CGFloat(0)
+            : max(abs(backgroundAlpha) - 0.18, 0) * Self.visibilityHelperTintOpacityScale
+        let tint = UIColor(white: backgroundAlpha > 0 ? 0.1 : 0.9, alpha: 0.41)
+        material.contentView.backgroundColor = tint
+        backgroundColor = .clear
+    }
+
+    private func visibilityHelperRemove() {
+        guard let material = visibilityHelperMaterial else { return }
+        addSubview(labelStackView)
+        material.removeFromSuperview()
+        visibilityHelperMaterial = nil
+        visibilityHelperVibrancy = nil
+        if #available(iOS 17.0, tvOS 17.0, *) {
+            label.preferredVibrancy = .none
+            cmdLabel.preferredVibrancy = .none
+        }
+        if superview != nil { changeAndActivateContraints() }
+        tweakAlpha(tweakBorderAlpha: false, tweakLabelAlpha: false)
+        setupAtrributedText()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        visibilityHelperUpdateGeometry()
+    }
+
+    // MARK: - END visibilityHelper
+
     @objc public func adjustTransparency(alpha: CGFloat, tweakBorderAlpha:Bool){
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -984,6 +1541,7 @@ import ObjectiveC.runtime
         if widgetType == WidgetTypeEnum.touchPad {
             self.backgroundColor = UIColor.clear // make touchPad transparent
         }
+        visibilityHelperApplyTint()
     }
     
     func nearestEven(_ value: CGFloat) -> CGFloat {
@@ -1004,8 +1562,31 @@ import ObjectiveC.runtime
     private var isUpdatingViewportGeometry = false
     private var sizingConstraints: [NSLayoutConstraint] = []
 
+    // Editor-only virtual region; widgets remain direct children of the editor view.
+    var editorLayoutBounds: CGRect?
+
     var sizeReferenceViewportBounds: CGRect {
-        CGRect(origin: .zero, size: viewportSizeOverride ?? superview?.bounds.size ?? .zero)
+        editorLayoutBounds ?? CGRect(origin: .zero, size: viewportSizeOverride ?? superview?.bounds.size ?? .zero)
+    }
+
+    static func reflowEditorWidgets(in view: UIView, from source: CGRect, to target: CGRect) {
+        guard source.width > 0, source.height > 0, target.width > 0, target.height > 0 else { return }
+        for widget in mapping.values where widget.superview === view {
+            let previous = widget.editorLayoutBounds ?? source
+            func map(_ point: CGPoint) -> CGPoint {
+                CGPoint(x: target.minX + (point.x - previous.minX) / previous.width * target.width,
+                        y: target.minY + (point.y - previous.minY) / previous.height * target.height)
+            }
+            let center = map(widget.center)
+            let storedCenter = map(widget.storedCenter)
+            widget.initialCenter = map(widget.initialCenter)
+            widget.layoutChanges = widget.layoutChanges.map(map)
+            widget.editorLayoutBounds = target
+            widget.viewportTransitionID = UUID()
+            widget.updateViewportGeometry(to: target.size, center: center, storedCenter: storedCenter,
+                                          duration: 0, curve: .linear)
+            widget.viewportSizeOverride = nil
+        }
     }
 
     var sizeReferenceLength: CGFloat {
@@ -1023,7 +1604,7 @@ import ObjectiveC.runtime
     /// Retain the controls and their input state; only recompute viewport-dependent geometry.
     @objc(transitionWidgetsInView:toSize:coordinator:)
     static func transitionWidgets(in view: UIView, to size: CGSize,
-                                  coordinator: UIViewControllerTransitionCoordinator) {
+                                  coordinator: UIViewControllerTransitionCoordinator?) {
         let oldSize = view.bounds.size
         guard oldSize.width > 0, oldSize.height > 0, size.width > 0, size.height > 0 else { return }
         let widgets = mapping.values.filter { $0.superview === view }
@@ -1062,7 +1643,7 @@ import ObjectiveC.runtime
                     duration: duration, curve: curve)
             }
         }
-        let registered = coordinator.animate(alongsideTransition: { context in
+        let registered = coordinator?.animate(alongsideTransition: { context in
             update(size, context.isAnimated ? context.transitionDuration : 0, context.completionCurve)
         }, completion: { context in
             // A cancelled interactive transition must also restore the sizing basis.
@@ -1073,7 +1654,7 @@ import ObjectiveC.runtime
                 widget.viewportSizeOverride = nil
             }
         })
-        if !registered {
+        if registered != true {
             update(size, 0, .linear)
             for widget in widgets where widget.viewportTransitionID == id {
                 widget.viewportSizeOverride = nil
@@ -1452,9 +2033,9 @@ import ObjectiveC.runtime
         let attr = NSAttributedString(
             string: (self.isFolder && self.folded) ? "[\(text)]" : (self.isFolder ? " 🟡 \(text)" : "\(text)"),
             attributes: [
-                .foregroundColor: UIColor(white:labelAlpha>0 ? 1.0 : 0, alpha: abs(labelAlpha)),     // 填充色
-                .strokeColor: (labelAlpha>0 ? UIColor.black : UIColor.white).withAlphaComponent(abs(labelAlpha)*0.43),          // 描边色
-                .strokeWidth: widgetType == .touchPad ? 7 : (containsNonLatin(text) ? -1 : -4)                   // 负值 = 同时填充
+                .foregroundColor: visibilityHelperLabelColor,     // 填充色
+                .strokeColor: visibilityHelperStrokeColor,          // 描边色
+                .strokeWidth: visibilityHelperMaterial != nil ? 0 : (widgetType == .touchPad ? 7 : (containsNonLatin(text) ? -1 : -4))                   // 负值 = 同时填充
             ]
         )
         label.attributedText = attr
@@ -1480,9 +2061,9 @@ import ObjectiveC.runtime
         let cmdAttr = NSAttributedString(
             string: cmdText,
             attributes: [
-                .foregroundColor: UIColor(white:labelAlpha>0 ? 1.0 : 0, alpha: abs(labelAlpha)),
-                .strokeColor: (labelAlpha>0 ? UIColor.black : UIColor.white).withAlphaComponent(abs(labelAlpha)*0.43),
-                .strokeWidth: widgetType == .touchPad ? 7 : (containsNonLatin(cmdText) ? -1 : -4)
+                .foregroundColor: visibilityHelperLabelColor,
+                .strokeColor: visibilityHelperStrokeColor,
+                .strokeWidth: visibilityHelperMaterial != nil ? 0 : (widgetType == .touchPad ? 7 : (containsNonLatin(cmdText) ? -1 : -4))
             ]
         )
         cmdLabel.attributedText = cmdAttr
@@ -1507,7 +2088,8 @@ import ObjectiveC.runtime
             baseFontSize = self.shape == "round" ? 22 : 19
         }
 
-        let baseFont = UIFont.boldSystemFont(ofSize: baseFontSize)
+        let baseFont = UIFont.systemFont(ofSize: baseFontSize,
+                                        weight: visibilityHelperMaterial != nil ? .medium : .bold)
         if #available(iOS 13.0, *) {
             if let desc = baseFont.fontDescriptor.withDesign(.rounded) {
                 label.font = UIFont(descriptor: desc, size: 0)
@@ -1611,7 +2193,9 @@ import ObjectiveC.runtime
         // self.layer.shadowRadius = 8
         // self.layer.shadowOpacity = 0.5
         
-        addSubview(labelStackView)
+        if labelStackView.superview !== visibilityHelperLabelContainer {
+            visibilityHelperLabelContainer.addSubview(labelStackView)
+        }
         _ = installCustomContentIfNeeded()
         
         if(OnScreenWidgetView.editMode) {self.changeAndActivateContraints()}
@@ -1980,45 +2564,62 @@ import ObjectiveC.runtime
     
     
     //===== MOUSEPAD related methods=============================================================
-    private func sendLongMouseLeftButtonClickEvent() {
+    private func sendLongMouseLeftButtonClickEvent(onboardingSession: UInt64?) {
         DispatchQueue.global(qos: .userInteractive).async {
-            // Logging the press event
-            // NSLog("Sending left mouse button press")
-            LiSendMouseButtonEvent(CChar(BUTTON_ACTION_PRESS), BUTTON_LEFT)
-            
-            // Wait 200 ms to simulate a real button press
+            guard self.withMousepadOnboardingSession(onboardingSession, perform: {
+                LiSendMouseButtonEvent(CChar(BUTTON_ACTION_PRESS), BUTTON_LEFT)
+            }) else { return }
             DispatchQueue.global().asyncAfter(deadline: .now() + self.QUICK_TAP_TIME_INTERVAL) {
-                // If quick tap is not detected, release the button
-                if !self.quickDoubleTapDetected {
-                    LiSendMouseButtonEvent(CChar(BUTTON_ACTION_RELEASE), BUTTON_LEFT)
-                    // NSLog("double click: first long click release")
+                var dragging = false
+                guard self.withMousepadOnboardingSession(onboardingSession, perform: {
+                    dragging = self.quickDoubleTapDetected
+                    if !dragging {
+                        LiSendMouseButtonEvent(CChar(BUTTON_ACTION_RELEASE), BUTTON_LEFT)
+                    }
+                    // Otherwise retain the native button-down state for double-tap dragging.
+                }) else { return }
+                if let onboardingSession {
+                    let detected = dragging
+                    DispatchQueue.main.async {
+                        guard self.mousepadOnboardingSession() == onboardingSession else { return }
+                        Self.onboardingProbe?.onboardingMousepadDragEvaluated(in: self, quickDoubleTapDetected: detected)
+                    }
                 }
-                else{
-                    // NSLog("Left mouse button release cancelled, keep pressing down, turning into dragging...")
-                }
-                // Don't release the button if we're still dragging, this will prevent the dragging from being interrupted.
             }
         }
     }
-    
-    private func sendShortMouseLeftButtonClickEvent() {
+
+    private func sendShortMouseLeftButtonClickEvent(onboardingSession: UInt64?) {
         DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) {
-            LiSendMouseButtonEvent(CChar(BUTTON_ACTION_PRESS), BUTTON_LEFT)
+            guard self.withMousepadOnboardingSession(onboardingSession, perform: {
+                LiSendMouseButtonEvent(CChar(BUTTON_ACTION_PRESS), BUTTON_LEFT)
+            }) else { return }
             DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) {
-                LiSendMouseButtonEvent(CChar(BUTTON_ACTION_RELEASE), BUTTON_LEFT)
+                self.withMousepadOnboardingSession(onboardingSession) {
+                    LiSendMouseButtonEvent(CChar(BUTTON_ACTION_RELEASE), BUTTON_LEFT)
+                }
             }
         }
     }
-    
+
     private func sendMouseRightButtonClickEvent() {
+        if let onboardingSession = mousepadOnboardingSession() {
+            // Practice reports the detected gesture without opening a remote context menu.
+            DispatchQueue.main.async {
+                guard self.mousepadOnboardingSession() == onboardingSession else { return }
+                Self.onboardingProbe?.onboardingMousepadRightClick(in: self)
+            }
+            return
+        }
         DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) {
             LiSendMouseButtonEvent(CChar(BUTTON_ACTION_PRESS), BUTTON_RIGHT)
             DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) {
+                // Always balance a sent press, even if practice starts meanwhile.
                 LiSendMouseButtonEvent(CChar(BUTTON_ACTION_RELEASE), BUTTON_RIGHT)
             }
         }
     }
-    
+
     //mousepad-trackball behavior========================================================
     private func startTrackballMomentum() {
         // stopTrackballMomentum()
@@ -2067,6 +2668,10 @@ import ObjectiveC.runtime
     
     private func handleButtonDown() {
         if !self.isUserInteractionEnabled {return}
+        if Self.onboardingProbe?.allowsOnboardingButtonAction(in: self, isPress: true) == false {
+            buttonDownVisualEffect()
+            return
+        }
 
         if !OnScreenWidgetView.editMode, !self.functionalButtonString.isEmpty {self.handleFunctionalButtonDown()}
                         
@@ -2081,8 +2686,121 @@ import ObjectiveC.runtime
         }
     }
     
+    // MARK: - Virtual keyboard key feedback helper
+
+    private var virtualKeyboardFeedbackBubble: UIView?
+    private var virtualKeyboardFeedbackOriginalZ: CGFloat?
+
+    private func updateVirtualKeyboardKeyFeedback(pressed: Bool) {
+        guard !Self.editMode, Self.buttonVisualFeedbackEnabled, widgetType == .button, !isFolder,
+              buttonMode != .tapToToggle else {return}
+        if !pressed {
+            DispatchQueue.main.asyncAfter(deadline: .now() + (0.072)) {
+                self.virtualKeyboardFeedbackBubble?.removeFromSuperview()
+                self.virtualKeyboardFeedbackBubble = nil
+                if let originalZ = self.virtualKeyboardFeedbackOriginalZ {
+                    self.layer.zPosition = originalZ
+                    self.virtualKeyboardFeedbackOriginalZ = nil
+                }
+            }
+            return
+        }
+        guard Self.getParentFolders(of: self).contains(where: {
+                  $0.isFolder && $0.widgetLabel == "=widgetKeyboard"
+              }), let superview = superview, bounds.width > 0, bounds.height > 0,
+              pressCmdString != "SPACE",
+              pressCmdString != "BACKSPACE",
+              virtualKeyboardFeedbackBubble == nil else { return }
+
+#if !os(tvOS)
+        let enlargedPortraitFeedback = PublicUtils.isIPhone && !PublicUtils.isFoldableRAMCached &&
+            window?.windowScene?.interfaceOrientation.isPortrait == true
+#else
+        let enlargedPortraitFeedback = false
+#endif
+        let bubbleScale: CGFloat = enlargedPortraitFeedback ? 1.3 : 1.2
+        let bubble = UIView()
+        bubble.overrideUserInterfaceStyle = .light
+        bubble.isUserInteractionEnabled = false
+        bubble.isAccessibilityElement = false
+        layoutIfNeeded()
+        let previewLabel = UILabel()
+        previewLabel.isAccessibilityElement = false
+        previewLabel.font = label.font
+        previewLabel.attributedText = label.attributedText
+        if label.attributedText == nil { previewLabel.text = label.text }
+        previewLabel.textColor = label.textColor
+        previewLabel.textAlignment = .center
+        previewLabel.numberOfLines = label.numberOfLines
+        previewLabel.adjustsFontSizeToFitWidth = label.adjustsFontSizeToFitWidth
+        previewLabel.baselineAdjustment = label.baselineAdjustment
+        previewLabel.lineBreakMode = label.lineBreakMode
+        previewLabel.minimumScaleFactor = label.minimumScaleFactor
+        if #available(iOS 17.0, tvOS 17.0, *) {
+            previewLabel.preferredVibrancy = .automatic
+        }
+        previewLabel.textColor = .label
+        if let text = previewLabel.attributedText {
+            let attributed = NSMutableAttributedString(attributedString: text)
+            attributed.addAttributes([.foregroundColor: UIColor.label, .strokeWidth: 0],
+                                     range: NSRange(location: 0, length: attributed.length))
+            previewLabel.attributedText = attributed
+        }
+        bubble.layer.cornerRadius = layer.cornerRadius * bubbleScale
+        bubble.layer.cornerCurve = layer.cornerCurve
+        bubble.layer.borderColor = layer.borderColor
+        bubble.layer.borderWidth = layer.borderWidth
+        bubble.clipsToBounds = true
+        let bubbleSize = CGSize(width: bounds.width * bubbleScale, height: bounds.height * bubbleScale)
+        var frame = CGRect(x: bounds.midX - bubbleSize.width / 2, y: bounds.minY - bubbleSize.height - 6,
+                           width: bubbleSize.width, height: bubbleSize.height)
+        if let window = window {
+            let visible = convert(window.bounds.inset(by: window.safeAreaInsets), from: window)
+            frame.size.width = min(frame.width, visible.width)
+            frame.size.height = min(frame.height, visible.height)
+            frame.origin.x = min(max(frame.minX, visible.minX), visible.maxX - frame.width)
+            frame.origin.y = min(max(frame.minY, visible.minY), visible.maxY - frame.height)
+        }
+        bubble.frame = frame
+        // Match the source label's layout box as well as its font: UILabel's
+        // fitted point size depends on this width, not the whole key's bounds.
+        previewLabel.bounds = label.bounds
+        previewLabel.center = CGPoint(x: bubble.bounds.midX, y: bubble.bounds.midY)
+        previewLabel.autoresizingMask = [.flexibleLeftMargin, .flexibleRightMargin,
+                                         .flexibleTopMargin, .flexibleBottomMargin]
+        // Use the same light material and tint for every keyboard preview.
+#if !os(tvOS)
+        let blur = (visibilityHelperMaterial?.effect as? UIBlurEffect) ?? UIBlurEffect(style: .systemUltraThinMaterial)
+        let vibrancy = visibilityHelperVibrancy?.effect ?? UIVibrancyEffect(blurEffect: blur, style: .label)
+#else
+        let blur = (visibilityHelperMaterial?.effect as? UIBlurEffect) ?? UIBlurEffect(style: .light)
+        let vibrancy = visibilityHelperVibrancy?.effect ?? UIVibrancyEffect(blurEffect: blur)
+#endif
+        let material = UIVisualEffectView(effect: blur)
+        material.frame = bubble.bounds
+        material.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        material.isUserInteractionEnabled = false
+        material.contentView.backgroundColor = UIColor.white.withAlphaComponent(0.005)
+        let foreground = UIVisualEffectView(effect: vibrancy)
+        foreground.frame = material.bounds
+        foreground.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        foreground.isUserInteractionEnabled = false
+        material.contentView.addSubview(foreground)
+        foreground.contentView.addSubview(previewLabel)
+        bubble.addSubview(material)
+
+        virtualKeyboardFeedbackOriginalZ = layer.zPosition
+        // Raise only rendering; keep the existing sibling order for touch delivery.
+        layer.zPosition = max(layer.zPosition, superview.layer.sublayers?.map(\.zPosition).max() ?? 0) + 1
+        addSubview(bubble)
+        virtualKeyboardFeedbackBubble = bubble
+    }
+
+    // MARK: - END Virtual keyboard key feedback helper
+
     private func buttonDownVisualEffect(){
         logicallyDown = true
+        updateVirtualKeyboardKeyFeedback(pressed: true)
         if OnScreenWidgetView.buttonVisualFeedbackEnabled {
             CATransaction.begin()
             CATransaction.setDisableActions(true)
@@ -2093,6 +2811,7 @@ import ObjectiveC.runtime
     
     private func buttonUpVisualEffect(){
         logicallyDown = false
+        updateVirtualKeyboardKeyFeedback(pressed: false)
         if OnScreenWidgetView.buttonVisualFeedbackEnabled {
             CATransaction.begin()
             CATransaction.setDisableActions(true)
@@ -2103,6 +2822,10 @@ import ObjectiveC.runtime
     
     private func handleButtonUp(leaveNonSkillButtonAlone:Bool = false, event: UIEvent? = nil) {
         if !self.isUserInteractionEnabled {return}
+        if Self.onboardingProbe?.allowsOnboardingButtonAction(in: self, isPress: false) == false {
+            buttonUpVisualEffect()
+            return
+        }
         if !OnScreenWidgetView.editMode {
             let doubleTapButtonState = self.doubleTapButtonDown
             DispatchQueue.main.asyncAfter(deadline: .now() + (self.hasDisplacementBasedStickPad ? 0.02 : 0)) {
@@ -2111,6 +2834,7 @@ import ObjectiveC.runtime
                 }
                 else {
                     self.sendComboButtonsUpEvent(comboStrings: self.comboButtonStrings)
+                    self.sendButtonActionsAfterRelease()
                 }
             }
         }
@@ -2127,11 +2851,11 @@ import ObjectiveC.runtime
         }
         
         // legacy keyboard button combo connected by "+"
-        if !OnScreenWidgetView.editMode && self.cmdString.contains("+") && !self.cmdString.contains("-"){
+        if !OnScreenWidgetView.editMode && self.pressCmdString.contains("+") && !self.pressCmdString.contains("-"){
             if buttonMode == .movable, firstTouchMoved {return}
             if leaveNonSkillButtonAlone {return}
             self.buttonDownVisualEffect()
-            if var autoReleaseComboButtons = CommandManager.shared.extractAutoReleaseButtonStrings(from: self.cmdString) {
+            if var autoReleaseComboButtons = CommandManager.shared.extractAutoReleaseButtonStrings(from: self.pressCmdString) {
                 autoReleaseComboButtons.removeAll{
                     Set(CommandManager.pencilProButtonCmds).contains($0)
                 }
@@ -2399,7 +3123,7 @@ import ObjectiveC.runtime
     
     private func getMilliSecIntervalFrom(cmdString: String) -> UInt32{
         if cmdString.contains(".") {
-            let intervalString = cmdString.split(separator: ".").last.map(String.init)
+            let intervalString = cmdString.split(separator: ".").last.map { String($0) }
             return getMilliSecIntervalFrom(intervalString: intervalString)
         }
         else {return 0}
@@ -2408,30 +3132,33 @@ import ObjectiveC.runtime
     private func handleButtonStringDown(_ buttonString: String) {
         let realButtonString: String
         if buttonString.contains(".") {
-            realButtonString = buttonString.split(separator: ".").first.map(String.init)!
+            realButtonString = buttonString.split(separator: ".").first.map { String($0) }!
             DispatchQueue.global().asyncAfter(deadline: .now() + Double(getMilliSecIntervalFrom(cmdString: buttonString))/1000) {
                 self.handleButtonStringUp(realButtonString)
             }
         }
         else {realButtonString = buttonString}
-        DispatchQueue.global(qos: .userInteractive).async {
-            if CommandManager.oscButtonMappings.keys.contains(realButtonString) {
-                self.sendOscButtonDownEvent(oscString: realButtonString)
-                if !ControllerUtil.gamepadArrivalReported {ControllerUtil.gamepadArrivalReported = true}
+        DispatchQueue.global(qos: .userInteractive).async { self.performButtonStringDown(realButtonString) }
+    }
+
+    private func performButtonStringDown(_ realButtonString: String) {
+        if CommandManager.oscButtonMappings.keys.contains(realButtonString) {
+            self.sendOscButtonDownEvent(oscString: realButtonString)
+            if !ControllerUtil.gamepadArrivalReported {ControllerUtil.gamepadArrivalReported = true}
+        }
+        if CommandManager.keyboardButtonMappings.keys.contains(realButtonString) {
+            LiSendKeyboardEvent(CommandManager.keyboardButtonMappings[realButtonString]!,Int8(KEY_ACTION_DOWN), 0)
+        }
+        if CommandManager.mouseButtonMappings.keys.contains(realButtonString), self.functionalButtonString != "ABSTCHDRAG" {
+            let button = Int32(CommandManager.mouseButtonMappings[realButtonString]!)
+            if abs(button) == 0xFF {
+                LiSendScrollEvent(button>0 ? 3 : -3)
             }
-            if CommandManager.keyboardButtonMappings.keys.contains(realButtonString) {
-                LiSendKeyboardEvent(CommandManager.keyboardButtonMappings[realButtonString]!,Int8(KEY_ACTION_DOWN), 0)
-            }
-            if CommandManager.mouseButtonMappings.keys.contains(realButtonString), self.functionalButtonString != "ABSTCHDRAG" {
-                let button = Int32(CommandManager.mouseButtonMappings[realButtonString]!)
-                if abs(button) == 0xFF {
-                    LiSendScrollEvent(button>0 ? 3 : -3)
-                }
-                else {LiSendMouseButtonEvent(CChar(BUTTON_ACTION_PRESS), button)}
-            }
+            else {LiSendMouseButtonEvent(CChar(BUTTON_ACTION_PRESS), button)}
         }
     }
     
+
     private func sendComboButtonsDownEvent(comboStrings: [String]) {
         let hasUnifiedTriggerInterval = self.hasUnifiedTriggerInterval
         if hasUnifiedTriggerInterval {
@@ -2468,19 +3195,22 @@ import ObjectiveC.runtime
     
     private func handleButtonStringUp(_ buttonString: String) {
         if buttonString.contains(".") {return}
-        DispatchQueue.global(qos: .userInteractive).async {
-            if CommandManager.oscButtonMappings.keys.contains(buttonString) {
-                self.sendOscButtonUpEvent(oscString: buttonString)
-            }
-            if CommandManager.keyboardButtonMappings.keys.contains(buttonString) {
-                LiSendKeyboardEvent(CommandManager.keyboardButtonMappings[buttonString]!,Int8(KEY_ACTION_UP), 0)
-            }
-            if CommandManager.mouseButtonMappings.keys.contains(buttonString) {
-                LiSendMouseButtonEvent(CChar(BUTTON_ACTION_RELEASE), Int32(CommandManager.mouseButtonMappings[buttonString]!))
-            }
+        DispatchQueue.global(qos: .userInteractive).async { self.performButtonStringUp(buttonString) }
+    }
+
+    private func performButtonStringUp(_ buttonString: String) {
+        if CommandManager.oscButtonMappings.keys.contains(buttonString) {
+            self.sendOscButtonUpEvent(oscString: buttonString)
+        }
+        if CommandManager.keyboardButtonMappings.keys.contains(buttonString) {
+            LiSendKeyboardEvent(CommandManager.keyboardButtonMappings[buttonString]!,Int8(KEY_ACTION_UP), 0)
+        }
+        if CommandManager.mouseButtonMappings.keys.contains(buttonString) {
+            LiSendMouseButtonEvent(CChar(BUTTON_ACTION_RELEASE), Int32(CommandManager.mouseButtonMappings[buttonString]!))
         }
     }
     
+
     private func sendComboButtonsUpEvent(comboStrings: [String]) {
         let hasUnifiedTriggerInterval = self.hasUnifiedTriggerInterval
         if hasUnifiedTriggerInterval {
@@ -2516,11 +3246,137 @@ import ObjectiveC.runtime
         }
     }
     
+    /// Schedule the entire release half: each key has both a down and an up event.
+    /// Intervals retain their existing meaning (spacing between key-down events).
+    private func sendButtonActionsAfterRelease() {
+        let commands = comboButtonStringsAfterRelease
+        guard !OnScreenWidgetView.editMode, !commands.isEmpty else { return }
+        let uniformInterval = commands.last.flatMap { token -> UInt32? in
+            guard token.hasSuffix("MS"), UInt32(token.dropLast(2)) != nil else { return nil }
+            return UInt32(token.dropLast(2))
+        }
+        var elapsed: TimeInterval = 0
+        let baseline = DispatchTime.now()
+        for (index, command) in commands.enumerated() {
+            if command.hasSuffix("MS"), let milliseconds = UInt32(command.dropLast(2)) {
+                if uniformInterval == nil { elapsed += Double(milliseconds) / 1000 }
+                continue
+            }
+            guard let first = command.split(separator: ".", maxSplits: 1).first else { continue }
+            let key = String(first)
+            let duration = command.contains(".") ? getMilliSecIntervalFrom(cmdString: command) : 30
+            let start = elapsed
+            afterReleaseQueue.asyncAfter(deadline: baseline + start) { [weak self] in
+                guard let self, self.window != nil else { return }
+                self.performButtonStringDown(key)
+                self.afterReleaseQueue.asyncAfter(deadline: .now() + Double(duration) / 1000) {
+                    self.performButtonStringUp(key)
+                }
+            }
+            if index < commands.count - 1, let uniformInterval { elapsed += Double(uniformInterval) / 1000 }
+        }
+    }
+
     //==============================================================================
     // Touch event handling
     
+    // MARK: - Negotiated native mousepad gestures
+
+    private enum NativeMousepadTouchPhase { case began, moved, ended, cancelled }
+#if !os(tvOS)
+    private var nativeMousepadHandler: TrackpadTouchHandler?
+    private var nativeMousepadStartPoints: [UITouch: CGPoint] = [:]
+    private var nativeMousepadMoved = false
+    private var nativeMousepadUsesMacSimulation = false
+#endif
+
+    private var nativeMousepadGestureActive: Bool {
+#if !os(tvOS)
+        nativeMousepadHandler != nil
+#else
+        false
+#endif
+    }
+
+    private func resetNativeMousepadGesture() {
+#if !os(tvOS)
+        nativeMousepadHandler?.reset()
+        nativeMousepadHandler = nil
+        nativeMousepadStartPoints.removeAll()
+        nativeMousepadMoved = false
+        twoTouchesDetected = false
+        quickDoubleTapDetected = false
+        mousePointerMoved = false
+        touchTapTimeStamp = 0
+        activeTouchesCount = 0
+        touchBegan = false
+#endif
+    }
+
+    private func handleNativeMousepadTouches(_ touches: Set<UITouch>, with event: UIEvent?,
+                                            phase: NativeMousepadTouchPhase) -> Bool {
+#if !os(tvOS)
+        let current = UITouchUtil.touches(in: self, from: event).filter { $0.type == .direct }
+        if nativeMousepadHandler == nil {
+            // These flags come from RTSP negotiation and are reset on each new
+            // connection. Never infer support from the host's name or brand.
+            let features = LiGetHostFeatureFlags()
+            let macSimulation = LiGetHostMacTrackpadSimulation()
+            guard phase == .began, !Self.editMode, widgetType == .touchPad,
+                  touchPadString == "MOUSEPAD", mouseButtonAction == .hovering,
+                  current.count == 2,
+                  macSimulation || features & UInt32(LI_FF_TOUCHPAD_EVENTS | LI_FF_TOUCHPAD_FRAME_EVENTS) != 0,
+                  // Practice reports actual locally generated clicks through its probe.
+                  mousepadOnboardingSession() == nil,
+                  let controller = parentViewController as? StreamFrameViewController,
+                  let view = controller.streamView, let settings = DataManager().getSettings() else { return false }
+            nativeMousepadHandler = TrackpadTouchHandler(view: view, touchSurface: self, settings: settings)
+            nativeMousepadUsesMacSimulation = macSimulation
+            nativeMousepadStartPoints = Dictionary(uniqueKeysWithValues: current.map { ($0, $0.location(in: self)) })
+            nativeMousepadMoved = false
+            quickDoubleTapDetected = false
+            twoTouchesDetected = true
+            mousePointerMoved = false
+            LiSendMouseButtonEvent(CChar(BUTTON_ACTION_RELEASE), BUTTON_LEFT)
+            nativeMousepadHandler?.touchesBegan(current, with: event)
+            return true
+        }
+
+        switch phase {
+        case .began:
+            nativeMousepadMoved = true // Additional fingers must not produce a right click.
+            nativeMousepadHandler?.touchesBegan(touches, with: event)
+        case .moved:
+            for touch in current {
+                if let start = nativeMousepadStartPoints[touch] {
+                    let point = touch.location(in: self)
+                    if hypot(point.x - start.x, point.y - start.y) > 5 { nativeMousepadMoved = true }
+                }
+            }
+            nativeMousepadHandler?.touchesMoved(touches, with: event)
+        case .ended, .cancelled:
+            if phase == .cancelled {
+                nativeMousepadMoved = true
+                nativeMousepadHandler?.touchesCancelled(touches, with: event)
+            } else {
+                nativeMousepadHandler?.touchesEnded(touches, with: event)
+            }
+            let remaining = current.subtracting(touches).filter { $0.phase != .ended && $0.phase != .cancelled }
+            if remaining.isEmpty {
+                // macTrackpadSimulation handles scroll/pinch/rotate; unlike the
+                // native touchpad protocol it does not synthesize tap clicks.
+                let rightClick = nativeMousepadUsesMacSimulation && !nativeMousepadMoved
+                resetNativeMousepadGesture()
+                if rightClick { sendMouseRightButtonClickEvent() }
+            }
+        }
+        return true
+#else
+        return false
+#endif
+    }
+
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        
         self.touchBegan = true
         self.directionPadTouchBegan = true
         self.firstTouchMoved = false
@@ -2528,20 +3384,34 @@ import ObjectiveC.runtime
         self.scrollEventSent = false
         self.tickFlag = 0
         // super.touchesBegan(touches, with: event)
-        if OnScreenWidgetView.editMode {self.parentViewController?.touchesBegan(touches, with: event)}
         
-        if !OnScreenWidgetView.editMode && self.touchPadString == "TRACKBALL" {
-            stopTrackballMomentum()
+        if !Self.editMode || nativeMousepadGestureActive {
+            switch touchPadString {
+            case "TRACKBALL":
+                stopTrackballMomentum()
+            case "MAGNIFIER" where widgetType == .touchPad:
+                if handleMagnifierOnboardingTouch(touches, phase: .began) { return }
+            case "MOUSEPAD" where widgetType == .touchPad:
+                if handleNativeMousepadTouches(touches, with: event, phase: .began) { return }
+            default:
+                break
+            }
         }
         
+        if Self.editMode { self.parentViewController?.touchesBegan(touches, with: event) }
         guard let touch = touches.first else {return}
         // get touchBeganLocation
         
         if touches.count == 1 { // to make sure touchBegan location captured properly, don't use event.alltouches.count here
             let currentTime = CACurrentMediaTime()
+            let previousTapTime = touchTapTimeStamp
             touchTapTimeInterval = currentTime - touchTapTimeStamp
             touchTapTimeStamp = currentTime
             quickDoubleTapDetected = touchTapTimeInterval < QUICK_TAP_TIME_INTERVAL
+            if touchPadString == "MOUSEPAD", mousepadOnboardingSession() != nil {
+                onboardingPreviousTapInterval = previousTapTime.isFinite && previousTapTime > 0
+                    ? touchTapTimeInterval : nil
+            }
             if quickDoubleTapDetected, handleQuickDoubleTapAction() {
                 quickDoubleTapDetected = false
                 return
@@ -2568,6 +3438,10 @@ import ObjectiveC.runtime
         
         if !OnScreenWidgetView.editMode {
             if self.hasTemporaryLabel, !self.label.isHidden {self.label.isHidden = true}
+            if self.widgetType == .touchPad, self.touchPadString == "MAGNIFIER" {
+                magnifierOnboardingProbe?.magnifierTouchesChanged(count: UITouchUtil.touches(in: self, from: event)
+                    .filter { $0.phase != .ended && $0.phase != .cancelled }.count, cancelled: false)
+            }
             
             if self.widgetType == WidgetTypeEnum.touchPad && touches.count == 1{ // don't use event?.allTouches?.count here, it will counts all touches including the ones captured by other UIViews
                 switch self.touchPadString {
@@ -2615,10 +3489,10 @@ import ObjectiveC.runtime
                 case "LTPAD", "RTPAD","MOUSEWHEEL", "WHEEL", "DISCRETEWHEEL", "DSWHEEL":
                     self.handleTouchpadDoubleTapButtonDownEvent()
                 case "MAGNIFIER":
-                    GenericUtils.handleMagnifierTip(in: self.parentViewController)
                     if quickDoubleTapDetected && activeTouchesCount == 1 {
                         OnScreenWidgetView.profileChangedDuringStreaming = true
                         self.functionalWidgetDelegate?.resetMagnifierStreamView(animated: self.animatesTransition)
+                        magnifierOnboardingProbe?.magnifierDidReset()
                     }
                 default:
                     break
@@ -2967,6 +3841,16 @@ import ObjectiveC.runtime
     
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
         // super.touchesMoved(touches, with: event)
+        if widgetType == .touchPad, !Self.editMode || nativeMousepadGestureActive {
+            switch touchPadString {
+            case "MAGNIFIER":
+                if handleMagnifierOnboardingTouch(touches, phase: .moved) { return }
+            case "MOUSEPAD":
+                if handleNativeMousepadTouches(touches, with: event, phase: .moved) { return }
+            default:
+                break
+            }
+        }
         if OnScreenWidgetView.editMode {self.parentViewController?.touchesMoved(touches, with: event)}
 
         if !OnScreenWidgetView.editMode {
@@ -3231,6 +4115,7 @@ import ObjectiveC.runtime
                 dy: vector.dy * self.sensitivityFactorY
             )
             self.functionalWidgetDelegate?.magnifierMoveStreamView(translation: translation)
+            magnifierOnboardingProbe?.magnifierDidMove(touchCount: 1, translation: translation, pinchDelta: 0)
         case 2:
             let touch1 = currentTouches[0]
             let touch2 = currentTouches[1]
@@ -3245,12 +4130,15 @@ import ObjectiveC.runtime
                 translation: translation,
                 pinchDelta: pinchDelta * self.sensitivityFactorX
             )
+            magnifierOnboardingProbe?.magnifierDidMove(touchCount: 2, translation: translation,
+                                                      pinchDelta: pinchDelta * self.sensitivityFactorX)
         default:
             break
         }
     }
     
     private func handleMousePadButtonActionUp(touch:UITouch?=nil){
+        let onboardingSession = mousepadOnboardingSession()
         if let touch = touch {
             let touchLocation = touch.location(in: self.superview)
              switch touchPadString {
@@ -3262,6 +4150,7 @@ import ObjectiveC.runtime
         }
         
         DispatchQueue.global(qos: .default).asyncAfter(deadline: .now() + self.mouseButtonActionDelay) {
+            guard self.withMousepadOnboardingSession(onboardingSession, perform: {}) else { return }
             switch self.mouseButtonAction{
             case .leftButtonDown:
                 LiSendMouseButtonEvent(CChar(BUTTON_ACTION_RELEASE), BUTTON_LEFT)
@@ -3270,10 +4159,10 @@ import ObjectiveC.runtime
             case .rightButtonDown:
                 LiSendMouseButtonEvent(CChar(BUTTON_ACTION_RELEASE), BUTTON_RIGHT)
             case .hovering:
-                if !self.mousePointerMoved && !self.quickDoubleTapDetected {self.sendLongMouseLeftButtonClickEvent()} // deal with single tap(click)
+                if !self.mousePointerMoved && !self.quickDoubleTapDetected {self.sendLongMouseLeftButtonClickEvent(onboardingSession: onboardingSession)} // deal with single tap(click)
                 if self.quickDoubleTapDetected { //deal with quick double tap
                     LiSendMouseButtonEvent(CChar(BUTTON_ACTION_RELEASE), BUTTON_LEFT) //must release the button anyway, because the button is likely being held down since the long click turned into a dragging event.
-                    if !self.mousePointerMoved {self.sendShortMouseLeftButtonClickEvent()}
+                    if !self.mousePointerMoved {self.sendShortMouseLeftButtonClickEvent(onboardingSession: onboardingSession)}
                     self.quickDoubleTapDetected = false
                 }
                 self.mousePointerMoved = false // reset this flag
@@ -3288,6 +4177,16 @@ import ObjectiveC.runtime
     
     
     private func handleMousePadButtonActionDown(touch:UITouch?=nil){
+        let onboardingSession = mousepadOnboardingSession()
+        if let onboardingSession {
+            let detected = quickDoubleTapDetected
+            let previousTapInterval = onboardingPreviousTapInterval
+            DispatchQueue.main.async {
+                guard self.mousepadOnboardingSession() == onboardingSession else { return }
+                Self.onboardingProbe?.onboardingMousepadTouchDown(in: self, quickDoubleTapDetected: detected,
+                                                                previousTapInterval: previousTapInterval)
+            }
+        }
         DispatchQueue.global(qos: .default).asyncAfter(deadline: .now() + self.mouseButtonActionDelay) {
             switch self.mouseButtonAction{
             case .leftButtonDown:
@@ -3552,27 +4451,42 @@ import ObjectiveC.runtime
         }
     }
     
-    private func clearRightStickTouchPadFlag(){
-        if !hasInertia {stickOffsetVector = .zero}
-        let mixRightStickInputToGyro = (oscProfile.mapGyroTo == .mapGyroToControllerStick
-                                       && oscProfile.yawPitchToRightStick)
-        if !mixRightStickInputToGyro || self.motionHandler?.gyroMixInputStarted() != true {
-            self.onScreenControls?.clearRightStickTouchPadFlag()
+    private func clearRightStickTouchPadFlag(delay:TimeInterval = 0){
+        DispatchQueue.global().asyncAfter(deadline: .now() + delay){ [self] in
+            if !hasInertia {stickOffsetVector = .zero}
+            let mixRightStickInputToGyro = (oscProfile.mapGyroTo == .mapGyroToControllerStick
+                                            && oscProfile.yawPitchToRightStick)
+            if !mixRightStickInputToGyro || self.motionHandler?.gyroMixInputStarted() != true {
+                self.onScreenControls?.clearRightStickTouchPadFlag()
+            }
+            self.motionHandler?.mixOnScreenRightStickAndGyroInput(x: 0, y: 0)
         }
-        self.motionHandler?.mixOnScreenRightStickAndGyroInput(x: 0, y: 0)
     }
     
-    private func clearLeftStickTouchPadFlag(){
-        if !hasInertia {stickOffsetVector = .zero}
-        let mixLeftStickInputToGyro = (oscProfile.mapGyroTo == .mapGyroToControllerStick
-                                       && oscProfile.rollToLeftStick)
-        if !mixLeftStickInputToGyro || self.motionHandler?.gyroMixInputStarted() != true {
-            self.onScreenControls?.clearLeftStickTouchPadFlag()
+    private func clearLeftStickTouchPadFlag(delay:TimeInterval = 0){
+        DispatchQueue.global().asyncAfter(deadline: .now() + delay){ [self] in
+            if !hasInertia {stickOffsetVector = .zero}
+            let mixLeftStickInputToGyro = (oscProfile.mapGyroTo == .mapGyroToControllerStick
+                                           && oscProfile.rollToLeftStick)
+            if !mixLeftStickInputToGyro || self.motionHandler?.gyroMixInputStarted() != true {
+                self.onScreenControls?.clearLeftStickTouchPadFlag()
+            }
+            self.motionHandler?.mixOnScreenLeftStickAndGyroInput(x: 0, y: 0)
         }
-        self.motionHandler?.mixOnScreenLeftStickAndGyroInput(x: 0, y: 0)
     }
     
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if widgetType == .touchPad, !Self.editMode || nativeMousepadGestureActive {
+            switch touchPadString {
+            case "MAGNIFIER":
+                if handleMagnifierOnboardingTouch(touches, phase: .cancelled) { return }
+                magnifierOnboardingProbe?.magnifierTouchesChanged(count: 0, cancelled: true)
+            case "MOUSEPAD":
+                if handleNativeMousepadTouches(touches, with: event, phase: .cancelled) { return }
+            default:
+                break
+            }
+        }
         touchesEnded(touches, with: event)
     }
     
@@ -3583,8 +4497,21 @@ import ObjectiveC.runtime
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         self.touchBegan = false
         // super.touchesEnded(touches, with: event)
-        if OnScreenWidgetView.editMode {self.parentViewController?.touchesEnded(touches, with: event)}
                 
+        if widgetType == .touchPad, !Self.editMode || nativeMousepadGestureActive {
+            switch touchPadString {
+            case "MAGNIFIER":
+                if handleMagnifierOnboardingTouch(touches, phase: .ended) { return }
+                magnifierOnboardingProbe?.magnifierTouchesChanged(count: UITouchUtil.touches(in: self, from: event)
+                    .filter { $0.phase != .ended && $0.phase != .cancelled }.count, cancelled: false)
+            case "MOUSEPAD":
+                if handleNativeMousepadTouches(touches, with: event, phase: .ended) { return }
+            default:
+                break
+            }
+        }
+
+        if Self.editMode { self.parentViewController?.touchesEnded(touches, with: event) }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         
@@ -3607,10 +4534,10 @@ import ObjectiveC.runtime
         if !OnScreenWidgetView.editMode && !self.touchPadString.isEmpty {
             switch self.touchPadString{
             case "LSWHEEL":
-                self.clearLeftStickTouchPadFlag()
+                self.clearLeftStickTouchPadFlag(delay: 0.008)
                 self.setHiddenForStickWheelLayer(hidden: true)
             case "RSWHEEL":
-                self.clearRightStickTouchPadFlag()
+                self.clearRightStickTouchPadFlag(delay: 0.008)
                 self.setHiddenForStickWheelLayer(hidden: true)
             case "LSPAD":
                 if self.inertiaEnabled() {
@@ -3625,7 +4552,7 @@ import ObjectiveC.runtime
                     }
                     self.inertialScroller.timer?.restart()
                 }
-                else {self.clearLeftStickTouchPadFlag()}
+                else {self.clearLeftStickTouchPadFlag(delay: 0.008)}
                 if widgetType == WidgetTypeEnum.touchPad {self.resetStickIndicator()}
             case "RSPAD":
                 if self.inertiaEnabled() {
@@ -3640,7 +4567,7 @@ import ObjectiveC.runtime
                     }
                     self.inertialScroller.timer?.restart()
                 }
-                else {self.clearRightStickTouchPadFlag()}
+                else {self.clearRightStickTouchPadFlag(delay: 0.008)}
                 if widgetType == WidgetTypeEnum.touchPad {self.resetStickIndicator()}
             case "LSVPAD":
                 if self.inertiaEnabled() {
@@ -3654,7 +4581,7 @@ import ObjectiveC.runtime
                     }
                     self.inertialScroller.timer?.restart()
                 }
-                else {self.clearLeftStickTouchPadFlag()}
+                else {self.clearLeftStickTouchPadFlag(delay: 0.008)}
             case "RSVPAD":
                 if self.inertiaEnabled() {
                     if(!firstTouchMoved) {self.inertialScroller.vector = CGVector(dx: 0, dy: 0)}
@@ -3681,7 +4608,7 @@ import ObjectiveC.runtime
                     }
                     self.inertialScroller.timer?.restart()
                 }
-                else {self.clearRightStickTouchPadFlag()}
+                else {self.clearRightStickTouchPadFlag(delay: 0.008)}
             case "TRACKBALL":
                 if activeTouchesCount == 1, self.inertiaEnabled() {
                     if(mousePointerMoved){
@@ -3755,7 +4682,7 @@ import ObjectiveC.runtime
             }
         }
                                 
-        if !OnScreenWidgetView.editMode && !self.cmdString.contains("+") && !self.comboButtonStrings.isEmpty { // if the command(keystring contains "+", it's a legacy multi-key command
+        if !OnScreenWidgetView.editMode && !self.pressCmdString.contains("+") && (!self.comboButtonStrings.isEmpty || !self.comboButtonStringsAfterRelease.isEmpty) { // if the command(keystring contains "+", it's a legacy multi-key command
             // print("self.comboButtonStrings \(self.comboButtonStrings),\(CACurrentMediaTime())")
             if self.buttonMode == .slideToToggle || self.buttonMode == .slideAndHold {
                 self.handleFingerUpAfterSliding(touches: touches, event: event)
@@ -4028,6 +4955,7 @@ import ObjectiveC.runtime
     }
     
     @objc private func vl_autoDock_touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if Self.onboardingProbe?.handleOnboardingTouch(in: self, touches: touches, phase: .began) == true { return }
         self.functionalWidgetDelegate?.startStreamViewInteractionTimer()
         guard autoDockEnabled else {
             OnScreenWidgetView.autoDockOriginalTouchesBeganIMP?(self, #selector(OnScreenWidgetView.touchesBegan(_:with:)), touches, event)
@@ -4042,6 +4970,7 @@ import ObjectiveC.runtime
     }
     
     @objc private func vl_autoDock_touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if Self.onboardingProbe?.handleOnboardingTouch(in: self, touches: touches, phase: .moved) == true { return }
         guard autoDockEnabled else {
             OnScreenWidgetView.autoDockOriginalTouchesMovedIMP?(self, #selector(OnScreenWidgetView.touchesMoved(_:with:)), touches, event)
             return
@@ -4054,6 +4983,7 @@ import ObjectiveC.runtime
     }
     
     @objc private func vl_autoDock_touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if Self.onboardingProbe?.handleOnboardingTouch(in: self, touches: touches, phase: .ended) == true { return }
         OnScreenWidgetView.autoDockOriginalTouchesEndedIMP?(self, #selector(OnScreenWidgetView.touchesEnded(_:with:)), touches, event)
         guard autoDockEnabled else { return }
         if OnScreenWidgetView.deferSlideGestureDueToAutoDockRestore {
@@ -4065,6 +4995,7 @@ import ObjectiveC.runtime
     }
     
     @objc private func vl_autoDock_touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if Self.onboardingProbe?.handleOnboardingTouch(in: self, touches: touches, phase: .cancelled) == true { return }
         OnScreenWidgetView.autoDockOriginalTouchesCancelledIMP?(self, #selector(OnScreenWidgetView.touchesCancelled(_:with:)), touches, event)
         guard autoDockEnabled else { return }
         autoDockRestartCountdownIfNeeded()
@@ -4080,9 +5011,10 @@ import ObjectiveC.runtime
             autoDockStopCountdown()
             autoDockStopSettledAlphaTimer()
             if autoDockIsDocked {
+                // Restores both size and the undocked center. Restoring size again
+                // would align the widget with the edge after it has returned.
                 autoDockRestoreWidget(animated: false)
             }
-            autoDockRestoreOriginalSize()
             label.alpha = 1
             autoDockRestoreOriginalAlpha()
         }
@@ -4523,6 +5455,247 @@ import ObjectiveC.runtime
         }
     }
     
+    // MARK: - Portrait Default folder layout
+
+    @objc(layoutPortraitDefaultFoldersInCanvas:)
+    static func layoutPortraitDefaultFolders(in canvas: UIView) {
+        guard !editMode, PublicUtils.isIPhone, !PublicUtils.isFoldableRAMCached,
+              let host = canvas.superview, host.bounds.height > host.bounds.width,
+              let root = mapping.values.first(where: {
+                  $0.superview === canvas && $0.oscProfile.name == "Default" && $0.widgetLabel == "=widgets" && $0.isFolder
+              }) else { return }
+        // Runtime-only simplification of the portrait Default navigation folder.
+        if let navigation = mapping.values.first(where: {
+            $0.superview === canvas && $0.oscProfile.name == "Default" &&
+                $0.widgetLabel == "=navigation" && $0.isFolder
+        }) {
+            clearSubWidgets(for: navigation, recursive: true)
+        }
+        // Leave a little more room to the right of the control-menu button.
+        root.setLocation(position: CGPoint(x: min(root.storedCenter.x, canvas.bounds.width * 0.78),
+                                           y: root.storedCenter.y))
+        var area = canvas.bounds.insetBy(dx: 10, dy: 10)
+        let rootFrame = CGRect(x: root.storedCenter.x - root.profileSize.width / 2,
+                               y: root.storedCenter.y - root.profileSize.height / 2,
+                               width: root.profileSize.width, height: root.profileSize.height)
+        if rootFrame.midY > area.midY, rootFrame.intersects(area) {
+            area.size.height = min(area.maxY, rootFrame.minY - 8) - area.minY
+        }
+        let folders = mapping.values.filter {
+            $0.superview === canvas && $0.oscProfile.name == "Default" && $0.isFolder &&
+                ($0 === root || $0.widgetLabel == "=widgetKeyboard")
+        }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        // Grow the main mousepad upward from the bottom, keeping its full height
+        // inside both the canvas hit-test bounds and the visible host viewport.
+        if let mouseFolder = mapping.values.first(where: {
+            $0.superview === canvas && $0.oscProfile.name == "Default" &&
+                $0.widgetLabel == "=mousepad" && $0.isFolder
+        }) {
+            for pad in mapping.values where pad.superview === canvas && pad.oscProfile.name == "Default" &&
+                pad.parentSequence == mouseFolder.sequence && pad.pressCmdString == "MOUSEPAD" {
+                let visible = canvas.bounds.intersection(host.convert(host.bounds, to: canvas)).insetBy(dx: 0, dy: 10)
+                guard !visible.isNull, visible.height > 0, pad.sizeReferenceLength > 0 else { continue }
+                let height = floor(min(pad.profileSize.height * 2, visible.height) / 2) * 2
+                pad.heightFactor = height / pad.sizeReferenceLength * 10000
+                pad.setLocation(position: CGPoint(x: pad.storedCenter.x,
+                                                  y: visible.maxY - pad.profileSize.height / 2))
+            }
+        }
+        for folder in folders {
+            let children = mapping.values.filter {
+                $0.superview === canvas && $0.oscProfile.name == "Default" && $0.parentSequence == folder.sequence
+            }
+            var sourcePositions = Dictionary(uniqueKeysWithValues: children.map { ($0.sequence, $0.storedCenter) })
+            if folder === root {
+                for (first, second) in [("=widgetKeyboard", "=enterPiP"), ("=disconnect", "=search")] {
+                    if let a = children.first(where: { $0.widgetLabel == first }),
+                       let b = children.first(where: { $0.widgetLabel == second }) {
+                        let old = sourcePositions[a.sequence]
+                        sourcePositions[a.sequence] = sourcePositions[b.sequence]
+                        sourcePositions[b.sequence] = old
+                    }
+                }
+            }
+            let items = children.map {
+                PortraitDefaultFolderLayout.Item(id: $0.sequence, command: $0.pressCmdString,
+                                                  position: sourcePositions[$0.sequence]!, size: $0.profileSize)
+            }
+            if folder === root {
+                guard let positions = PortraitDefaultFolderLayout.positions(for: items, in: area, keyboard: false) else { continue }
+                for child in children {
+                    if let point = positions[child.sequence] { child.setLocation(position: point) }
+                }
+            } else {
+                guard let frames = PortraitDefaultFolderLayout.keyboardFrames(for: items, in: area) else { continue }
+                for child in children {
+                    guard let frame = frames[child.sequence], child.sizeReferenceLength > 0 else { continue }
+                    child.widthFactor = frame.width / child.sizeReferenceLength * 10000
+                    child.heightFactor = frame.height / child.sizeReferenceLength * 10000
+                    child.setLocation(position: CGPoint(x: frame.midX, y: frame.midY))
+                }
+            }
+        }
+        CATransaction.commit()
+    }
+
+    // MARK: - END Portrait Default folder layout
+
+    // MARK: - Shared profile->folder widget loading
+
+    @objc(loadWidgetsFromProfile:intoFolder:configure:)
+    @discardableResult
+    static func loadWidgets(from oscProfile: OSCProfile, to folder: OnScreenWidgetView?,
+                            configure: (OnScreenWidgetView, OnScreenButtonState) -> Void) -> Bool {
+        var sequence: Int16 = folder == nil ? -1 : OnScreenWidgetView.getMaxSequence()
+        var importedWidgetSequenceMap: [Int16: Int16] = [:]
+        var independentWidgetSequencesPriorToImport: [Int16] = []
+        var newWidgetBatch: Set<OnScreenWidgetView> = Set()
+
+        var hasLegacyWidget = false
+        var loadedWidgets: Set<OnScreenWidgetView> = []
+        for case let encoded as Data in oscProfile.buttonStatesEncoded {
+            if PublicUtils.isSimulator && OnScreenWidgetView.editMode { continue }
+
+            let buttonState = OSCProfilesManager.sharedManager(.zero).unarchiveButtonStateEncoded(encoded)
+
+            if folder != nil {
+                if buttonState.alias == "=widgets"
+                    || buttonState.alias == "=pickProfile"
+                    || buttonState.alias == "=widgetTool" {
+                    continue
+                }
+            }
+
+            if buttonState.widgetType == 1 {
+                let widgetView = OnScreenWidgetView.widget(cmdString: buttonState.name, buttonLabel: buttonState.alias, shape: buttonState.widgetShape, profile: oscProfile)
+                guard let widgetView = widgetView else {continue}
+                if PublicUtils.isTVOS && !OnScreenWidgetView.editMode && widgetView.widgetType == .touchPad { continue }
+                // Apply the style first; persisted attributes below override its defaults.
+                widgetView.gamingWidgetStyle = GamingWidgetStyle(rawValue: buttonState.gamingWidgetStyle) ?? .brokenRing
+                widgetView.sequence = (buttonState.sequence == -1 || folder != nil) ? {
+                    sequence += 1
+                    return sequence
+                }() : buttonState.sequence
+
+                OnScreenWidgetView.set(widget: widgetView, for: widgetView.sequence)
+                widgetView.sequenceSet = buttonState.sequenceSet as? Set<Int16> ?? Set()
+                widgetView.parentSequence = buttonState.parentSequence
+                widgetView.autoDockIdleDuration = TimeInterval(buttonState.autoDockTimer)
+                widgetView.autoDockSettledAlpha = CGFloat(buttonState.dockedAlpha)
+                widgetView.folded = buttonState.folded
+                widgetView.revealMode = RevealMode(rawValue: Int(buttonState.revealMode)) ?? .coexist
+                widgetView.bulkMoveEnabled = buttonState.bulkMoveEnabled
+                widgetView.translatesAutoresizingMaskIntoConstraints = false
+                widgetView.widthFactor = buttonState.widthFactor
+                widgetView.heightFactor = buttonState.heightFactor
+                widgetView.borderWidth = buttonState.borderWidth
+                widgetView.highlightSizeFactor = buttonState.highlightSizeFactor
+                widgetView.autoTapInterval = Int(buttonState.autoTapInterval)
+                widgetView.autoTapRepeats = UInt32(buttonState.autoTapRepeats)
+                widgetView.setVibration(style: Int(buttonState.vibrationStyle))
+                widgetView.mouseButtonAction = MouseButtonAction(rawValue: Int(buttonState.mouseButtonAction)) ?? .hovering
+                widgetView.animatesTransition = buttonState.animatesTransition
+                widgetView.sensitivityFactorY = buttonState.sensitivityFactorY
+                widgetView.slideThreshold = buttonState.slideThreshold
+                widgetView.yawFactor = buttonState.yawFactor
+                widgetView.pitchFactor = buttonState.pitchFactor
+                widgetView.rollFactor = buttonState.rollFactor
+                widgetView.decelerationRateX = buttonState.decelerationRateX
+                widgetView.decelerationRateY = buttonState.decelerationRateY
+                widgetView.dWheelWalkModeThreshold = buttonState.walkModeThreshold
+                widgetView.minStickOffset = buttonState.minStickOffset
+                widgetView.buttonMode = ButtonMode(rawValue: Int(buttonState.buttonMode)) ?? .slideToToggle
+                widgetView.sprintKeyActionType = OnScreenWidgetView.WalkSprintKeyActionType(rawValue: buttonState.sprintKeyActionType) ?? .hold
+                widgetView.sprintKeyThreshold = buttonState.sprintKeyThreshold
+                widgetView.walkKeyActionType = OnScreenWidgetView.WalkSprintKeyActionType(rawValue: buttonState.walkKeyActionType) ?? .hold
+                widgetView.walkKeyThreshold = buttonState.walkKeyThreshold
+
+                configure(widgetView, buttonState)
+                widgetView.resizeWidgetView()
+                widgetView.adjustTransparency(alpha: buttonState.backgroundAlpha, tweakBorderAlpha: false)
+                widgetView.tweakLabelAlpha(alpha: buttonState.labelAlpha)
+                widgetView.tweakBorderAlpha(alpha: buttonState.borderAlpha)
+                widgetView.tweakHighlightAlpha(alpha: buttonState.highlightAlpha)
+                widgetView.adjustBorder(width: buttonState.borderWidth)
+                ///
+                widgetView.sensitivityFactorX = buttonState.sensitivityFactorX
+                widgetView.componentSizeFactor = buttonState.componentSizeFactor
+                widgetView.touchPointAnchored = buttonState.touchPointAnchored
+                widgetView.stickIndicatorOffset = buttonState.stickIndicatorOffset
+
+                loadedWidgets.insert(widgetView)
+
+                guard let folder = folder else { continue }
+                if widgetView.parentSequence == -1 {
+                    folder.sequenceSet.insert(widgetView.sequence)
+                    widgetView.parentSequence = folder.sequence
+                    independentWidgetSequencesPriorToImport.append(widgetView.sequence)
+                }
+                importedWidgetSequenceMap[buttonState.sequence] = widgetView.sequence
+                newWidgetBatch.insert(widgetView)
+
+            } else if buttonState.widgetType == 0 {
+                hasLegacyWidget = true
+            }
+        }
+
+        if let folder = folder {
+            for widget in newWidgetBatch where
+            widget.parentSequence != -1
+            && widget != folder
+            {
+                if widget.isFolder {widget.sequenceSet = Set(widget.sequenceSet.compactMap { importedWidgetSequenceMap[$0] })}
+                if !independentWidgetSequencesPriorToImport.contains(widget.sequence) {
+                    widget.parentSequence = importedWidgetSequenceMap[widget.parentSequence] ?? folder.sequence
+                    if widget.parentSequence == folder.sequence {
+                        folder.sequenceSet.insert(widget.sequence)
+                    }
+                }
+                // print("label: \(widget.widgetLabel) sequence: \(widget.sequence) set: \(widget.sequenceSet) parent: \(String(describing: OnScreenWidgetView.mapping[widget.parentSequence]?.widgetLabel))")
+            }
+        }
+
+        for widget in loadedWidgets {
+            widget.accessWidgetAttributes()
+        }
+
+        if let folder, editMode {
+            // Importing into the editor must not activate the imported profile's
+            // global exclusive folder and collapse/hide the destination's ancestors.
+            restoreImportedEditorFolderStates(in: folder, importedWidgets: newWidgetBatch)
+            return hasLegacyWidget
+        }
+
+        if folder == nil {
+            OnScreenWidgetView.unfoldedExclusiveFolderSequence = -1
+        } else if let sequence = importedWidgetSequenceMap[oscProfile.unfoldedExclusiveFolderSequence] {
+            OnScreenWidgetView.unfoldedExclusiveFolderSequence = sequence
+        }
+        if folder == nil {OnScreenWidgetView.setPostExclusiveUnfoldeds(oscProfile.postExclusiveUnfoldedSequences as NSSet)}
+        else {
+            for source in oscProfile.postExclusiveUnfoldedSequences {
+                if let runtime = importedWidgetSequenceMap[source.int16Value] {
+                    OnScreenWidgetView.postExclusiveUnfoldedSequences.insert(runtime)
+                }
+            }
+        }
+        OnScreenWidgetView.restoreFoldedStates()
+
+        return hasLegacyWidget
+    }
+
+    private static func restoreImportedEditorFolderStates(in folder: OnScreenWidgetView,
+                                                          importedWidgets: Set<OnScreenWidgetView>) {
+        for widget in importedWidgets where widget.isFolder {
+            setCollection(folded: widget.folded, for: widget)
+        }
+        setCollection(folded: folder.folded, for: folder)
+    }
+
+    // MARK: - END shared profile widget loading
+
     @objc static func clearSubWidgets(for folder:OnScreenWidgetView, recursive:Bool = false){
         for widget in OnScreenWidgetView.mapping.values where widget.parentSequence == folder.sequence && (!widget.isFolder || widget.sequenceSet.isEmpty) {
             folder.sequenceSet.remove(widget.sequence)
@@ -4693,11 +5866,16 @@ import ObjectiveC.runtime
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        guard window != nil else { return }
+        guard window != nil else {
+            resetNativeMousepadGesture()
+            return
+        }
         // Factors may have been assigned while the workspace itself was detached.
         // Resolve them now against the attached workspace viewport.
         resizeWidgetView()
         updateComponentSize()
+        Self.visibilityHelperStartIfNeeded()
+        visibilityHelperUpdate()
     }
 
     override func didMoveToSuperview() {
@@ -4761,7 +5939,7 @@ import ObjectiveC.runtime
             frame: CGRect(
                 x: 0,
                 y: 0,
-                width: PublicUtils.currentScreen.bounds.width * 2,
+                width: PublicUtils.currentScreen.bounds.width * 20,
                 height: 2
             )
         )
@@ -4779,7 +5957,7 @@ import ObjectiveC.runtime
                 x: 0,
                 y: 0,
                 width: 2,
-                height: PublicUtils.currentScreen.bounds.height * 2
+                height: PublicUtils.currentScreen.bounds.height * 20
             )
         )
         v.backgroundColor = .blue
@@ -4798,8 +5976,8 @@ import ObjectiveC.runtime
     private static func updateStreamViewGuidelines(for widget:OnScreenWidgetView){
         if !widget.moveableButtonLongPressed() {return}
         let screenBounds = PublicUtils.screen(for: widget).bounds
-        horizontalGuideline.bounds.size = CGSize(width: screenBounds.width * 2, height: 2)
-        verticalGuideline.bounds.size = CGSize(width: 2, height: screenBounds.height * 2)
+        horizontalGuideline.bounds.size = CGSize(width: screenBounds.width * 20, height: 2)
+        verticalGuideline.bounds.size = CGSize(width: 20, height: screenBounds.height * 2)
         if horizontalGuideline.superview == nil {
             widget.addSubview(horizontalGuideline)
             widget.addSubview(verticalGuideline)
