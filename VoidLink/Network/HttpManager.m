@@ -23,6 +23,10 @@
 #define LONG_TIMEOUT_SEC 60
 #define EXTRA_LONG_TIMEOUT_SEC 180
 
+@interface HttpManager ()
+- (BOOL)ensureHttpsUrlPopulatedWithDeadline:(dispatch_time_t)deadline;
+@end
+
 @implementation HttpManager {
     NSString* _urlSafeHostName;
     NSString* _baseHTTPURL;
@@ -86,6 +90,10 @@
 }
 
 - (BOOL) ensureHttpsUrlPopulated:(bool)fastFail {
+    return [self ensureHttpsUrlPopulatedWithDeadline:DISPATCH_TIME_FOREVER];
+}
+
+- (BOOL)ensureHttpsUrlPopulatedWithDeadline:(dispatch_time_t)deadline {
     if (!_baseHTTPSURL) {
         // Use the caller's provided port if one was specified
         if (_host && _host.httpsPort != 0) {
@@ -94,7 +102,8 @@
         else {
             // Query the host to retrieve the HTTPS port
             ServerInfoResponse* serverInfoResponse = [[ServerInfoResponse alloc] init];
-            [self executeRequestSynchronously:[HttpRequest requestForResponse:serverInfoResponse withUrlRequest:[self newHttpServerInfoRequest:false]]];
+            [self executeRequestSynchronously:[HttpRequest requestForResponse:serverInfoResponse withUrlRequest:[self newHttpServerInfoRequest:false]]
+                                     deadline:deadline];
             TemporaryHost* dummyHost = [[TemporaryHost alloc] init];
             if (![serverInfoResponse isStatusOk]) {
                 return NO;
@@ -114,7 +123,11 @@
 }
 
 - (NSURLRequest *)newHttpsRequestForPath:(NSString *)path queryItems:(NSArray<NSURLQueryItem *> *)queryItems timeout:(int)timeout {
-    if (![self ensureHttpsUrlPopulated:NO]) {
+    return [self newHttpsRequestForPath:path queryItems:queryItems timeout:timeout deadline:DISPATCH_TIME_FOREVER];
+}
+
+- (NSURLRequest *)newHttpsRequestForPath:(NSString *)path queryItems:(NSArray<NSURLQueryItem *> *)queryItems timeout:(int)timeout deadline:(dispatch_time_t)deadline {
+    if (![self ensureHttpsUrlPopulatedWithDeadline:deadline]) {
         return nil;
     }
     NSURLComponents *components = [NSURLComponents componentsWithString:[_baseHTTPSURL stringByAppendingString:path]];

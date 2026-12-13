@@ -29,6 +29,7 @@
 #import "LocalizationHelper.h"
 #import "VoidLink-Swift.h"
 #import "NativeTouchPointer.h"
+#import "../Network/RuntimeBitrateState.h"
 
 #include <sys/socket.h>
 #include <netinet/in.h>
@@ -86,6 +87,8 @@ static NSString* VLTerminationHintForErrorCode(int errorCode) {
 , AbstractGamepadOverlayCloseButtonDelegate
 #endif
 >
+- (void)startRuntimeBitrateRequest:(int)bitrateKbps;
+- (void)closeRuntimeBitrateRequests;
 @end
 
 static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil;
@@ -117,6 +120,12 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     PaddedLabel *_transientHUDView;
     NSUInteger _transientHUDGeneration;
     NSArray<NSLayoutConstraint *> *_transientHUDPositionConstraints;
+    VLRuntimeBitrateState _runtimeBitrateState;
+    FoundationRuntimeBitrateRequest *_runtimeBitrateRequest;
+    int _runtimeBitrateLaunchValue;
+    BOOL _runtimeBitrateClosed;
+    BOOL _runtimeBitrateFailurePending;
+    BOOL _runtimeBitrateNoticeCheckQueued;
     ToolboxViewController* toolBoxViewController;
 #if !TARGET_OS_TV
     FloatingKeyboardButton* _floatingKeyboardButton;
@@ -966,6 +975,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     // check to see if external screen is connected/disconnected
 
     [[self revealViewController] setPrimaryViewController:self];
+    [self showPendingRuntimeBitrateFailure];
     
     [self restorePersistedStreamViewOffsetAndScaleWithProfile:_oscProfile];
     
@@ -1216,6 +1226,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     _tipLabel.textAlignment = NSTextAlignmentCenter;
     _tipLabel.center = CGPointMake(self.view.frame.size.width / 2, self.view.frame.size.height * 0.9);
     
+    _runtimeBitrateLaunchValue = self.streamConfig.bitRate;
     _streamMan = [[StreamManager alloc] initWithConfig:self.streamConfig
                                             renderView:_streamVideoRenderView
                                    connectionCallbacks:self];
@@ -1596,6 +1607,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 - (void)willMoveToParentViewController:(UIViewController *)parent {
     // Only cleanup when we're being destroyed
     if (parent == nil) {
+        [self closeRuntimeBitrateRequests];
 #if !TARGET_OS_TV
         _streamConnected = NO;
         _pendingKeyboardMouseConnectionTip = NO;
@@ -1747,6 +1759,71 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     }
 }
 
+- (void)requestRuntimeBitrate:(int)bitrateKbps {
+    if (!_runtimeBitrateState.active) return;
+    _runtimeBitrateFailurePending = NO;
+    int next = VLSubmitRuntimeBitrate(&_runtimeBitrateState, bitrateKbps);
+    if (next) [self startRuntimeBitrateRequest:next];
+}
+
+- (void)startRuntimeBitrateRequest:(int)bitrateKbps {
+    const uint64_t generation = _runtimeBitrateState.generation;
+    StreamConfiguration *config = self.streamConfig;
+    __weak typeof(self) weakSelf = self;
+    _runtimeBitrateRequest =
+        [FoundationSunUtils requestBitrateAtAddress:[config.host copy]
+                                         httpsPort:config.httpsPort
+                                        serverCert:[config.serverCert copy]
+                              requiresPinnedServer:config.usesUSBStreamTunnel
+                                           bitrate:bitrateKbps
+                                        completion:^(BOOL accepted) {
+        typeof(self) stream = weakSelf;
+        if (!stream) return;
+        VLRuntimeBitrateCompletion outcome = VLCompleteRuntimeBitrate(&stream->_runtimeBitrateState, generation, accepted);
+        if (!outcome.current) return;
+        stream->_runtimeBitrateRequest = nil;
+        if (outcome.nextBitrate) {
+            [stream startRuntimeBitrateRequest:outcome.nextBitrate];
+        }
+        else if (outcome.showFailure) {
+            stream->_runtimeBitrateFailurePending = YES;
+            [stream showPendingRuntimeBitrateFailure];
+        }
+    }];
+}
+
+- (void)closeRuntimeBitrateRequests {
+    _runtimeBitrateClosed = YES;
+    VLResetRuntimeBitrate(&_runtimeBitrateState, 0);
+    _runtimeBitrateFailurePending = NO;
+    [_runtimeBitrateRequest cancel];
+    _runtimeBitrateRequest = nil;
+}
+
+- (void)showPendingRuntimeBitrateFailure {
+    if (!_runtimeBitrateFailurePending || !self.viewIfLoaded.window ||
+        ![self.mainFrameViewcontroller canShowRuntimeBitrateNoticeForStream:self] ||
+        (self.navigationController && self.navigationController.topViewController != self) ||
+        UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
+
+    if (self.presentedViewController || self.transitionCoordinator) {
+        if (_runtimeBitrateNoticeCheckQueued) return;
+        _runtimeBitrateNoticeCheckQueued = YES;
+        __weak typeof(self) weakSelf = self;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 500 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+            typeof(self) stream = weakSelf;
+            if (!stream) return;
+            stream->_runtimeBitrateNoticeCheckQueued = NO;
+            [stream showPendingRuntimeBitrateFailure];
+        });
+        return;
+    }
+
+    _runtimeBitrateFailurePending = NO;
+    NSString *message = [LocalizationHelper localizedStringForKey:@"Could not confirm the bitrate change. Adjust the bitrate again to retry, or reconnect."];
+    [self updateTransientHUDText:message position:TransientHUDPositionTopLeft duration:6];
+}
+
 - (void)updateTransientHUDText:(NSString*)text {
     [self updateTransientHUDText:text position:TransientHUDPositionTopLeft];
 }
@@ -1830,6 +1907,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 }
 
 - (void)returnToMainFrame {
+    [self closeRuntimeBitrateRequests];
 #if !TARGET_OS_TV
     _streamConnected = NO;
     _pendingKeyboardMouseConnectionTip = NO;
@@ -1984,6 +2062,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     [Connection resetSysAudioPlaybackCooldown];
     appDidEnterBackgroundWithoutPip = false;
     PublicUtils.appDidEnterBackground = false;
+    [self showPendingRuntimeBitrateFailure];
     
     if(!PublicUtils.isIPhone){
         for(OnScreenWidgetView* widget in OnScreenWidgetView.mapping.allValues){
@@ -2116,6 +2195,9 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 - (void) connectionStarted {
     Log(LOG_I, @"Connection started");
     dispatch_async(dispatch_get_main_queue(), ^{
+        if (!self->_runtimeBitrateClosed && !self->_runtimeBitrateState.active) {
+            VLResetRuntimeBitrate(&self->_runtimeBitrateState, self->_runtimeBitrateLaunchValue);
+        }
         // Leave the spinner spinning until it's obscured by
         // the first frame of video.
         self->_stageLabel.hidden = YES;
@@ -2154,6 +2236,12 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 }
 
 - (void)connectionTerminated:(int)errorCode {
+    if ([NSThread isMainThread]) {
+        [self closeRuntimeBitrateRequests];
+    }
+    else {
+        dispatch_async(dispatch_get_main_queue(), ^{ [self closeRuntimeBitrateRequests]; });
+    }
 #if !TARGET_OS_TV
     dispatch_async(dispatch_get_main_queue(), ^{
         self->_streamConnected = NO;
@@ -2940,6 +3028,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 }
 
 - (void)dealloc {
+    [_runtimeBitrateRequest cancel];
     if (VLSharedStreamFrameViewController == self) {
         VLSharedStreamFrameViewController = nil;
     }

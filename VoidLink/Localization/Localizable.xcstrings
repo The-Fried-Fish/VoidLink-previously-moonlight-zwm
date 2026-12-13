@@ -10841,6 +10841,29 @@
         }
       }
     },
+    "Could not confirm the bitrate change. Adjust the bitrate again to retry, or reconnect." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法确认当前串流的码率更改。可再次调节码率重试，或重新连接。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法確認目前串流的位元速率變更。請再次調整位元速率重試，或重新連線。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法確認目前串流的位元速率變更。請再次調整位元速率重試，或重新連線。"
+          }
+        }
+      }
+    },
     "Could not update Top Shelf." : {
       "extractionState" : "manual",
       "localizations" : {

@@ -1820,6 +1820,7 @@ final class SettingsSession: NSObject, ObservableObject {
     private var cachedSafeAreaSizes: [Int: CGSize] = [:]
     private weak var lastResolutionWindow: UIWindow?
     private var isPersistingSettings = false
+    private var bitrateEditedInMenu = false
     private var portraitStreamOffsetChangedInMenu = false
     private var screenConnectionNotificationTokens: [NSObjectProtocol] = []
     private var controllerNavigationSetupCoordinator: ControllerNavigationSetupCoordinator?
@@ -2446,6 +2447,7 @@ final class SettingsSession: NSObject, ObservableObject {
             sliderItem(
                 \.bitrateSliderPosition,
                 setValue: { session, _, newValue in
+                    session.bitrateEditedInMenu = true
                     session.setBitrateSliderPosition(newValue)
                 },
                 range: 0...Double(settingsBitrateTable.count - 1),
@@ -3844,6 +3846,7 @@ final class SettingsSession: NSObject, ObservableObject {
     // MARK: - Shared item interaction runtime
 
     fileprivate func sliderTouchEditingChanged(_ item: SettingsItemDescriptor, editing: Bool) {
+        if editing && item.id == .bitrate { bitrateEditedInMenu = true }
         guard let interaction = item.continuousInteraction else { return }
         controllerContinuousInteractionEndTasks[item.id]?.cancel()
         controllerContinuousInteractionEndTasks[item.id] = nil
@@ -4324,6 +4327,7 @@ final class SettingsSession: NSObject, ObservableObject {
     }
 
     private func stepBitrate(forward: Bool) {
+        bitrateEditedInMenu = true
         let upperBound = Double(settingsBitrateTable.count - 1)
         setBitrateSliderPosition(
             SettingsSlider.controllerValue(itemRegistry.bitrateSliderPosition.value, in: 0...upperBound, forward: forward)
@@ -4617,6 +4621,7 @@ final class SettingsSession: NSObject, ObservableObject {
             // session. The previous session was already persisted when the
             // menu was dismissed.
             isGameProfileModified = false
+            bitrateEditedInMenu = false
             portraitStreamOffsetChangedInMenu = false
         }
         updateConditionalVisibility(suppressEmerging: menuIsOpening) {
@@ -4905,12 +4910,6 @@ final class SettingsSession: NSObject, ObservableObject {
         isPersistingSettings = true
         defer { isPersistingSettings = false }
 
-        if isStreaming,
-           let settingsController = presentingController as? SettingsViewController,
-           let mainFrameController = settingsController.mainFrameViewController {
-            _ = mainFrameController.request(forBitrate: Int(itemRegistry.bitrate.value.rounded()))
-        }
-
         let dataManager = DataManager()
 
         persistGameProfileSettingsIfNeeded()
@@ -4925,6 +4924,7 @@ final class SettingsSession: NSObject, ObservableObject {
             portraitStreamOffsetChangedInMenu = false
         }
         guard let settings = dataManager.retrieveSettings() else { return }
+        let bitrateKbps = Int(itemRegistry.bitrate.value.rounded())
         let interpolationConfiguration = resolution.interpolation
         let backgroundSessionTimerValue = itemRegistry.backgroundSessionTimer.value >= 61
             ? Int(INT16_MAX)
@@ -4940,7 +4940,7 @@ final class SettingsSession: NSObject, ObservableObject {
         }
         
         settings.framerate = NSNumber(value: itemRegistry.frameRate.value)
-        settings.bitrate = NSNumber(value: Int(itemRegistry.bitrate.value.rounded()))
+        settings.bitrate = NSNumber(value: bitrateKbps)
         settings.preferredCodec = Int32(itemRegistry.codec.value)
         settings.enableHdr = itemRegistry.hdr.value
         settings.enableYUV444 = itemRegistry.yuv444.value
@@ -5050,6 +5050,13 @@ final class SettingsSession: NSObject, ObservableObject {
         settings.sendDummyEvent = itemRegistry.sendDummyEvent.value
 
         dataManager.saveData()
+
+        let shouldRequestBitrate = bitrateEditedInMenu
+        bitrateEditedInMenu = false
+        if isStreaming, shouldRequestBitrate,
+           let settingsController = presentingController as? SettingsViewController {
+            settingsController.mainFrameViewController?.request(forBitrate: bitrateKbps)
+        }
 
         if itemRegistry.bitrate.value >= 50_000 {
             GenericUtils.handleFirstSettingHighBitrate(in: presentingController) {

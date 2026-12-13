@@ -59,7 +59,8 @@
 - (void)quitApp:(TemporaryApp *)app showLoadingFrame:(BOOL)showLoadingFrame completion:(void (^)(BOOL success))completion NS_SWIFT_NAME(quitApp(_:showLoadingFrame:completion:));
 - (void)launchApp:(TemporaryApp *)app;
 - (void)quitRunningAppAndStart:(TemporaryApp *)app;
-- (NSInteger)requestForBitrate:(NSInteger)bitrateKbps;
+- (void)requestForBitrate:(NSInteger)bitrateKbps NS_SWIFT_NAME(request(forBitrate:));
+- (BOOL)canShowRuntimeBitrateNoticeForStream:(UIViewController *)stream;
 
 - (void)fillResolutionTable:(CMVideoDimensions *)resolutionTable externalDisplayMode:(NSInteger)externalDisplayMode;
 - (void)setNeedsUpdateAllowedOrientation;

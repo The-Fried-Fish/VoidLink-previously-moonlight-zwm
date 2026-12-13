@@ -2,6 +2,8 @@ import Foundation
 
 /// Foundation Sunshine extensions over the existing paired HTTPS transport.
 @objc final class FoundationSunUtils: NSObject {
+    private static let bitrateQueue = DispatchQueue(label: "VoidLink.FoundationBitrate", qos: .userInitiated)
+
     @objc(fetchDisplaysForHost:completion:)
     @discardableResult
     static func fetchDisplays(for host: TemporaryHost, completion: @escaping (Data?, NSError?) -> Void) -> HttpManager {
@@ -27,17 +29,47 @@ import Foundation
         return manager
     }
 
-    @objc(requestBitrateForHost:bitrate:clientName:)
-    static func requestBitrate(for host: TemporaryHost, bitrate bitrateKbps: Int, clientName: String) -> Int {
-        let manager = HttpManager(host: host)!
+    @objc(requestBitrateAtAddress:httpsPort:serverCert:requiresPinnedServer:bitrate:completion:)
+    static func requestBitrate(
+        at address: String?, httpsPort: UInt16, serverCert: Data?,
+        requiresPinnedServer: Bool, bitrate bitrateKbps: Int, completion: @escaping (Bool) -> Void
+    ) -> FoundationRuntimeBitrateRequest {
+        let cancellation = FoundationRuntimeBitrateRequest()
+        let deadline = DispatchTime.now() + .seconds(8)
+        bitrateQueue.async {
+            let accepted = FoundationSunUtils.sendBitrate(
+                to: address, httpsPort: httpsPort, serverCert: serverCert,
+                requiresPinnedServer: requiresPinnedServer, bitrate: bitrateKbps,
+                deadline: deadline, cancellation: cancellation
+            )
+            DispatchQueue.main.async { completion(accepted) }
+        }
+        return cancellation
+    }
+
+    private static func sendBitrate(
+        to address: String?, httpsPort: UInt16, serverCert: Data?,
+        requiresPinnedServer: Bool, bitrate: Int, deadline: DispatchTime,
+        cancellation: FoundationRuntimeBitrateRequest
+    ) -> Bool {
+        guard DispatchTime.now() < deadline,
+              let address, !address.isEmpty, let serverCert,
+              let manager = HttpManager(address: address, httpsPort: httpsPort, serverCert: serverCert),
+              cancellation.attach(manager) else { return false }
+        manager.requiresPinnedServer = requiresPinnedServer
+        guard DispatchTime.now() < deadline else { return false }
         let items = [
-            URLQueryItem(name: "clientname", value: clientName),
-            URLQueryItem(name: "bitrate", value: String(bitrateKbps))
+            URLQueryItem(name: "clientname", value: "VoidLink"),
+            URLQueryItem(name: "bitrate", value: String(bitrate))
         ]
+        guard let request = manager.makeHTTPSRequest(
+            path: "/bitrate", queryItems: items, timeout: 8, deadline: deadline.rawValue
+        ), DispatchTime.now() < deadline else { return false }
         let response = HttpResponse()
-        let request = manager.makeHTTPSRequest(path: "/bitrate", queryItems: items, timeout: 60)
-        manager.executeRequestSynchronously(HttpRequest.make(response: response, request: request))
-        return response.statusCode
+        manager.executeRequestSynchronously(HttpRequest.make(response: response, request: request), deadline: deadline.rawValue)
+
+        // Other GameStream responses keep the existing numeric status parser.
+        return response.statusCode == 200 && response.xmlStatusCode == "200" && response.getStringTag("bitrate") == "1"
     }
 
     @objc(targetDisplayQueryItemsForConfig:)
@@ -56,6 +88,29 @@ import Foundation
             items.append(URLQueryItem(name: "useVdd", value: "1"))
         }
         return items
+    }
+}
+
+@objc final class FoundationRuntimeBitrateRequest: NSObject {
+    private let lock = NSLock()
+    private var manager: HttpManager?
+    private var cancelled = false
+
+    fileprivate func attach(_ manager: HttpManager) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !cancelled else { return false }
+        self.manager = manager
+        return true
+    }
+
+    @objc func cancel() {
+        lock.lock()
+        cancelled = true
+        let manager = self.manager
+        self.manager = nil
+        lock.unlock()
+        manager?.cancelRequests()
     }
 }
 

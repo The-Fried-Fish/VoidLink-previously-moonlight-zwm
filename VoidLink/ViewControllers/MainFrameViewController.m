@@ -1320,12 +1320,17 @@ static NSMutableSet* hostList;
 #endif
 }
 
-- (NSInteger)requestForBitrate:(NSInteger)bitrateKbps{
-    TemporaryHost *host = launchedApp.host;
-    if (host.usesUSBStreamTunnel) {
+- (void)requestForBitrate:(NSInteger)bitrateKbps {
+    StreamFrameViewController *stream = streamFrameViewController;
+    if (stream.streamConfig.usesUSBStreamTunnel) {
         bitrateKbps = MIN(bitrateKbps, (NSInteger)USBStreamMaxBitrateKbps);
     }
-    return [FoundationSunUtils requestBitrateForHost:host bitrate:bitrateKbps clientName:@"VoidLink"];
+    [stream requestRuntimeBitrate:(int)bitrateKbps];
+}
+
+- (BOOL)canShowRuntimeBitrateNoticeForStream:(UIViewController *)stream {
+    return streamFrameViewController == stream && self.revealViewController.isStreaming &&
+           currentPosition == FrontViewPositionLeft && !self.settingsViewExpanded;
 }
 
 - (HttpResponse* )requestToQuitApp:(TemporaryApp* )app{
@@ -1716,6 +1721,7 @@ static NSMutableSet* hostList;
 #if !TARGET_OS_TV
     [streamFrameViewController onboardingSettingsDidChangeExpanded:position != FrontViewPositionLeft];
 #endif
+    [streamFrameViewController showPendingRuntimeBitrateFailure];
 }
 // #endif
 

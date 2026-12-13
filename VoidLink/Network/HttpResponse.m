@@ -39,6 +39,7 @@
 }
 
 - (void) parseData {
+    _xmlStatusCode = nil;
     _elements = [[NSMutableDictionary alloc] init];
     xmlDocPtr docPtr = xmlParseMemory([self.data bytes], (int)[self.data length]);
     if (docPtr == NULL) {
@@ -55,9 +56,9 @@
 
     xmlChar* statusStr = xmlGetProp(node, (const xmlChar*)[TAG_STATUS_CODE UTF8String]);
     if (statusStr != NULL) {
-        int status = (int)[[NSString stringWithUTF8String:(const char*)statusStr] longLongValue];
+        _xmlStatusCode = [NSString stringWithUTF8String:(const char*)statusStr];
         xmlFree(statusStr);
-        self.statusCode = status;
+        self.statusCode = (int)[_xmlStatusCode longLongValue];
     }
     
     xmlChar* statusMsgXml = xmlGetProp(node, (const xmlChar*)[TAG_STATUS_MESSAGE UTF8String]);
