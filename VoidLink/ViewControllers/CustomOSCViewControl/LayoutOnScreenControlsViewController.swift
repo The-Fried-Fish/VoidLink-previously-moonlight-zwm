@@ -1909,25 +1909,37 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
                                                             layoutOrientation: editorWidgetLayoutOrientation ?? (view.bounds.width >= view.bounds.height ? .landscape : .portrait))
         hasSavedSinceLastWidgetReload = success
         guard sender != nil else { return }
+        presentLayoutSaveConfirmation(success: success,
+                                      embedWithDefaultLayout: profilesManager.getSelectedProfile().embedWithDefaultLayout)
+    }
+
+    private func presentLayoutSaveConfirmation(success: Bool, embedWithDefaultLayout: Bool) {
         let message = success
             ? LocalizationHelper.localizedString(forKey: "profileSaveTip")
             : LocalizationHelper.localizedString(forKey: "Profile Default can not be overwritten")
         let alert = UIAlertController(title: success ? LocalizationHelper.localizedString(forKey: "Profile updated successfully") : "", message: message, preferredStyle: .alert)
         if success {
-            let isEmbedded = profilesManager.getSelectedProfile().embedWithDefaultLayout
-            let embeddingTitle = isEmbedded ? "Cancel embedding".localized : "Embed with default layout".localized
-            alert.addAction(UIAlertAction(title: embeddingTitle, style: .default) { [weak self] _ in
-                guard let self else { return }
-                let profile = self.profilesManager.getSelectedProfile()
-                profile.embedWithDefaultLayout = !isEmbedded
-                self.profilesManager.replaceSelectedProfile(with: profile, overwriteDefault: false)
-                self.onboardingSaveAlert = nil
-                self.layoutEditorOnboarding?.layoutEditorOnboardingDidPerform(.layoutSaveConfirmed)
+            let embeddingTitle = embedWithDefaultLayout ? "Cancel embedding".localized : "Embed with default layout".localized
+            alert.addAction(UIAlertAction(title: embeddingTitle, style: .default) { [weak self, weak alert] _ in
+                guard let self, let alert else { return }
+                // UIAlertAction dismisses its alert. Rebuild after dismissal with
+                // the pending choice; persist only when the user confirms.
+                alert.dismiss(animated: false) { [weak self] in
+                    self?.presentLayoutSaveConfirmation(success: success, embedWithDefaultLayout: !embedWithDefaultLayout)
+                }
             })
         }
         alert.addAction(UIAlertAction(title: LocalizationHelper.localizedString(forKey: "Ok"), style: .default) { [weak self] _ in
-            self?.onboardingSaveAlert = nil
-            if success { self?.layoutEditorOnboarding?.layoutEditorOnboardingDidPerform(.layoutSaveConfirmed) }
+            guard let self else { return }
+            if success {
+                let profile = self.profilesManager.getSelectedProfile()
+                if profile.embedWithDefaultLayout != embedWithDefaultLayout {
+                    profile.embedWithDefaultLayout = embedWithDefaultLayout
+                    self.profilesManager.replaceSelectedProfile(with: profile, overwriteDefault: false)
+                }
+            }
+            self.onboardingSaveAlert = nil
+            if success { self.layoutEditorOnboarding?.layoutEditorOnboardingDidPerform(.layoutSaveConfirmed) }
         })
         if success { onboardingSaveAlert = alert }
         present(alert, animated: true) { [weak self] in
