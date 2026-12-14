@@ -497,6 +497,27 @@ enum OnboardingTerminationUI {
         return true
     }
 
+    @objc(prepareWidgetRestartLayoutInView:)
+    static func prepareWidgetRestartLayout(in view: UIView) -> Bool {
+        guard !OnScreenWidgetView.editMode, let root = OnScreenWidgetView.mapping.values.first(where: {
+            $0.isFolder && $0.widgetLabel == "=widgets" && $0.isDescendant(of: view)
+        }) else { return false }
+        OnScreenWidgetView.disableFolderAnimation(for: 2)
+        UIView.performWithoutAnimation {
+            root.setAutoDock(enabled: true)
+            root.restoreFromAutoDock(animated: false)
+            root.isHidden = false
+            let descendants = OnScreenWidgetView.mapping.values.filter {
+                $0.isFolder && $0 !== root && OnScreenWidgetView.getParentFolders(of: $0).contains(root)
+            }.sorted { OnScreenWidgetView.getParentFolders(of: $0).count > OnScreenWidgetView.getParentFolders(of: $1).count }
+            for folder in descendants { OnScreenWidgetView.set(folded: true, for: folder) }
+            OnScreenWidgetView.set(folded: true, for: root)
+            root.cancelAutoDockCountdown()
+            root.triggerAutoDockNow()
+        }
+        return root.autoDockIsDocked
+    }
+
     @objc static func install(on streamView: UIView, settingsEdge: UIRectEdge,
                              distance: CGFloat, tolerance: CGFloat,
                              widgetProfileName: String?, widgetProfileEmbedsDefaultLayout: Bool, restartingWidgets: Bool,

@@ -127,6 +127,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     BOOL _onboardingWidgetProfileEmbedsDefaultLayout;
     BOOL _onboardingStartRetryScheduled;
     BOOL _restartWidgetOnboardingRequested;
+    BOOL _preparingWidgetOnboardingRestart;
     BOOL _onboardingWidgetProfileReloadPending;
     BOOL _pendingKeyboardMouseConnectionTip;
     BOOL _pendingKeyboardMouseStreamingTip;
@@ -389,26 +390,44 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
         dispatch_async(dispatch_get_main_queue(), ^{ [self restartStreamWidgetOnboarding]; });
         return;
     }
-    if (!_streamConnected || _onboardingWidgetProfileReloadPending || !self.view.window ||
+    if (!_streamConnected || _preparingWidgetOnboardingRestart || _onboardingWidgetProfileReloadPending || !self.view.window ||
         UIApplication.sharedApplication.applicationState != UIApplicationStateActive ||
         self.presentedViewController || self.mainFrameViewcontroller.settingsViewExpanded) return;
+
+    [_streamView saveStreamingGameProfileChanges];
+    OSCProfilesManager *manager = [OSCProfilesManager sharedManager:CGRectZero];
+    NSArray *cachedProfiles = _layoutOnScreenControlsVC.profileSelectorViewController.profiles;
+    if (cachedProfiles.count == 0) cachedProfiles = manager.currentProfiles;
     NSString *name = _onboardingWidgetProfileName ?: _oscProfile.name;
-    BOOL embed = _onboardingWidgetProfileName ? _onboardingWidgetProfileEmbedsDefaultLayout : _oscProfile.embedWithDefaultLayout;
-    if (![StreamViewOnboarding prepareWidgetRestartForProfileName:name embedWithDefaultLayout:embed inView:self.view]) return;
+    BOOL switchToDefault = ![name isEqualToString:@"Default"] && ![name isEqualToString:@"Pencil Pro"];
+    NSString *targetName = switchToDefault ? @"Default" : name;
+    OSCProfile *target = nil;
+    NSUInteger targetIndex = NSNotFound;
+    for (NSUInteger index = 0; index < cachedProfiles.count; index++) {
+        OSCProfile *candidate = cachedProfiles[index];
+        if ([candidate.name isEqualToString:targetName]) { target = candidate; targetIndex = index; break; }
+    }
+    if (!target || ![StreamViewOnboarding prepareWidgetRestartForProfileName:target.name
+                                                     embedWithDefaultLayout:target.embedWithDefaultLayout inView:self.view]) return;
     _streamOnboarding.dismissalHandler = nil;
     [_streamOnboarding dismiss];
     _streamOnboarding = nil;
-    _onboardingWidgetProfileName = [name copy];
-    _onboardingWidgetProfileEmbedsDefaultLayout = embed;
+    if (switchToDefault) {
+        // Match selector activation, using the cached row rather than assuming Default is row zero.
+        for (OSCProfile *profile in cachedProfiles) profile.isSelected = profile == target;
+        [manager setProfileToSelected:(uint32_t)targetIndex];
+    }
     _restartWidgetOnboardingRequested = YES;
-    [self startStreamOnboardingIfNeeded];
+    _preparingWidgetOnboardingRestart = YES;
+    [OnScreenWidgetView disableFolderAnimationFor:2];
+    [self reConfigStreamViewRealtimeAndReloadSettings:NO reloadOnscreenWidgets:YES cachedProfile:target];
 }
 
 - (void)startStreamOnboardingIfNeeded {
     [self updateGamepadOverlayVisibilityForOnboarding];
     if (PublicUtils.isRunningOnMacAsiPadApp || !_streamConnected ||
         UIApplication.sharedApplication.applicationState != UIApplicationStateActive ||
-        !self.view.window || _streamOnboarding.superview || _onboardingWidgetProfileReloadPending) return;
+        !self.view.window || _streamOnboarding.superview || _onboardingWidgetProfileReloadPending || _preparingWidgetOnboardingRestart) return;
     __weak typeof(self) weakSelf = self;
     if (self.presentedViewController || self.mainFrameViewcontroller.settingsViewExpanded) {
         // A profile picker/reveal animation can still be closing when reload finishes.
@@ -499,6 +518,21 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     _onboardingWidgetProfileName = [profileName copy];
     _onboardingWidgetProfileEmbedsDefaultLayout = embedWithDefaultLayout;
     [_streamOnboarding updateWidgetProfileName:profileName embedWithDefaultLayout:embedWithDefaultLayout widgetsReloaded:widgetsReloaded];
+    if (_preparingWidgetOnboardingRestart) {
+        __weak typeof(self) weakSelf = self;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            typeof(self) strongSelf = weakSelf;
+            if (!strongSelf || !strongSelf->_preparingWidgetOnboardingRestart ||
+                strongSelf->_onboardingWidgetProfileReloadPending ||
+                ![strongSelf->_onboardingWidgetProfileName isEqualToString:profileName]) return;
+            BOOL ready = [StreamViewOnboarding prepareWidgetRestartLayoutInView:strongSelf.view];
+            strongSelf->_preparingWidgetOnboardingRestart = NO;
+            if (ready) [strongSelf startStreamOnboardingIfNeeded];
+            else strongSelf->_restartWidgetOnboardingRequested = NO;
+            [strongSelf updateGamepadOverlayVisibilityForOnboarding];
+        });
+        return;
+    }
     [self startStreamOnboardingIfNeeded];
     [self updateGamepadOverlayVisibilityForOnboarding];
 }
@@ -818,6 +852,10 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 
 // key implementation of reconfiguring streamview after realtime setting menu is closed.
 - (void)reConfigStreamViewRealtimeAndReloadSettings:(BOOL)reloadSettings reloadOnscreenWidgets:(BOOL)reloadOnscreenWidgets{
+    [self reConfigStreamViewRealtimeAndReloadSettings:reloadSettings reloadOnscreenWidgets:reloadOnscreenWidgets cachedProfile:nil];
+}
+
+- (void)reConfigStreamViewRealtimeAndReloadSettings:(BOOL)reloadSettings reloadOnscreenWidgets:(BOOL)reloadOnscreenWidgets cachedProfile:(OSCProfile *)cachedProfile {
     //[self.view removeGestureRecognizer:]
     //first, remove all gesture recognizers:
     for (UIGestureRecognizer *recognizer in _streamView.gestureRecognizers) {
@@ -830,7 +868,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     if (reloadSettings) {
         _settings = [[[DataManager alloc] init] getSettings];  //StreamFrameViewController retrieve the settings here.
     }
-    _oscProfile = [[OSCProfilesManager sharedManager:CGRectZero] getSelectedProfile];
+    _oscProfile = cachedProfile ?: [[OSCProfilesManager sharedManager:CGRectZero] getSelectedProfile];
     
     overlayLevel = _settings.statsOverlayLevel.intValue;
     [self setupOverlayView];
