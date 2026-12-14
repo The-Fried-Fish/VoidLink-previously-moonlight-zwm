@@ -94,8 +94,6 @@ typedef NS_ENUM(NSInteger, TransientHUDPosition) {
 - (void)bringUpToolboxMenu;
 - (void)bringUpToolboxMenuWithoutWidgetLayoutTool;
 - (void)remoteTextInputForTvOS;
-- (void)requestRuntimeBitrate:(int)bitrateKbps;
-- (void)showPendingRuntimeBitrateFailure;
 - (void)updateOverlayText:(NSString*)text;
 - (void)updateTransientHUDText:(NSString*)text;
 - (void)updateTransientHUDText:(NSString*)text position:(TransientHUDPosition)position;

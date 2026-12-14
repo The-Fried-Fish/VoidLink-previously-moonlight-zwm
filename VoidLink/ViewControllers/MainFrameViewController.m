@@ -112,6 +112,7 @@ static NSArray<UIBarButtonItem *> *VLBarButtonItems(UIBarButtonItem *first, UIBa
     UIView* menuSeparator;
     UIView* snapshot;
     __weak StreamFrameViewController* streamFrameViewController;
+    NSUInteger bitrateRequestID;
     id navBarAppearanceStandard;
     bool _viewJustAppeared;
     TemporaryApp * launchedApp;
@@ -1321,16 +1322,22 @@ static NSMutableSet* hostList;
 }
 
 - (void)requestForBitrate:(NSInteger)bitrateKbps {
-    StreamFrameViewController *stream = streamFrameViewController;
-    if (stream.streamConfig.usesUSBStreamTunnel) {
+    TemporaryHost *host = launchedApp.host;
+    __weak StreamFrameViewController *target = streamFrameViewController;
+    if (!host || !target || !self.isStreaming) return;
+    if (host.usesUSBStreamTunnel) {
         bitrateKbps = MIN(bitrateKbps, (NSInteger)USBStreamMaxBitrateKbps);
     }
-    [stream requestRuntimeBitrate:(int)bitrateKbps];
-}
 
-- (BOOL)canShowRuntimeBitrateNoticeForStream:(UIViewController *)stream {
-    return streamFrameViewController == stream && self.revealViewController.isStreaming &&
-           currentPosition == FrontViewPositionLeft && !self.settingsViewExpanded;
+    NSUInteger requestID = ++bitrateRequestID;
+    [FoundationSunUtils requestBitrateForHost:host bitrate:bitrateKbps completion:^(BOOL accepted) {
+        StreamFrameViewController *stream = target;
+        if (accepted || requestID != self->bitrateRequestID || !stream ||
+            stream != self->streamFrameViewController || !self.isStreaming || !stream.viewIfLoaded.window) return;
+
+        NSString *message = [LocalizationHelper localizedStringForKey:@"Could not confirm the bitrate change. Adjust the bitrate again to retry, or reconnect."];
+        [stream updateTransientHUDText:message position:TransientHUDPositionTopLeft duration:6];
+    }];
 }
 
 - (HttpResponse* )requestToQuitApp:(TemporaryApp* )app{
@@ -1721,7 +1728,6 @@ static NSMutableSet* hostList;
 #if !TARGET_OS_TV
     [streamFrameViewController onboardingSettingsDidChangeExpanded:position != FrontViewPositionLeft];
 #endif
-    [streamFrameViewController showPendingRuntimeBitrateFailure];
 }
 // #endif
 

@@ -16,7 +16,7 @@
 @property (nonatomic) BOOL requiresPinnedServer;
 
 - (id) initWithHost:(TemporaryHost*) host;
-- (id) initWithAddress:(NSString*) hostAddressPortString httpsPort:(unsigned short) httpsPort serverCert:(NSData*) serverCert NS_SWIFT_NAME(init(address:httpsPort:serverCert:));
+- (id) initWithAddress:(NSString*) hostAddressPortString httpsPort:(unsigned short) httpsPort serverCert:(NSData*) serverCert;
 - (void) setServerCert:(NSData*) serverCert;
 - (NSURLRequest*) newPairRequest:(NSData*)salt clientCert:(NSData*)clientCert;
 - (NSURLRequest*) newUnpairRequest;
@@ -36,7 +36,6 @@
 // Cancels active requests and prevents this manager from starting another request.
 - (void)cancelRequests;
 - (NSURLRequest *)newHttpsRequestForPath:(NSString *)path queryItems:(NSArray<NSURLQueryItem *> *)queryItems timeout:(int)timeout NS_SWIFT_NAME(makeHTTPSRequest(path:queryItems:timeout:));
-- (NSURLRequest *)newHttpsRequestForPath:(NSString *)path queryItems:(NSArray<NSURLQueryItem *> *)queryItems timeout:(int)timeout deadline:(dispatch_time_t)deadline NS_SWIFT_NAME(makeHTTPSRequest(path:queryItems:timeout:deadline:));
 
 @end
 

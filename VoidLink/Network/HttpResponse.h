@@ -21,12 +21,9 @@ static NSString* TAG_STATUS_MESSAGE = @"status_message";
 
 @interface HttpResponse : NSObject <Response>
 
-// The original XML value for callers that need an exact protocol status.
-@property (nonatomic, readonly, copy, nullable) NSString *xmlStatusCode;
-
 - (void) populateWithData:(NSData*)data NS_SWIFT_NAME(populate(with:));
 - (void) parseData;
-- (NSString*) getStringTag:(NSString*)tag NS_SWIFT_NAME(getStringTag(_:));
+- (NSString*) getStringTag:(NSString*)tag;
 - (BOOL) getIntTag:(NSString *)tag value:(NSInteger*)value;
 - (BOOL) isStatusOk;
 

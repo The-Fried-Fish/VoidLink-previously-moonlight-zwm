@@ -60,7 +60,6 @@
 - (void)launchApp:(TemporaryApp *)app;
 - (void)quitRunningAppAndStart:(TemporaryApp *)app;
 - (void)requestForBitrate:(NSInteger)bitrateKbps NS_SWIFT_NAME(request(forBitrate:));
-- (BOOL)canShowRuntimeBitrateNoticeForStream:(UIViewController *)stream;
 
 - (void)fillResolutionTable:(CMVideoDimensions *)resolutionTable externalDisplayMode:(NSInteger)externalDisplayMode;
 - (void)setNeedsUpdateAllowedOrientation;
