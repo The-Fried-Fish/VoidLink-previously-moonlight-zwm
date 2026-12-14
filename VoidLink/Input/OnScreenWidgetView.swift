@@ -5315,7 +5315,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
                     UIView.animate(withDuration: duration, animations: {
                         widget.center = folder.center
                     },completion: { finished in
-                        widget.isUserInteractionEnabled = !folded
+                        widget.isUserInteractionEnabled = OnScreenWidgetView.editMode ? !folded : !folder.folded
                         widget.center = folder.folded ? folder.storedCenter : widget.storedCenter
                         widget.isHidden = folder.folded
                         if (widget.widgetType == .touchPad
