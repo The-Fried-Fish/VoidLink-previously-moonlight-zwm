@@ -14798,7 +14798,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "チュートリアルの詳細を確認"
+            "value" : "詳細チュートリアル"
           }
         },
         "ko" : {
@@ -33124,7 +33124,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "🖥️  を押してアプリを終了"
+            "value" : "🖥️ を押してアプリを終了"
           }
         },
         "ko" : {
