@@ -65,6 +65,7 @@ typedef NS_ENUM(NSInteger, TransientHUDPosition) {
 
 #if !TARGET_OS_TV
 - (void)onboardingSettingsDidChangeExpanded:(BOOL)expanded;
+- (void)restartStreamWidgetOnboarding;
 - (void)streamOnboardingWidgetProfileWillReload:(NSString *)profileName embedWithDefaultLayout:(BOOL)embedWithDefaultLayout widgetsReloaded:(BOOL)widgetsReloaded;
 - (void)streamOnboardingWidgetProfileDidReload:(NSString *)profileName embedWithDefaultLayout:(BOOL)embedWithDefaultLayout widgetsReloaded:(BOOL)widgetsReloaded;
 // Zero when this stream has no active orientation lock.

@@ -126,6 +126,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     NSString *_onboardingWidgetProfileName;
     BOOL _onboardingWidgetProfileEmbedsDefaultLayout;
     BOOL _onboardingStartRetryScheduled;
+    BOOL _restartWidgetOnboardingRequested;
     BOOL _onboardingWidgetProfileReloadPending;
     BOOL _pendingKeyboardMouseConnectionTip;
     BOOL _pendingKeyboardMouseStreamingTip;
@@ -383,6 +384,26 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 #pragma mark - StreamView Onboarding
 
 #if !TARGET_OS_TV
+- (void)restartStreamWidgetOnboarding {
+    if (![NSThread isMainThread]) {
+        dispatch_async(dispatch_get_main_queue(), ^{ [self restartStreamWidgetOnboarding]; });
+        return;
+    }
+    if (!_streamConnected || _onboardingWidgetProfileReloadPending || !self.view.window ||
+        UIApplication.sharedApplication.applicationState != UIApplicationStateActive ||
+        self.presentedViewController || self.mainFrameViewcontroller.settingsViewExpanded) return;
+    NSString *name = _onboardingWidgetProfileName ?: _oscProfile.name;
+    BOOL embed = _onboardingWidgetProfileName ? _onboardingWidgetProfileEmbedsDefaultLayout : _oscProfile.embedWithDefaultLayout;
+    if (![StreamViewOnboarding prepareWidgetRestartForProfileName:name embedWithDefaultLayout:embed inView:self.view]) return;
+    _streamOnboarding.dismissalHandler = nil;
+    [_streamOnboarding dismiss];
+    _streamOnboarding = nil;
+    _onboardingWidgetProfileName = [name copy];
+    _onboardingWidgetProfileEmbedsDefaultLayout = embed;
+    _restartWidgetOnboardingRequested = YES;
+    [self startStreamOnboardingIfNeeded];
+}
+
 - (void)startStreamOnboardingIfNeeded {
     [self updateGamepadOverlayVisibilityForOnboarding];
     if (PublicUtils.isRunningOnMacAsiPadApp || !_streamConnected ||
@@ -408,9 +429,11 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
                                             tolerance:_slideToSettingsRecognizer.edgeTolerance
                                     widgetProfileName:_onboardingWidgetProfileName
                        widgetProfileEmbedsDefaultLayout:_onboardingWidgetProfileEmbedsDefaultLayout
+                                    restartingWidgets:_restartWidgetOnboardingRequested
                                         closeSettings:^{
         [weakSelf.mainFrameViewcontroller closeSettingViewAnimated:YES];
     }];
+    _restartWidgetOnboardingRequested = NO;
     _streamOnboarding.widgetsCompletionHandler = ^{
         typeof(self) strongSelf = weakSelf;
         if (!strongSelf) return;

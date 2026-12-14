@@ -476,9 +476,12 @@ protocol MagnifierOnboardingProbe: AnyObject {
     @objc public var cmdString: String
     @objc public var showCmdStringLabel: Bool {
         if let parent = OnScreenWidgetView.mapping[self.parentSequence] {
-            return parent.isFolder && parent.folderType == .labeled
+            return parent.isFolder && parent.folderType == .labeled && !self.isWidgetOnboardingButton
         }
         return false
+    }
+    @objc public var isWidgetOnboardingButton: Bool {
+        return self.widgetType == .button && self.widgetLabel == "=restartOnboarding"
     }
     
     @objc public var sequence: Int16 = -1
@@ -1029,6 +1032,9 @@ protocol MagnifierOnboardingProbe: AnyObject {
                 self.buttonMode = .tapToToggle
                 self.highlightAlpha = 0.5
                 self.highlightSizeFactor = 0.56
+            }
+            if self.isWidgetOnboardingButton {
+                self.functionalButtonString = "RESTARTONBOARDING"
             }
         }
         
@@ -4407,6 +4413,12 @@ protocol MagnifierOnboardingProbe: AnyObject {
                 , "com.voidlink.tf.debug10.iOS"
             ].contains(Bundle.main.bundleIdentifier) && PublicUtils.isIPad {
                 self.functionalWidgetDelegate?.presentPressureCurveVC()
+            }
+        case "RESTARTONBOARDING":
+            let controller = functionalWidgetDelegate as? StreamFrameViewController
+            // Finish the current button/folder release before installing a new mask.
+            DispatchQueue.main.async { [weak controller] in
+                controller?.restartStreamWidgetOnboarding()
             }
 #endif
         default:
