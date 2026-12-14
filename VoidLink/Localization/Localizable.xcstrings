@@ -31575,6 +31575,35 @@
         }
       }
     },
+    "Show Interactive Guides Automatically" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대화형 안내 자동 표시"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动显示教程引导"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動顯示教學導覽"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動顯示教學導覽"
+          }
+        }
+      }
+    },
     "Simplified" : {
       "extractionState" : "manual",
       "localizations" : {

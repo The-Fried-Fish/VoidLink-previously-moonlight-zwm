@@ -9,6 +9,20 @@
 
 import UIKit
 
+// MARK: - Global onboarding preferences
+
+enum OnboardingPreferences {
+    static let automaticGuidesKey = ShowInteractiveGuidesAutomaticallyDefaultsKey
+
+    static func automaticGuidesEnabled(defaults: UserDefaults = .standard) -> Bool {
+        (defaults.object(forKey: automaticGuidesKey) as? NSNumber)?.boolValue ?? true
+    }
+
+    static func setAutomaticGuidesEnabled(_ enabled: Bool, defaults: UserDefaults = .standard) {
+        defaults.set(enabled, forKey: automaticGuidesKey)
+    }
+}
+
 #if !os(tvOS)
 
 // MARK: - HostCard onboarding
@@ -53,6 +67,7 @@ final class HostCardOnboarding: UIView, UIGestureRecognizerDelegate {
     private let message = UILabel()
     private let progress = UILabel()
     private let nextButton = UIButton(type: .system)
+    private let terminateButton = UIButton(type: .system)
 
     private init() {
         super.init(frame: .zero)
@@ -84,6 +99,8 @@ final class HostCardOnboarding: UIView, UIGestureRecognizerDelegate {
         nextButton.layer.cornerRadius = 10
         nextButton.titleLabel?.font = .boldSystemFont(ofSize: 17)
         nextButton.addTarget(self, action: #selector(advance), for: .touchUpInside)
+        OnboardingTerminationUI.configureButton(terminateButton, target: self, action: #selector(terminateTapped))
+        panel.addSubview(terminateButton)
         accessibilityViewIsModal = true
         NotificationCenter.default.addObserver(self, selector: #selector(interrupted),
                                                name: UIApplication.didEnterBackgroundNotification, object: nil)
@@ -92,7 +109,9 @@ final class HostCardOnboarding: UIView, UIGestureRecognizerDelegate {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        guard superview == nil, !UserDefaults.standard.bool(forKey: Self.completionKey),
+        guard superview == nil,
+              OnboardingPreferences.automaticGuidesEnabled(),
+              !UserDefaults.standard.bool(forKey: Self.completionKey),
               let card = gestureRecognizer.view as? HostCardView,
               card.host?.state == .online, card.host?.pairState == PairState(rawValue: 2),
               card.window != nil,
@@ -102,6 +121,8 @@ final class HostCardOnboarding: UIView, UIGestureRecognizerDelegate {
 
     @objc private func firstTouch(_ gesture: UILongPressGestureRecognizer) {
         guard gesture.state == .began, superview == nil,
+              OnboardingPreferences.automaticGuidesEnabled(),
+              !UserDefaults.standard.bool(forKey: Self.completionKey),
               let card = gesture.view as? HostCardView, let host = card.host,
               host.state == .online, host.pairState == PairState(rawValue: 2),
               let window = card.window else { return }
@@ -180,6 +201,11 @@ final class HostCardOnboarding: UIView, UIGestureRecognizerDelegate {
         }
     }
 
+    @objc private func terminateTapped() {
+        UserDefaults.standard.set(true, forKey: Self.completionKey)
+        dismiss()
+    }
+
     @objc private func interrupted() { dismiss() }
 
     private func dismiss() {
@@ -208,8 +234,9 @@ final class HostCardOnboarding: UIView, UIGestureRecognizerDelegate {
         let sideWidth = max(safe.maxX - cardRect.maxX - gap, cardRect.minX - safe.minX - gap)
         let panelWidth = min(340, sideWidth >= 220 ? sideWidth : safe.width)
         let textWidth = panelWidth - 32
+        let terminationFooter: CGFloat = 32
         let textHeight = ceil(message.sizeThatFits(CGSize(width: textWidth, height: .greatestFiniteMagnitude)).height)
-        let panelHeight = min(textHeight + 110, max(130, safe.height * 0.62))
+        let panelHeight = min(textHeight + 110 + terminationFooter, max(162, safe.height * 0.62))
         let panelSize = CGSize(width: panelWidth, height: min(panelHeight, safe.height))
 
         // Prefer a side of the actual card with room; every candidate must fit the safe area.
@@ -240,10 +267,12 @@ final class HostCardOnboarding: UIView, UIGestureRecognizerDelegate {
         }
         illustration.frame = cardRect
         progress.frame = CGRect(x: 16, y: 12, width: textWidth, height: 18)
-        textScroll.frame = CGRect(x: 16, y: 38, width: textWidth, height: max(1, panel.bounds.height - 106))
+        textScroll.frame = CGRect(x: 16, y: 38, width: textWidth, height: max(1, panel.bounds.height - 106 - terminationFooter))
         message.frame = CGRect(x: 0, y: 0, width: textWidth, height: textHeight)
         textScroll.contentSize = message.bounds.size
-        nextButton.frame = CGRect(x: 16, y: panel.bounds.height - 56, width: textWidth, height: 44)
+        nextButton.frame = CGRect(x: 16, y: panel.bounds.height - 56 - terminationFooter, width: textWidth, height: 44)
+        let terminateWidth = min(textWidth, terminateButton.sizeThatFits(CGSize(width: textWidth, height: 28)).width + 16)
+        terminateButton.frame = CGRect(x: panel.bounds.width - 16 - terminateWidth, y: panel.bounds.height - 36, width: terminateWidth, height: 28)
 
         let mask = UIBezierPath(rect: bounds)
         let borders = UIBezierPath()
@@ -357,7 +386,9 @@ enum OnboardingTerminationUI {
     // Either generation of the edge lesson satisfies the menu introduction;
     // the widget lesson keeps its own independent completion token.
     static func needsEdgeLesson(defaults: UserDefaults = .standard) -> Bool {
-        !defaults.bool(forKey: "hasStreamedBefore") && !defaults.bool(forKey: edgeCompletionKey)
+        OnboardingPreferences.automaticGuidesEnabled(defaults: defaults)
+            && !defaults.bool(forKey: "hasStreamedBefore")
+            && !defaults.bool(forKey: edgeCompletionKey)
     }
 
     private enum Step {
@@ -455,6 +486,7 @@ enum OnboardingTerminationUI {
     private let textScroll = UIScrollView()
     private let startPracticeButton = UIButton(type: .system)
     private let skipPracticeButton = UIButton(type: .system)
+    private let terminateButton = UIButton(type: .system)
     private let practiceFeedback = UILabel()
 
     private static func supportsWidgetLesson(profileName: String?, embedWithDefaultLayout: Bool) -> Bool {
@@ -470,10 +502,11 @@ enum OnboardingTerminationUI {
         return bounds.width > 0 && bounds.width >= bounds.height
     }
 
-    private static func needsWidgetLesson(profileName: String?, embedWithDefaultLayout: Bool, in view: UIView?) -> Bool {
-        guard widgetLessonAvailable(in: view),
+    private static func needsWidgetLesson(profileName: String?, embedWithDefaultLayout: Bool, in view: UIView?, defaults: UserDefaults = .standard) -> Bool {
+        guard OnboardingPreferences.automaticGuidesEnabled(defaults: defaults),
+              widgetLessonAvailable(in: view),
               supportsWidgetLesson(profileName: profileName, embedWithDefaultLayout: embedWithDefaultLayout) else { return false }
-        return !UserDefaults.standard.bool(forKey: widgetCompletionKey)
+        return !defaults.bool(forKey: widgetCompletionKey)
     }
 
     // Also covers the interval before installation while profile/settings UI closes.
@@ -488,6 +521,7 @@ enum OnboardingTerminationUI {
                              widgetProfileName: String?, widgetProfileEmbedsDefaultLayout: Bool,
                              closeSettings: @escaping () -> Void) -> StreamViewOnboarding? {
         guard !PublicUtils.isRunningOnMacAsiPadApp,
+              OnboardingPreferences.automaticGuidesEnabled(),
               let window = streamView.window else { return nil }
         let edgesCompleted = !needsEdgeLesson()
         if edgesCompleted && !needsWidgetLesson(profileName: widgetProfileName, embedWithDefaultLayout: widgetProfileEmbedsDefaultLayout, in: streamView) { return nil }
@@ -564,12 +598,15 @@ enum OnboardingTerminationUI {
         practiceFeedback.adjustsFontForContentSizeCategory = true
         practiceFeedback.numberOfLines = 0
         panel.addSubview(practiceFeedback)
+        OnboardingTerminationUI.configureButton(terminateButton, target: self, action: #selector(terminateTapped))
+        addSubview(terminateButton)
         accessibilityViewIsModal = true
         NotificationCenter.default.addObserver(self, selector: #selector(dismiss),
                                                name: UIApplication.didEnterBackgroundNotification, object: nil)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+    deinit { NotificationCenter.default.removeObserver(self) }
 
     @objc var awaitingSettings: Bool { step == .settings && superview != nil }
     @objc var awaitingToolbox: Bool { step == .toolbox && superview != nil }
@@ -613,7 +650,9 @@ enum OnboardingTerminationUI {
             controller.dismiss(animated: true) { [weak self] in
                 guard let self, self.step == .closingToolbox, self.superview != nil else { return }
                 UserDefaults.standard.set(true, forKey: Self.edgeCompletionKey)
-                guard self.isWidgetProfileEligible,
+                guard OnboardingPreferences.automaticGuidesEnabled(),
+                      self.isWidgetProfileEligible,
+                      Self.widgetLessonAvailable(in: self.streamView),
                       !UserDefaults.standard.bool(forKey: Self.widgetCompletionKey) else {
                     self.dismiss()
                     return
@@ -625,11 +664,18 @@ enum OnboardingTerminationUI {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: work)
     }
 
+    @objc private func terminateTapped() {
+        UserDefaults.standard.set(true, forKey: Self.edgeCompletionKey)
+        UserDefaults.standard.set(true, forKey: Self.widgetCompletionKey)
+        dismiss()
+    }
+
     @objc func dismiss() {
         guard step != .dismissed else { return }
         let shouldCloseSettings = step == .showingSettings || step == .closingSettings
         let shouldCloseToolbox = step == .showingToolbox
         let shouldResetWidgets = trainingTouch != nil
+        let shouldFoldCleanupFolder = isNavigationCleanup
         let activeComponent = navigationComponentTarget
         let activeComponentTouch = componentTouch
         let wasHoldingComponent = step == .holdingEdit || step == .holdingFunctions
@@ -665,6 +711,8 @@ enum OnboardingTerminationUI {
         if shouldResetWidgets, let folder = widgetsFolder {
             OnScreenWidgetView.set(folded: true, for: folder)
             if !folder.autoDockIsDocked { folder.triggerAutoDockNow() }
+        } else if shouldFoldCleanupFolder, let folder = widgetsFolder, !folder.folded {
+            OnScreenWidgetView.set(folded: true, for: folder)
         }
         if suspendedWidgetsAutoDock {
             suspendedWidgetsAutoDock = false
@@ -685,6 +733,9 @@ enum OnboardingTerminationUI {
     }
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        if !terminateButton.isHidden, terminateButton.frame.contains(point) {
+            return super.hitTest(point, with: event)
+        }
         // UIKit retains the touch's initial target while the finger travels beyond the hole.
         if !panel.isHidden, panel.frame.contains(point) { return super.hitTest(point, with: event) }
         if isShortcutsLesson {
@@ -1146,6 +1197,7 @@ enum OnboardingTerminationUI {
     }
 
     private func layoutWidgetLesson() {
+        defer { layoutTerminateButton() }
         if isShortcutsLesson { layoutShortcutsLesson(); return }
         if isHeldPadLesson { layoutHeldPadLesson(); return }
         guard let folder = widgetsFolder, let mousepad = mousepadFolder else { return }
@@ -1278,11 +1330,12 @@ enum OnboardingTerminationUI {
                 ].filter { $0.width >= 160 && $0.height >= 90 }
             }
         }
+        let terminationFooter: CGFloat = 32
         let candidates = areas.filter { $0.width >= 160 && $0.height >= 90 }.map { area -> (CGRect, CGFloat) in
             let width = min(380, area.width)
             let header = max(18, ceil(progress.sizeThatFits(CGSize(width: width - 32, height: .greatestFiniteMagnitude)).height))
             let textHeight = ceil(message.sizeThatFits(CGSize(width: width - 32, height: .greatestFiniteMagnitude)).height)
-            let preferred = textHeight + 66 + header - 18 + (showsHeldPadSkip ? 60 : 0)
+            let preferred = textHeight + 66 + header - 18 + (showsHeldPadSkip ? 60 : 0) + terminationFooter
             let height = min(area.height, preferred)
             let center = target.map { CGPoint(x: $0.midX, y: $0.midY) }
                 ?? CGPoint(x: area.midX, y: area.midY)
@@ -1304,12 +1357,12 @@ enum OnboardingTerminationUI {
         let header = max(18, ceil(progress.sizeThatFits(CGSize(width: textWidth, height: .greatestFiniteMagnitude)).height))
         progress.frame = CGRect(x: 16, y: 12, width: textWidth, height: header)
         textScroll.frame = CGRect(x: 16, y: 20 + header, width: textWidth,
-                                  height: max(1, frame.height - 36 - header - (showsHeldPadSkip ? 60 : 0)))
+                                  height: max(1, frame.height - 36 - header - (showsHeldPadSkip ? 60 : 0) - terminationFooter))
         message.frame = CGRect(x: 0, y: 0, width: textWidth,
                                height: ceil(message.sizeThatFits(CGSize(width: textWidth, height: .greatestFiniteMagnitude)).height))
         textScroll.contentSize = message.bounds.size
         if showsHeldPadSkip {
-            skipPracticeButton.frame = CGRect(x: 16, y: frame.height - 56, width: textWidth, height: 44)
+            skipPracticeButton.frame = CGRect(x: 16, y: frame.height - 56 - terminationFooter, width: textWidth, height: 44)
         }
     }
 
@@ -1924,13 +1977,14 @@ enum OnboardingTerminationUI {
         let textHeight = ceil(message.sizeThatFits(CGSize(width: textWidth, height: .greatestFiniteMagnitude)).height)
         let feedbackHeight = practiceFeedback.text?.isEmpty == false
             ? ceil(practiceFeedback.sizeThatFits(CGSize(width: textWidth, height: .greatestFiniteMagnitude)).height) + 12 : 0
+        let terminationFooter: CGFloat = 32
         let buttonsHeight: CGFloat = (step == .mousepadIntroduction || step == .practicingMousepad || showsHeldPadSkip) ? 60 : 0
         // Scale the previous frame dimensions, independently of narrower text wrapping.
         let originalTextWidth = max(1, originalWidth - 32)
         let originalTextHeight = ceil(message.sizeThatFits(CGSize(width: originalTextWidth, height: .greatestFiniteMagnitude)).height)
         let originalFeedbackHeight = practiceFeedback.text?.isEmpty == false
             ? ceil(practiceFeedback.sizeThatFits(CGSize(width: originalTextWidth, height: .greatestFiniteMagnitude)).height) + 12 : 0
-        let contentHeight = originalTextHeight + 66 + headingExtra + originalFeedbackHeight + buttonsHeight
+        let contentHeight = originalTextHeight + 66 + headingExtra + originalFeedbackHeight + buttonsHeight + terminationFooter
         let preferredHeight = isMousepadPracticeStep ? max(300, contentHeight + 48) : contentHeight
         let height = min(preferredHeight, safe.height * (isMousepadPracticeStep ? 0.75 : 1))
         var x = panelOnLeft ? max(safe.minX, target.minX - 24 - width) : min(target.maxX + 24, safe.maxX - width)
@@ -1948,18 +2002,43 @@ enum OnboardingTerminationUI {
         }
         panel.frame = CGRect(x: x, y: y, width: width, height: height)
         progress.frame = CGRect(x: 16, y: 12, width: textWidth, height: headingHeight)
-        let bodyHeight = max(1, height - 54 - headingExtra - buttonsHeight - feedbackHeight)
+        let bodyHeight = max(1, height - 54 - headingExtra - buttonsHeight - feedbackHeight - terminationFooter)
         textScroll.frame = CGRect(x: 16, y: 38 + headingExtra, width: textWidth, height: bodyHeight)
         message.frame = CGRect(x: 0, y: 0, width: textWidth, height: textHeight)
         textScroll.contentSize = message.bounds.size
         practiceFeedback.frame = CGRect(x: 16, y: textScroll.frame.maxY + 6, width: textWidth, height: max(0, feedbackHeight - 12))
         if isMousepadPracticeStep || showsHeldPadSkip {
-            let buttonY = height - 56
+            let buttonY = height - 56 - terminationFooter
             if step == .mousepadIntroduction {
                 startPracticeButton.frame = CGRect(x: 16, y: buttonY, width: textWidth, height: 44)
             } else {
                 skipPracticeButton.frame = CGRect(x: 16, y: buttonY, width: textWidth, height: 44)
             }
+        }
+    }
+
+    private func layoutTerminateButton() {
+        let safe = bounds.inset(by: safeAreaInsets).insetBy(dx: 16, dy: 12)
+        let maxWidth = max(1, !panel.isHidden && !panel.frame.isEmpty ? panel.frame.width - 32 : safe.width)
+        let buttonWidth = min(maxWidth, terminateButton.sizeThatFits(CGSize(width: maxWidth, height: 28)).width + 16)
+        if !panel.isHidden && !panel.frame.isEmpty {
+            terminateButton.backgroundColor = .clear
+            terminateButton.layer.cornerRadius = 0
+            terminateButton.frame = CGRect(
+                x: panel.frame.maxX - 16 - buttonWidth,
+                y: panel.frame.maxY - 36,
+                width: buttonWidth,
+                height: 28
+            )
+        } else {
+            terminateButton.backgroundColor = UIColor(white: 0.12, alpha: 0.92)
+            terminateButton.layer.cornerRadius = 14
+            terminateButton.frame = CGRect(
+                x: safe.maxX - buttonWidth,
+                y: safe.minY,
+                width: buttonWidth,
+                height: 28
+            )
         }
     }
 
@@ -1969,6 +2048,7 @@ enum OnboardingTerminationUI {
             layoutWidgetLesson()
             return
         }
+        defer { layoutTerminateButton() }
         // Keep the hole fixed while the reveal controller moves the stream aside.
         if awaitingSettings || awaitingToolbox, let streamView {
             streamRect = streamView.convert(streamView.bounds, to: self).intersection(bounds)
@@ -2003,15 +2083,17 @@ enum OnboardingTerminationUI {
         let availableWidth = left ? safe.maxX - end.x - gap : end.x - gap - safe.minX
         let width = min(380, safe.width, max(180, availableWidth))
         let textWidth = max(1, width - 32)
+        let terminationFooter: CGFloat = 32
         let textHeight = ceil(message.sizeThatFits(CGSize(width: textWidth, height: .greatestFiniteMagnitude)).height)
         let centeredHeight = 2 * max(0, min(y - safe.minY, safe.maxY - y))
-        let height = min(textHeight + 66, max(66, centeredHeight), safe.height)
+        let minimumHeight = 66 + terminationFooter
+        let height = min(textHeight + minimumHeight, max(minimumHeight, centeredHeight), safe.height)
         let x = left ? min(end.x + gap, safe.maxX - width) : max(safe.minX, end.x - gap - width)
         panel.frame = CGRect(x: max(safe.minX, x),
                              y: min(max(y - height / 2, safe.minY), safe.maxY - height),
                              width: width, height: height)
         progress.frame = CGRect(x: 16, y: 12, width: textWidth, height: 18)
-        textScroll.frame = CGRect(x: 16, y: 38, width: textWidth, height: max(1, height - 54))
+        textScroll.frame = CGRect(x: 16, y: 38, width: textWidth, height: max(1, height - 54 - terminationFooter))
         message.frame = CGRect(x: 0, y: 0, width: textWidth, height: textHeight)
         textScroll.contentSize = message.bounds.size
     }
@@ -2085,6 +2167,7 @@ final class MagnifierOnboarding: UIView, MagnifierOnboardingProbe {
     static func beginIfNeeded(on widget: OnScreenWidgetView) -> Bool {
 #if !os(tvOS)
         guard !OnScreenWidgetView.editMode, !PublicUtils.isRunningOnMacAsiPadApp,
+              OnboardingPreferences.automaticGuidesEnabled(),
               !UserDefaults.standard.bool(forKey: completionKey), active == nil,
               OnScreenWidgetView.onboardingProbe == nil,
               widget.touchPadString == "MAGNIFIER", widget.functionalWidgetDelegate != nil,
@@ -2113,6 +2196,7 @@ final class MagnifierOnboarding: UIView, MagnifierOnboardingProbe {
     private let panel = UIView()
     private let heading = UILabel()
     private let message = UILabel()
+    private let terminateButton = UIButton(type: .system)
     private var focus = CGRect.zero
 
     private init(widget: OnScreenWidgetView, frame: CGRect) {
@@ -2131,7 +2215,7 @@ final class MagnifierOnboarding: UIView, MagnifierOnboardingProbe {
         for shape in [shade, outline, arrows] { layer.addSublayer(shape) }
         panel.backgroundColor = UIColor(white: 0.08, alpha: 0.94)
         panel.layer.cornerRadius = 16
-        panel.isUserInteractionEnabled = false
+        panel.isUserInteractionEnabled = true
         heading.font = .boldSystemFont(ofSize: 20)
         heading.textColor = .white
         heading.numberOfLines = 0
@@ -2140,6 +2224,8 @@ final class MagnifierOnboarding: UIView, MagnifierOnboardingProbe {
         message.numberOfLines = 0
         panel.addSubview(heading)
         panel.addSubview(message)
+        OnboardingTerminationUI.configureButton(terminateButton, target: self, action: #selector(terminateTapped))
+        panel.addSubview(terminateButton)
         addSubview(panel)
         NotificationCenter.default.addObserver(self, selector: #selector(interrupted),
                                                name: UIApplication.didEnterBackgroundNotification, object: nil)
@@ -2193,6 +2279,11 @@ final class MagnifierOnboarding: UIView, MagnifierOnboardingProbe {
         setNeedsLayout()
     }
 
+    @objc private func terminateTapped() {
+        UserDefaults.standard.set(true, forKey: Self.completionKey)
+        dismiss()
+    }
+
     @objc private func interrupted() { dismiss() }
 
     private func dismiss() {
@@ -2205,6 +2296,9 @@ final class MagnifierOnboarding: UIView, MagnifierOnboardingProbe {
     }
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        if !terminateButton.isHidden, terminateButton.convert(terminateButton.bounds, to: self).contains(point) {
+            return super.hitTest(point, with: event)
+        }
         guard let widget, !widget.isHidden, widget.isUserInteractionEnabled, focus.contains(point) else { return self }
         return widget.hitTest(convert(point, to: widget), with: event) ?? self
     }
@@ -2222,9 +2316,10 @@ final class MagnifierOnboarding: UIView, MagnifierOnboardingProbe {
         let safe = bounds.inset(by: safeAreaInsets).insetBy(dx: 16, dy: 12)
         let width = min(380, safe.width)
         let textWidth = max(1, width - 32)
+        let terminationFooter: CGFloat = 32
         let headingHeight = ceil(heading.sizeThatFits(CGSize(width: textWidth, height: .greatestFiniteMagnitude)).height)
         let bodyHeight = ceil(message.sizeThatFits(CGSize(width: textWidth, height: .greatestFiniteMagnitude)).height)
-        let height = min(safe.height, headingHeight + bodyHeight + 44)
+        let height = min(safe.height, headingHeight + bodyHeight + 44 + terminationFooter)
         let x = min(max(focus.midX - width / 2, safe.minX), safe.maxX - width)
         let candidates = [
             CGRect(x: x, y: focus.minY - height - 20, width: width, height: height),
@@ -2235,7 +2330,9 @@ final class MagnifierOnboarding: UIView, MagnifierOnboardingProbe {
         panel.frame = candidates.first(where: { safe.contains($0) })
             ?? CGRect(x: safe.minX, y: safe.minY, width: width, height: height)
         heading.frame = CGRect(x: 16, y: 14, width: textWidth, height: headingHeight)
-        message.frame = CGRect(x: 16, y: 24 + headingHeight, width: textWidth, height: max(1, height - headingHeight - 38))
+        message.frame = CGRect(x: 16, y: 24 + headingHeight, width: textWidth, height: max(1, height - headingHeight - 38 - terminationFooter))
+        let terminateWidth = min(textWidth, terminateButton.sizeThatFits(CGSize(width: textWidth, height: 28)).width + 16)
+        terminateButton.frame = CGRect(x: width - 16 - terminateWidth, y: height - 36, width: terminateWidth, height: 28)
         let arrow = UIBezierPath()
         if !panel.frame.intersects(focus) { OnboardingStyle.appendArrow(from: panel.frame, to: focus, path: arrow) }
         arrows.path = arrow.cgPath
@@ -2461,9 +2558,7 @@ final class LayoutEditorOnboarding: UIView, LayoutEditorOnboardingProbe {
     private var refreshTimer: Timer?
     private var transitionWorkItem: DispatchWorkItem?
     private var isDismissed = false
-    private var terminationPromptVisible = false
     private var preparingTermination = false
-    private weak var terminationAlert: UIAlertController?
 
     // MARK: - Required bundled profiles and restart token
 
@@ -2516,7 +2611,8 @@ final class LayoutEditorOnboarding: UIView, LayoutEditorOnboardingProbe {
 #if os(tvOS)
         return nil
 #else
-        guard restarting || !UserDefaults.standard.bool(forKey: LayoutEditorOnboardingProgress.completionKey),
+        guard restarting || (OnboardingPreferences.automaticGuidesEnabled()
+                             && !UserDefaults.standard.bool(forKey: LayoutEditorOnboardingProgress.completionKey)),
               let window = provider.layoutEditorOnboardingWindow,
               refreshRequiredTemplates() else { return nil }
         if restarting { UserDefaults.standard.removeObject(forKey: LayoutEditorOnboardingProgress.completionKey) }
@@ -2571,25 +2667,30 @@ final class LayoutEditorOnboarding: UIView, LayoutEditorOnboardingProbe {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    private var isActiveForProbes: Bool { !isDismissed && !progress.completed && !preparingTermination }
+
     var layoutEditorOnboardingCopyName: String? {
-        !progress.completed && (progress.target == .duplicateDefault || progress.target == .saveCopy) ? "test" : nil
+        isActiveForProbes && (progress.target == .duplicateDefault || progress.target == .saveCopy) ? "test" : nil
     }
 
-    var layoutEditorOnboardingFolderLessonActive: Bool { progress.isFolderLesson || progress.isImportLesson || progress.isDragLesson || progress.target == .panelFeatures }
+    var layoutEditorOnboardingFolderLessonActive: Bool {
+        isActiveForProbes && (progress.isFolderLesson || progress.isImportLesson || progress.isDragLesson || progress.target == .panelFeatures)
+    }
 
     var layoutEditorOnboardingImportProfileName: String? {
-        !progress.completed && (progress.target == .importLayout || progress.target == .importProfile) ? "=vGamepad3Real" : nil
+        isActiveForProbes && (progress.target == .importLayout || progress.target == .importProfile) ? "=vGamepad3Real" : nil
     }
 
-    var layoutEditorOnboardingPickerLessonActive: Bool { progress.isCompositeLesson }
-    var layoutEditorOnboardingEditingLessonActive: Bool { progress.isEditingLesson }
-    var layoutEditorOnboardingResizeLessonActive: Bool { !isDismissed && !progress.completed && progress.target == .resizeCreatedWidget }
+    var layoutEditorOnboardingPickerLessonActive: Bool { isActiveForProbes && progress.isCompositeLesson }
+    var layoutEditorOnboardingEditingLessonActive: Bool { isActiveForProbes && progress.isEditingLesson }
+    var layoutEditorOnboardingResizeLessonActive: Bool { isActiveForProbes && progress.target == .resizeCreatedWidget }
     var layoutEditorOnboardingTerminationLessonActive: Bool {
-        !isDismissed && (terminationPromptVisible || preparingTermination || progress.target == .terminationHelp)
+        !isDismissed && (preparingTermination || progress.target == .terminationHelp)
     }
 
-    var layoutEditorOnboardingDragLessonActive: Bool { progress.isDragLesson }
+    var layoutEditorOnboardingDragLessonActive: Bool { isActiveForProbes && progress.isDragLesson }
     var layoutEditorOnboardingDragStage: LayoutEditorOnboardingDragStage? {
+        guard isActiveForProbes else { return nil }
         switch progress.target {
         case .holdCreatedWidget: return .hold
         case .placeCreatedWidget: return .place
@@ -2598,7 +2699,7 @@ final class LayoutEditorOnboarding: UIView, LayoutEditorOnboardingProbe {
         }
     }
     var layoutEditorOnboardingExpectedFolded: Bool? {
-        progress.target == .verifyStoredFolder ? progress.verificationToggles % 2 == 0 : nil
+        isActiveForProbes && progress.target == .verifyStoredFolder ? progress.verificationToggles % 2 == 0 : nil
     }
 
     func layoutEditorOnboardingPickerSelectionChanged(_ commands: Set<String>) {
@@ -2618,44 +2719,29 @@ final class LayoutEditorOnboarding: UIView, LayoutEditorOnboardingProbe {
         layoutEditorOnboardingDidPerform(.informationNext)
     }
 
-    // MARK: - Layout editor termination and final help spotlight
+    // MARK: - Layout editor immediate termination
 
     @objc private func terminateTapped() {
-        guard !isDismissed, !progress.completed, !terminationPromptVisible, !preparingTermination,
-              transitionWorkItem == nil, progress.target != .terminationHelp, let provider = geometryProvider else { return }
-        let alert = OnboardingTerminationUI.confirmation(
-            message: "This guide is important for editing VoidLink on-screen widget layouts. Are you sure you want to exit?".localized,
-            onTerminate: { [weak self] in self?.showTerminationHelp() },
-            onContinue: { [weak self] in
-                guard let self, !self.isDismissed else { return }
-                self.terminationAlert = nil
-                self.terminationPromptVisible = false
-                self.refresh()
-            })
-        terminationAlert = alert
-        terminationPromptVisible = true
-        isHidden = true // Let the system confirmation own touches above existing modals.
-        if !provider.layoutEditorOnboardingPresentTerminationAlert(alert) {
-            terminationAlert = nil
-            terminationPromptVisible = false
-            refresh()
+        guard !isDismissed, !progress.completed, !preparingTermination else { return }
+        UserDefaults.standard.set(true, forKey: LayoutEditorOnboardingProgress.completionKey)
+        transitionWorkItem?.cancel()
+        transitionWorkItem = nil
+        refreshTimer?.invalidate()
+        refreshTimer = nil
+        isHidden = true
+        geometryProvider?.layoutEditorOnboardingWindow?.endEditing(true)
+        guard let provider = geometryProvider else {
+            dismiss()
+            return
         }
-    }
-
-    private func showTerminationHelp() {
-        guard !isDismissed, !progress.completed, let provider = geometryProvider else { return }
-        terminationAlert = nil
-        terminationPromptVisible = false
         preparingTermination = true
         provider.layoutEditorOnboardingPrepareTerminationLesson { [weak self] in
-            guard let self, !self.isDismissed else { return }
-            self.preparingTermination = false
-            self.layoutEditorOnboardingDidPerform(.terminationRequested)
+            self?.dismiss()
         }
     }
 
     func layoutEditorOnboardingDidPerform(_ event: LayoutEditorOnboardingEvent) {
-        guard !isDismissed, !progress.completed, !terminationPromptVisible, !preparingTermination else { return }
+        guard !isDismissed, !progress.completed, !preparingTermination else { return }
         let previousTarget = progress.target
         let previousToggles = progress.verificationToggles
         let wasCompleted = progress.completed
@@ -2714,15 +2800,12 @@ final class LayoutEditorOnboarding: UIView, LayoutEditorOnboardingProbe {
     func dismiss() {
         let wasDismissed = isDismissed
         isDismissed = true
-        if !wasDismissed { geometryProvider?.layoutEditorOnboardingSetActive(false) }
-        terminationPromptVisible = false
         preparingTermination = false
-        terminationAlert?.dismiss(animated: false)
-        terminationAlert = nil
         transitionWorkItem?.cancel()
         transitionWorkItem = nil
         refreshTimer?.invalidate()
         refreshTimer = nil
+        if !wasDismissed { geometryProvider?.layoutEditorOnboardingSetActive(false) }
         removeFromSuperview()
     }
 
@@ -2730,11 +2813,11 @@ final class LayoutEditorOnboarding: UIView, LayoutEditorOnboardingProbe {
         // An unavailable target means UIKit is transitioning or showing a normal
         // validation dialog. Do not trap the user behind a stale spotlight.
         guard !isHidden, !focus.isEmpty else { return nil }
-        // Block fresh touches during the delay; an existing drag keeps its owner.
-        if transitionWorkItem != nil { return self }
         if !terminateButton.isHidden, terminateButton.convert(terminateButton.bounds, to: self).contains(point) {
             return super.hitTest(point, with: event)
         }
+        // Block fresh touches during the delay; an existing drag keeps its owner.
+        if transitionWorkItem != nil { return self }
         if !nextButton.isHidden, nextButton.convert(nextButton.bounds, to: self).contains(point) {
             return super.hitTest(point, with: event)
         }
@@ -2770,7 +2853,7 @@ final class LayoutEditorOnboarding: UIView, LayoutEditorOnboardingProbe {
 
     private func refresh() {
         // The timer must not reveal the next spotlight before its delay expires.
-        guard !isDismissed, !progress.completed, !terminationPromptVisible, !preparingTermination,
+        guard !isDismissed, !progress.completed, !preparingTermination,
               transitionWorkItem == nil else { return }
         guard let provider = geometryProvider else {
             dismiss()

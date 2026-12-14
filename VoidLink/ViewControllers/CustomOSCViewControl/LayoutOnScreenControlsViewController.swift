@@ -3104,7 +3104,17 @@ extension LayoutOnScreenControlsViewController: LayoutEditorOnboardingGeometryPr
 
     func layoutEditorOnboardingSetActive(_ active: Bool) {
         layoutEditorOnboardingActive = active
-        if !active { restoreOnboardingResizeLimits() }
+        if !active {
+            if let widget = onboardingCreatedWidget, let session = onboardingDragSession {
+                restoreOnboardingDrag(widget, snapshot: session.snapshot)
+            }
+            onboardingDragSession = nil
+            restoreOnboardingResizeLimits()
+            onboardingCreatedWidget = nil
+            onboardingWidgetPicker = nil
+            onboardingSaveAlert = nil
+            layoutEditorOnboarding = nil
+        }
         widgetPanelStack.backgroundColor = widgetPanelBackgroundColor
     }
 

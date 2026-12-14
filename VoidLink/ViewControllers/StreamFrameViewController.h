@@ -67,6 +67,7 @@ typedef NS_ENUM(NSInteger, TransientHUDPosition) {
 - (void)onboardingSettingsDidChangeExpanded:(BOOL)expanded;
 - (void)streamOnboardingWidgetProfileWillReload:(NSString *)profileName embedWithDefaultLayout:(BOOL)embedWithDefaultLayout widgetsReloaded:(BOOL)widgetsReloaded;
 - (void)streamOnboardingWidgetProfileDidReload:(NSString *)profileName embedWithDefaultLayout:(BOOL)embedWithDefaultLayout widgetsReloaded:(BOOL)widgetsReloaded;
+- (void)updateGamepadOverlayVisibilityForOnboarding;
 // Zero when this stream has no active orientation lock.
 @property (nonatomic, readonly) UIInterfaceOrientationMask streamOrientationMask;
 #endif

@@ -17,6 +17,7 @@ let CursorInertiaDefaultsKey = "touchpadCursorInertia"
 let CursorInertiaDecelerationDefaultsKey = "touchpadCursorInertiaDeceleration"
 let CursorInertiaDecelerationDefault: Float = 5.0
 let PortraitStreamOffsetDefaultsKey = "portraitStreamVerticalOffset"
+let ShowInteractiveGuidesAutomaticallyDefaultsKey = "showInteractiveGuidesAutomatically"
 
 // Keep raw values stable for existing persisted codec preferences.
 @objc enum TemporarySettingsCodecPreference: Int {
@@ -149,6 +150,7 @@ class TemporarySettings: NSObject {
     var softKeyboardHeight: CGFloat = 0
     var liftStreamViewForKeyboard: Bool = false
     var rememberFoldState: Bool = false
+    var showInteractiveGuidesAutomatically: Bool = true
     var settingsMenuOffset: NSNumber!
     var settingsMenuMode: NSNumber!
     var settingsMenuWidth: NSNumber!
@@ -301,6 +303,7 @@ class TemporarySettings: NSObject {
         showKeyboardToolbar = settings.showKeyboardToolbar
         softKeyboardHeight = CGFloat(settings.softKeyboardHeight)
         liftStreamViewForKeyboard = settings.liftStreamViewForKeyboard
+        showInteractiveGuidesAutomatically = (defaults.object(forKey: ShowInteractiveGuidesAutomaticallyDefaultsKey) as? NSNumber)?.boolValue ?? true
 #endif
         rememberFoldState = settings.rememberFoldState
         settingsMenuOffset = settings.settingsMenuOffset

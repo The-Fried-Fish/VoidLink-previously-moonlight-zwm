@@ -427,6 +427,7 @@ enum SettingsItemID: String, Hashable, Identifiable {
     case softKeyboardToolbar = "softKeyboardToolbarStack"
     case softKeyboardHeight = "softKeyboardHeightStack"
     case rememberFoldState = "rememberFoldStateStack"
+    case showInteractiveGuidesAutomatically = "showInteractiveGuidesAutomaticallyStack"
 
     // MARK: Experimental
 
@@ -539,6 +540,7 @@ enum SettingsItemID: String, Hashable, Identifiable {
         case .softKeyboardToolbar: return "Soft Keyboard Toolbar"
         case .softKeyboardHeight: return "Designate Soft Keyboard Height"
         case .rememberFoldState: return "Remember Menu Fold/Expand"
+        case .showInteractiveGuidesAutomatically: return "Show Interactive Guides Automatically"
         case .restoreCustomResolution: return "Restore Custom Resolution Option"
         case .touchModeExperimental: return "Touch Mode"
         case .relativeTouchSlideThreshold: return "Slide Distance Threshold"
@@ -1297,6 +1299,7 @@ final class SettingsItemRegistry: ObservableObject {
     let softKeyboardToolbar = SettingsItemModel<Bool>(id: .softKeyboardToolbar, value: true)
     let softKeyboardHeight = SettingsItemModel<Double>(id: .softKeyboardHeight, value: 0)
     let rememberFoldState = SettingsItemModel<Bool>(id: .rememberFoldState, value: true)
+    let showInteractiveGuidesAutomatically = SettingsItemModel<Bool>(id: .showInteractiveGuidesAutomatically, value: true)
 
     // MARK: Experimental
 
@@ -1427,6 +1430,7 @@ final class SettingsItemRegistry: ObservableObject {
             softKeyboardToolbar.objectWillChange,
             softKeyboardHeight.objectWillChange,
             rememberFoldState.objectWillChange,
+            showInteractiveGuidesAutomatically.objectWillChange,
 
             // Experimental
             restoreCustomResolution.objectWillChange,
@@ -1992,6 +1996,7 @@ final class SettingsSession: NSObject, ObservableObject {
 #if !os(tvOS)
         itemRegistry.softKeyboardToolbar.value = snapshot.showKeyboardToolbar
         itemRegistry.softKeyboardHeight.value = snapshot.softKeyboardHeight
+        itemRegistry.showInteractiveGuidesAutomatically.value = snapshot.showInteractiveGuidesAutomatically
 #endif
         itemRegistry.rememberFoldState.value = snapshot.rememberFoldState
         pendingInitialSettingsMenuOffsetY = snapshot.settingsMenuOffset.map { CGFloat(truncating: $0) } ?? 0
@@ -3618,6 +3623,13 @@ final class SettingsSession: NSObject, ObservableObject {
                 onValueChanged: { session in
                     session.rememberFoldStateChanged()
                 }
+            ),
+            toggleItem(
+                \.showInteractiveGuidesAutomatically,
+                isAvailable: !PublicUtils.isTVOS,
+                onValueChanged: { session in
+                    session.showInteractiveGuidesAutomaticallyChanged()
+                }
             )
         ]
     }
@@ -4834,6 +4846,9 @@ final class SettingsSession: NSObject, ObservableObject {
             return
         }
         refreshTheme()
+#if !os(tvOS)
+        itemRegistry.showInteractiveGuidesAutomatically.value = OnboardingPreferences.automaticGuidesEnabled()
+#endif
         reloadGameProfileSettings()
     }
 
@@ -5037,6 +5052,9 @@ final class SettingsSession: NSObject, ObservableObject {
         settings.showKeyboardToolbar = itemRegistry.softKeyboardToolbar.value
         settings.softKeyboardHeight = Float(itemRegistry.softKeyboardHeight.value)
         settings.rememberFoldState = itemRegistry.rememberFoldState.value
+#if !os(tvOS)
+        OnboardingPreferences.setAutomaticGuidesEnabled(itemRegistry.showInteractiveGuidesAutomatically.value)
+#endif
         settings.settingsMenuOffset = NSNumber(value: Double(settingsMenuOffset))
 
         // MARK: Experimental
@@ -5114,6 +5132,15 @@ final class SettingsSession: NSObject, ObservableObject {
         let currentSettings = dataManager.retrieveSettings()
         currentSettings?.rememberFoldState = itemRegistry.rememberFoldState.value
         dataManager.saveData()
+    }
+
+    fileprivate func showInteractiveGuidesAutomaticallyChanged() {
+#if !os(tvOS)
+        OnboardingPreferences.setAutomaticGuidesEnabled(itemRegistry.showInteractiveGuidesAutomatically.value)
+        if settingsExpandedInStreamView {
+            StreamFrameViewController.sharedInstance()?.updateGamepadOverlayVisibilityForOnboarding()
+        }
+#endif
     }
 
     /// Persists only the Game Profile-owned item models. This is shared by
