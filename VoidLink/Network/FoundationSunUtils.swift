@@ -30,20 +30,26 @@ import Foundation
     // Keep consecutive changes in submission order.
     private static let bitrateQueue = DispatchQueue(label: "VoidLink.FoundationBitrate", qos: .userInitiated)
 
-    @objc(requestBitrateForHost:bitrate:completion:)
-    static func requestBitrate(for host: TemporaryHost, bitrate: Int, completion: @escaping (Bool) -> Void) {
+    @objc(requestBitrateForHost:bitrate:isCurrent:completion:)
+    static func requestBitrate(
+        for host: TemporaryHost, bitrate: Int,
+        isCurrent: @escaping () -> Bool, completion: @escaping (Bool) -> Void
+    ) {
         let manager = HttpManager(host: host)!
         let deadline = DispatchTime.now() + 8
         bitrateQueue.async {
+            guard DispatchQueue.main.sync(execute: isCurrent) else { return }
             let items = [
                 URLQueryItem(name: "clientname", value: "VoidLink"),
                 URLQueryItem(name: "bitrate", value: String(bitrate))
             ]
             let response = HttpResponse()
             // Building the request can trigger HTTPS port discovery.
-            if DispatchTime.now() < deadline,
-               let request = manager.makeHTTPSRequest(path: "/bitrate", queryItems: items, timeout: 5),
-               DispatchTime.now() < deadline {
+            let request = DispatchTime.now() < deadline
+                ? manager.makeHTTPSRequest(path: "/bitrate", queryItems: items, timeout: 5)
+                : nil
+            guard DispatchQueue.main.sync(execute: isCurrent) else { return }
+            if let request, DispatchTime.now() < deadline {
                 manager.executeRequestSynchronously(
                     HttpRequest.make(response: response, request: request),
                     deadline: deadline.rawValue

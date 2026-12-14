@@ -1330,10 +1330,14 @@ static NSMutableSet* hostList;
     }
 
     NSUInteger requestID = ++bitrateRequestID;
-    [FoundationSunUtils requestBitrateForHost:host bitrate:bitrateKbps completion:^(BOOL accepted) {
+    BOOL (^isCurrent)(void) = ^BOOL{
         StreamFrameViewController *stream = target;
-        if (accepted || requestID != self->bitrateRequestID || !stream ||
-            stream != self->streamFrameViewController || !self.isStreaming || !stream.viewIfLoaded.window) return;
+        return requestID == self->bitrateRequestID && stream &&
+               stream == self->streamFrameViewController && self.isStreaming;
+    };
+    [FoundationSunUtils requestBitrateForHost:host bitrate:bitrateKbps isCurrent:isCurrent completion:^(BOOL accepted) {
+        StreamFrameViewController *stream = target;
+        if (accepted || !isCurrent() || !stream.viewIfLoaded.window) return;
 
         NSString *message = [LocalizationHelper localizedStringForKey:@"Could not confirm the bitrate change. Adjust the bitrate again to retry, or reconnect."];
         [stream updateTransientHUDText:message position:TransientHUDPositionTopLeft duration:6];
