@@ -64,7 +64,7 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Moonlight uses the local network to connect to your gaming PC for streaming.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Request permission to access microphone (Requires Sunshine-Foundation, 仅支持Sunshine-Foundation)</string>
+	<string>Request permission to access microphone (Requires Sunshine-Foundation, 仅支持Sunshine-Foundation). Operate this by remote instead of controller (此处请用遥控操作)</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

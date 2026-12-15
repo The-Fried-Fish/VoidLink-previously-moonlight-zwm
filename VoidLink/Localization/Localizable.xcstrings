@@ -1,88 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Explore the widget keyboard." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Explore the widget keyboard."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ウィジェットキーボードを試してみてください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "了解控件键盘"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "了解控件鍵盤"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "了解控件鍵盤"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "위젯 키보드를 살펴보세요."
-          }
-        }
-      }
-    },
-    "Explore the standard gamepad layout." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Explore the standard gamepad layout."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "標準のゲームパッドレイアウトを試してみてください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "了解标准手柄游戏布局"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "了解標準手把遊戲佈局"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "了解標準手把遊戲佈局"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "기본 게임패드 레이아웃을 살펴보세요."
-          }
-        }
-      }
-    },
     "\nHost processing latency min/max/avg: %.1f/%.1f/%.1f ms" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11831,47 +11749,6 @@
         }
       }
     },
-    "Slide here, then release to close the gamepad components." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ここまでスライドして指を離し、ゲームパッドコンポーネントを閉じてください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "여기까지 밀고 떼면 게임패드 구성 요소가 닫혀요."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "滑动到此处，收起手柄组件"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "滑動到此處，收起手把組件"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "滑動到此處，收起手把組件"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slide here, then release to close the gamepad components."
-          }
-        }
-      }
-    },
     "Closes in %d s" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19040,6 +18917,88 @@
         }
       }
     },
+    "Explore the standard gamepad layout." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explore the standard gamepad layout."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "標準のゲームパッドレイアウトを試してみてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기본 게임패드 레이아웃을 살펴보세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "了解标准手柄游戏布局"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "了解標準手把遊戲佈局"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "了解標準手把遊戲佈局"
+          }
+        }
+      }
+    },
+    "Explore the widget keyboard." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explore the widget keyboard."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウィジェットキーボードを試してみてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위젯 키보드를 살펴보세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "了解控件键盘"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "了解控件鍵盤"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "了解控件鍵盤"
+          }
+        }
+      }
+    },
     "Explore widget folders" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24793,47 +24752,6 @@
         }
       }
     },
-    "Slide here, then release to open the mouse touchpad." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ここまでスライドして指を離し、マウスタッチパッドを開いてください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "여기까지 밀고 떼면 마우스 터치패드가 열려요."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "滑动到此处，打开鼠标触控板"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "滑動到此處，打開滑鼠觸控板"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "滑動到此處，打開滑鼠觸控板"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slide here, then release to open the mouse touchpad."
-          }
-        }
-      }
-    },
     "Keep the original layout orientation?" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -30459,88 +30377,6 @@
         }
       }
     },
-    "Slide here, then release to open the standard gamepad layout." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ここまでスライドして指を離し、標準のゲームパッドレイアウトを開いてください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "여기까지 밀고 떼면 기본 게임패드 레이아웃이 열려요."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "滑动到此处，打开标准手柄游戏布局"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "滑動到此處，打開標準手把遊戲佈局"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "滑動到此處，打開標準手把遊戲佈局"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slide here, then release to open the standard gamepad layout."
-          }
-        }
-      }
-    },
-    "Slide here, then release to open the widget keyboard." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slide here, then release to open the widget keyboard."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ここまでスライドして指を離し、ウィジェットキーボードを開いてください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "여기까지 밀고 떼면 위젯 키보드가 열려요."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "滑动到此处，打开控件键盘"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "滑動到此處，打開控件鍵盤"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "滑動到此處，打開控件鍵盤"
-          }
-        }
-      }
-    },
     "Open Toolbox in Streaming" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -33295,47 +33131,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按住 [控件選單]。"
-          }
-        }
-      }
-    },
-    "Slide here, then release to open the PC navigation components." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slide here, then release to open the PC navigation components."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ここまでスライドして指を離し、PCナビゲーションコンポーネントを開いてください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "여기까지 밀고 떼면 PC 탐색 구성 요소가 열려요."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "滑动到此处，打开 PC 导航组件"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "滑動到此處，打開 PC 導航元件"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "滑動到此處，打開 PC 導航元件"
           }
         }
       }
@@ -40268,6 +40063,252 @@
         }
       }
     },
+    "Slide here again, then release to close the secondary controls." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide here again, then release to close the secondary controls."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もう一度ここまでスライドして指を離し、サブコントロールを閉じてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 여기까지 밀고 떼면 하위 컨트롤이 닫혀요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑动到此处，收起二级控件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑動到此處，收起次級控件"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑動到此處，收起次級控件"
+          }
+        }
+      }
+    },
+    "Slide here, then release to close the gamepad components." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide here, then release to close the gamepad components."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ここまでスライドして指を離し、ゲームパッドコンポーネントを閉じてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기까지 밀고 떼면 게임패드 구성 요소가 닫혀요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑动到此处，收起手柄组件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑動到此處，收起手把組件"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑動到此處，收起手把組件"
+          }
+        }
+      }
+    },
+    "Slide here, then release to open the mouse touchpad." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide here, then release to open the mouse touchpad."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ここまでスライドして指を離し、マウスタッチパッドを開いてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기까지 밀고 떼면 마우스 터치패드가 열려요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑动到此处，打开鼠标触控板"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑動到此處，打開滑鼠觸控板"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑動到此處，打開滑鼠觸控板"
+          }
+        }
+      }
+    },
+    "Slide here, then release to open the PC navigation components." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide here, then release to open the PC navigation components."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ここまでスライドして指を離し、PCナビゲーションコンポーネントを開いてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기까지 밀고 떼면 PC 탐색 구성 요소가 열려요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑动到此处，打开 PC 导航组件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑動到此處，打開 PC 導航元件"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑動到此處，打開 PC 導航元件"
+          }
+        }
+      }
+    },
+    "Slide here, then release to open the standard gamepad layout." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide here, then release to open the standard gamepad layout."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ここまでスライドして指を離し、標準のゲームパッドレイアウトを開いてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기까지 밀고 떼면 기본 게임패드 레이아웃이 열려요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑动到此处，打开标准手柄游戏布局"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑動到此處，打開標準手把遊戲佈局"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑動到此處，打開標準手把遊戲佈局"
+          }
+        }
+      }
+    },
+    "Slide here, then release to open the widget keyboard." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide here, then release to open the widget keyboard."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ここまでスライドして指を離し、ウィジェットキーボードを開いてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기까지 밀고 떼면 위젯 키보드가 열려요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑动到此处，打开控件键盘"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑動到此處，打開控件鍵盤"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑動到此處，打開控件鍵盤"
+          }
+        }
+      }
+    },
     "Slide threshold: %.1f   " : {
       "extractionState" : "manual",
       "localizations" : {
@@ -40334,47 +40375,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "滑動到導覽按鍵並鬆開，收起導覽組件。"
-          }
-        }
-      }
-    },
-    "Slide here again, then release to close the secondary controls." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "もう一度ここまでスライドして指を離し、サブコントロールを閉じてください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "다시 여기까지 밀고 떼면 하위 컨트롤이 닫혀요."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "滑动到此处，收起二级控件"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "滑動到此處，收起次級控件"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "滑動到此處，收起次級控件"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slide here again, then release to close the secondary controls."
           }
         }
       }
@@ -45845,13 +45845,13 @@
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "按住 [LT] 完成发送 Enter，或用 iPhone 输入文本"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "按住 [LT] 完成發送Enter，或用 iPhone 輸入文本"
           }
         },
@@ -45882,6 +45882,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "iPhone/iPad에서 텍스트 입력 · ❮ 줄바꿈 · ⏯︎ 입력 끝내기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从 iPhone/iPad 输入文本 · ❮ 换行 · ⏯︎ 结束文本输入"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从 iPhone/iPad 输入文本 · ❮ 换行 · ⏯︎ 结束文本输入"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從 iPhone/iPad 輸入文本 · ❮ 換行 · ⏯︎ 結束文本輸入"
           }
         }
       }
