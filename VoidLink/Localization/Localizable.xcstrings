@@ -9949,7 +9949,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "여기까지 민 다음 손가락을 떼어 게임패드 구성 요소를 닫으세요."
+            "value" : "여기까지 밀고 떼면 게임패드 구성 요소가 닫혀요."
           }
         },
         "zh-Hans" : {
@@ -20790,7 +20790,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "여기까지 민 다음 손가락을 떼어 마우스 터치패드를 여세요."
+            "value" : "여기까지 밀고 떼면 마우스 터치패드가 열려요."
           }
         },
         "zh-Hans" : {
@@ -25526,7 +25526,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "여기까지 민 다음 손가락을 떼어 기본 게임패드 레이아웃을 여세요."
+            "value" : "여기까지 밀고 떼면 기본 게임패드 레이아웃이 열려요."
           }
         },
         "zh-Hans" : {
@@ -25567,7 +25567,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "여기까지 민 다음 손가락을 떼어 위젯 키보드를 여세요."
+            "value" : "여기까지 밀고 떼면 위젯 키보드가 열려요."
           }
         },
         "zh-Hans" : {
@@ -27916,7 +27916,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "여기까지 민 다음 손가락을 떼어 PC 탐색 구성 요소를 여세요."
+            "value" : "여기까지 밀고 떼면 PC 탐색 구성 요소가 열려요."
           }
         },
         "zh-Hans" : {
@@ -33789,7 +33789,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "다시 여기까지 민 다음 손가락을 떼어 하위 컨트롤을 닫으세요."
+            "value" : "다시 여기까지 밀고 떼면 하위 컨트롤이 닫혀요."
           }
         },
         "zh-Hans" : {
@@ -36695,7 +36695,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "위젯 조작 가이드는 VoidLink의 터치 스트리밍 조작 방식을 이해하는 데 매우 중요합니다. 가이드를 종료하시겠습니까?"
+            "value" : "위젯 조작 안내는 VoidLink의 터치 스트리밍 조작 방식을 익히는 데 중요해요. 안내를 끝낼까요?"
           }
         },
         "zh-Hans" : {
@@ -41053,7 +41053,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "언제든지 여기에서 위젯 조작 가이드를 다시 시작할 수 있습니다."
+            "value" : "위젯 조작 안내는 언제든 여기서 다시 시작할 수 있어요."
           }
         },
         "zh-Hans" : {
