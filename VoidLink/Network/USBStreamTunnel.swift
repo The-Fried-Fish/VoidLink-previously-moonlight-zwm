@@ -158,6 +158,8 @@ import UIKit
                 let tunnel = USBStreamTunnel(control: connection, session: message.session, hostID: hostID,
                                              hostName: name.isEmpty ? hostID.uuidString : name, ports: ports)
                 offers[hostID] = tunnel
+                // Record even short-lived offers while the host page is offscreen.
+                TipDialogCoordinator.usbHostDetected()
                 NSLog("USB tunnel offer accepted")
                 tunnel.monitorControl()
                 notifyChange()

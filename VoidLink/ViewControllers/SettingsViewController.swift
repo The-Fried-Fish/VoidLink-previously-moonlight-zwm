@@ -35,6 +35,7 @@ final class SettingsViewController: UIViewController, RearNavigationBarMenuDeleg
 #endif
     @IBOutlet var scrollView: UIScrollView!
     var parentStack: UIStackView!
+    let tipDialog = TipDialogCoordinator()
     weak var mainFrameViewController: MainFrameViewController?
     var controllerNavigationHighlightOverlayView: UIView?
     private(set) var currentSettingsMenuMode: SettingsMenuMode = .all
@@ -131,8 +132,19 @@ final class SettingsViewController: UIViewController, RearNavigationBarMenuDeleg
         }
     }
 
+    var hostTipButton: UIBarButtonItem? { tipDialog.hostTipButton }
+
+    func dismissSettingsTip() {
+        tipDialog.dismiss()
+    }
+
+    func settingsTipMenuWillMove(opening: Bool) {
+        tipDialog.menuWillMove(opening: opening)
+    }
+
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        tipDialog.menuViewWillDisappear()
         NotificationCenter.default.removeObserver(self)
     }
 

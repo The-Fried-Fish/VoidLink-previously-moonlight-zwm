@@ -1001,6 +1001,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 
 - (void)viewWillDisappear:(BOOL)animated {
     [super viewWillDisappear:animated];
+    [self dismissStreamWidgetTipsWithEndingSession:NO];
 }
 
 - (void)viewDidAppear:(BOOL)animated
@@ -1680,6 +1681,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 - (void)willMoveToParentViewController:(UIViewController *)parent {
     // Only cleanup when we're being destroyed
     if (parent == nil) {
+        [self dismissStreamWidgetTipsWithEndingSession:YES];
 #if !TARGET_OS_TV
         _streamConnected = NO;
         _pendingKeyboardMouseConnectionTip = NO;
@@ -2240,6 +2242,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 - (void)connectionTerminated:(int)errorCode {
 #if !TARGET_OS_TV
     dispatch_async(dispatch_get_main_queue(), ^{
+        [self dismissStreamWidgetTipsWithEndingSession:YES];
         self->_streamConnected = NO;
         self->_pendingKeyboardMouseConnectionTip = NO;
         self->_pendingKeyboardMouseStreamingTip = NO;

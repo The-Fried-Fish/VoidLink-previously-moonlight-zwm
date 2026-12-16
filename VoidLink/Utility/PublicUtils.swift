@@ -122,7 +122,7 @@ import StoreKit
     }()
 
     @MainActor @objc public static var isNonFoldableIPhone: Bool {
-        isIPhone && !isFoldableIPhone
+        isIPhone && !isFoldableRAMCached
     }
     
     private static let foldableRAMCacheLock = NSLock()

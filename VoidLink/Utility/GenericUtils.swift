@@ -55,40 +55,6 @@ import UIKit
         }
     }
 
-    @objc public static func handleFrameInterpolationPixelFormatTip(in vc: UIViewController?) {
-        let key = "hasShownFrameInterpolationPixelFormatTip"
-        guard !UserDefaults.standard.bool(forKey: key) else {
-            return
-        }
-        UserDefaults.standard.set(true, forKey: key)
-
-        AlertControllerUtil.showAlert(
-            in: vc,
-            title: LocalizationHelper.localizedString(forKey: "Tips"),
-            message: "\n\(LocalizationHelper.localizedString(forKey: "Most devices currently perform frame interpolation using 8-bit YUV 4:2:0 video-range buffers. If HDR or YUV 4:4:4 is enabled, both source and intermediate frames may be processed and rendered in this pixel format, while HDR color characteristics and metadata are preserved."))",
-            withCancel: false,
-            buttonTitle: LocalizationHelper.localizedString(forKey: "Got it!"),
-            countdown: 5
-        )
-    }
-
-    @objc public static func handleFrameInterpolationResolutionTip(in vc: UIViewController?) {
-        let key = "hasShownFrameInterpolationResolutionTip"
-        guard !UserDefaults.standard.bool(forKey: key) else {
-            return
-        }
-        UserDefaults.standard.set(true, forKey: key)
-
-        AlertControllerUtil.showAlert(
-            in: vc,
-            title: LocalizationHelper.localizedString(forKey: "Tips"),
-            message: LocalizationHelper.localizedString(forKey: "frameInterpolationResolutionTip"),
-            withCancel: false,
-            buttonTitle: LocalizationHelper.localizedString(forKey: "Got it!"),
-            countdown: 8
-        )
-    }
-
     @objc public static func handleFrameInterpolationAvailabilityTip(in vc: UIViewController?) -> Bool {
         guard #available(iOS 26.0, tvOS 26.0, *) else {
             AlertControllerUtil.showAlert(
@@ -117,61 +83,6 @@ import UIKit
         return true
     }
     
-    @objc public static func handleControllerEmulationTip(in vc: UIViewController?) {
-        let key = "hasShownControllerEmulationTip2"
-        guard !UserDefaults.standard.bool(forKey: key) else {
-            return
-        }
-        UserDefaults.standard.set(true, forKey: key)
-        
-        AlertControllerUtil.showAlert(
-            in: vc,
-            title: LocalizationHelper.localizedString(forKey: "Tips"),
-            message: LocalizationHelper.localizedString(forKey: "emulatedControllerTypeStackTip"),
-            withCancel: false,
-            buttonTitle: LocalizationHelper.localizedString(forKey: "Got it!"),
-            countdown: 7
-        )
-    }
-
-    @objc public static func handleFirstTappingPushToTalk(in vc: UIViewController?) {
-        DispatchQueue.main.async {
-            let key = "isFirstTappingPushToTalk"
-            guard !UserDefaults.standard.bool(forKey: key) else {
-                return
-            }
-            UserDefaults.standard.set(true, forKey: key)
-
-            AlertControllerUtil.showAlert(
-                in: vc,
-                title: LocalizationHelper.localizedString(forKey: "Voice Capture Mode"),
-                message: LocalizationHelper.localizedString(forKey: "firstTappingPushToTalkTip"),
-                withCancel: false,
-                buttonTitle: LocalizationHelper.localizedString(forKey: "Got it!"),
-                countdown: 6
-            )
-        }
-    }
-    
-    @objc public static func handleFirstReversingBarrelRoll(in vc: UIViewController?) {
-        DispatchQueue.main.async {
-            let key = "isFirstReversingBarrelRoll"
-            guard !UserDefaults.standard.bool(forKey: key) else {
-                return
-            }
-            UserDefaults.standard.set(true, forKey: key)
-
-            AlertControllerUtil.showAlert(
-                in: vc,
-                title: LocalizationHelper.localizedString(forKey: "Tips"),
-                message: LocalizationHelper.localizedString(forKey: "reverseBarrelRollStackTip"),
-                withCancel: false,
-                buttonTitle: LocalizationHelper.localizedString(forKey: "Got it!"),
-                countdown: 6
-            )
-        }
-    }
-        
     @objc public static func needUpdateDefaultSettings() -> Bool {
         // let key = "needUpdateDefaultSettings20260226-1"
         // let key = "needUpdateDefaultSettings20260408-3"
@@ -246,38 +157,6 @@ import UIKit
         return false
     }
     
-    @objc public static var hasTappedVelocityBasedTouchpad = false
-    @objc public static func isFirstTappingVelocityBasedTouchpad() -> Bool {
-        guard !hasTappedVelocityBasedTouchpad else { return false }
-        hasTappedVelocityBasedTouchpad = true
-        let key = "hasTappedVelocityBasedTouchpad6"
-        let defaults = UserDefaults.standard
-        let launchedBefore = defaults.bool(forKey: key)
-        if !launchedBefore {
-            defaults.set(true, forKey: key)
-            return true
-        }
-        return false
-    }
-    @objc public static func handleVelocityBasedTouchpadTip(in vc: UIViewController?) {
-        if isFirstTappingVelocityBasedTouchpad() {
-            AlertControllerUtil.cancelButtonString = LocalizationHelper.localizedString(forKey: "Detailed Tutorial")
-            AlertControllerUtil.showAlert(
-                in: vc,
-                title: LocalizationHelper.localizedString(forKey: "Tips"),
-                message: "\n\(LocalizationHelper.localizedString(forKey: "velocityBasedTouchpadTip"))",
-                withCancel: true,
-                buttonTitle: LocalizationHelper.localizedString(forKey: "Got it!"),
-                countdown: 5,
-                completion: {
-                    if AlertControllerUtil.actionCancelled {
-                        PublicUtils.openUrl(LocalizationHelper.localizedString(forKey: "velocityBasedTouchpadLink"))
-                    }
-                }
-            )
-        }
-    }
-    
     @objc public static var hasTappedSlideAndHoldFolderButton = false
     @objc public static func isFirstTappingSlideAndHoldFolderButton() -> Bool {
         guard !hasTappedSlideAndHoldFolderButton else { return false }
@@ -319,100 +198,6 @@ import UIKit
         }
     }
     
-    @objc public static var hasTappedOnscreenGyroButton = false
-    @objc public static func isFirstTappingOnscreenGyroButton() -> Bool {
-        guard !hasTappedOnscreenGyroButton else { return false }
-        hasTappedOnscreenGyroButton = true
-        let key = "hasTappedOnscreenGyroButton"
-        let defaults = UserDefaults.standard
-        let launchedBefore = defaults.bool(forKey: key)
-        if !launchedBefore {
-            defaults.set(true, forKey: key)
-            return true
-        }
-        return false
-    }
-    @objc public static func handleGyroButtonTip(in vc: UIViewController?) {
-        if isFirstTappingOnscreenGyroButton() {
-            AlertControllerUtil.cancelButtonString = LocalizationHelper.localizedString(forKey: "Detailed Tutorial")
-            AlertControllerUtil.showAlert(
-                in: vc,
-                title: LocalizationHelper.localizedString(forKey: "Tips"),
-                message: "\n\(LocalizationHelper.localizedString(forKey: "gyroButtonTip"))",
-                withCancel: true,
-                buttonTitle: LocalizationHelper.localizedString(forKey: "Got it!"),
-                countdown: 5,
-                completion: {
-                    if AlertControllerUtil.actionCancelled {
-                        PublicUtils.openUrl(LocalizationHelper.localizedString(forKey: "yourMotionControlSoution"))
-                    }
-                }
-            )
-        }
-    }
-    
-    @objc public static var hasTappedButtonModeSelector = false
-    @objc public static func isFirstTappingButtonModeSelector() -> Bool {
-        guard !hasTappedButtonModeSelector else { return false }
-        hasTappedButtonModeSelector = true
-        let key = "hasTappedButtonModeSelector3"
-        let defaults = UserDefaults.standard
-        let launchedBefore = defaults.bool(forKey: key)
-        if !launchedBefore {
-            defaults.set(true, forKey: key)
-            return true
-        }
-        return false
-    }
-    @objc public static func handleButtonModeTip(in vc: UIViewController?) {
-        if isFirstTappingButtonModeSelector() {
-            AlertControllerUtil.showAlert(
-                in: vc,
-                title: LocalizationHelper.localizedString(forKey: "Tips"),
-                message: "\n\(LocalizationHelper.localizedString(forKey: "buttonModeTip"))",
-                withCancel: false,
-                buttonTitle: LocalizationHelper.localizedString(forKey: "Tutorial"),
-                countdown: 3,
-                completion: {
-                    PublicUtils.openUrl(LocalizationHelper.localizedString(forKey: "buttonModeLink"))
-                }
-            )
-        }
-    }
-
-    
-    @objc public static var hasTappedStickWheel = false
-    @objc public static func isFirstTappingStickWheel() -> Bool {
-        guard !hasTappedStickWheel else { return false }
-        hasTappedStickWheel = true
-        let key = "hasTappedStickWheel"
-        let defaults = UserDefaults.standard
-        let launchedBefore = defaults.bool(forKey: key)
-        if !launchedBefore {
-            defaults.set(true, forKey: key)
-            return true
-        }
-        return false
-    }
-    @objc public static func handleStickWheelTip(in vc: UIViewController?) {
-        if isFirstTappingStickWheel() {
-            AlertControllerUtil.cancelButtonString = LocalizationHelper.localizedString(forKey: "Detailed Tutorial")
-            AlertControllerUtil.showAlert(
-                in: vc,
-                title: LocalizationHelper.localizedString(forKey: "Tips"),
-                message: "\n\(LocalizationHelper.localizedString(forKey: "stickWheelTip"))",
-                withCancel: true,
-                buttonTitle: LocalizationHelper.localizedString(forKey: "Got it!"),
-                countdown: 5,
-                completion: {
-                    if AlertControllerUtil.actionCancelled {
-                        PublicUtils.openUrl(LocalizationHelper.localizedString(forKey: "stickWheelLink"))
-                    }
-                }
-            )
-        }
-    }
-    
     @objc public static var hasTappedWidgetPanel = false
     @objc public static func isFirstTappingWidgetPanel() -> Bool {
         guard !hasTappedWidgetPanel else { return false }
@@ -445,34 +230,6 @@ import UIKit
         }
     }
     
-    @objc public static var hasChangedTouchMode = false
-    @objc public static func isFirstChangingTouchMode() -> Bool {
-        guard !hasChangedTouchMode else { return false }
-        hasChangedTouchMode = true
-        let key = "hasChangedTouchMode5"
-        let defaults = UserDefaults.standard
-        let launchedBefore = defaults.bool(forKey: key)
-        if !launchedBefore {
-            defaults.set(true, forKey: key)
-            return true
-        }
-        return false
-    }
-    @objc public static func handleTouchModeChangingTip(in vc: UIViewController?) {
-        if isFirstChangingTouchMode() {
-            AlertControllerUtil.showAlert(
-                in: vc,
-                title: LocalizationHelper.localizedString(forKey: "Tips"),
-                message: "\n\(LocalizationHelper.localizedString(forKey: "touchModeStackTip"))",
-                withCancel: false,
-                buttonTitle: LocalizationHelper.localizedString(forKey: "Got it!"),
-                countdown: 6,
-                completion: {
-                }
-            )
-        }
-    }
-
     @objc public static func isFirstTappingInputAccessoryBar() -> Bool {
         let key = "isFirstTappingInputAccessoryBar"
         let defaults = UserDefaults.standard
@@ -554,58 +311,6 @@ import UIKit
         }
     }
     
-    @objc public static func isFirstSettingHighBitrate() -> Bool {
-        let key = "isFirstSettingHighBitrate123"
-        let defaults = UserDefaults.standard
-        let launchedBefore = defaults.bool(forKey: key)
-        if !launchedBefore {
-            defaults.set(true, forKey: key)
-            return true
-        }
-        return false
-    }
-    @objc public static func handleFirstSettingHighBitrate(in vc: UIViewController?, handler: @escaping () -> Void) {
-        if isFirstSettingHighBitrate() {
-            AlertControllerUtil.cancelButtonString = "Learn More".localized
-            AlertControllerUtil.showAlert(
-                in: vc,
-                title: "Tips".localized,
-                message: "highBitrateTip".localized,
-                withCancel: true,
-                buttonTitle: "Got it!".localized,
-                countdown: 6,
-                completion: {
-                    handler()
-                }
-            )
-        }
-    }
-    
-    @objc public static func handleFirstSettingNativeTrackpad(in vc: UIViewController?) {
-        DispatchQueue.main.async {
-            let key = "isFirstSettingNativeTrackpad3"
-            guard !UserDefaults.standard.bool(forKey: key) else {
-                return
-            }
-            UserDefaults.standard.set(true, forKey: key)
-
-            AlertControllerUtil.showAlert(
-                in: vc,
-                title: LocalizationHelper.localizedString(forKey: "Tips"),
-                message: LocalizationHelper.localizedString(forKey: "nativeTrackpadTip"),
-                withCancel: true,
-                buttonTitle: LocalizationHelper.localizedString(forKey: "Learn More"),
-                countdown: 0,
-                completion: {
-                    if !AlertControllerUtil.actionCancelled {
-                        PublicUtils.openUrl("nativeTrackpadHostLink".localized)
-                    }
-                }
-            )
-        }
-    }
-
-
     @objc public static func isFirstEditingToolbox() -> Bool {
         let key = "isFirstEditingToolbox"
         let defaults = UserDefaults.standard
@@ -667,64 +372,6 @@ import UIKit
         )
     }
     
-    @objc public static func isFirstEnablingEmulatedGyroMode() -> Bool {
-        let key = "hasEnabledEmulatedGyroMode20260825"
-        let defaults = UserDefaults.standard
-        let launchedBefore = defaults.bool(forKey: key)
-        if !launchedBefore {
-            defaults.set(true, forKey: key)
-            return true
-        }
-        return false
-    }
-    
-    @objc public static func handleEmulatedGyroModeTip(in vc: UIViewController?) {
-        if isFirstEnablingEmulatedGyroMode() {
-            AlertControllerUtil.showAlert(
-                in: vc,
-                title: LocalizationHelper.localizedString(forKey: "Tips"),
-                message: "\n\(LocalizationHelper.localizedString(forKey: "emulatedGyroModeDisablesBuiltinMotionControlTip"))",
-                withCancel: false,
-                buttonTitle: LocalizationHelper.localizedString(forKey: "This tip won't be shown again"),
-                countdown: 7
-            )
-        }
-    }
-    
-    private static let usbWiredStreamingButtonTappedKey = "hasTappedUSBWiredStreamingButton"
-
-    @objc public static func hasTappedUSBWiredStreamingButton() -> Bool {
-        UserDefaults.standard.bool(forKey: usbWiredStreamingButtonTappedKey)
-    }
-
-    @objc public static func markUSBWiredStreamingButtonTapped() {
-        UserDefaults.standard.set(true, forKey: usbWiredStreamingButtonTappedKey)
-    }
-
-    @objc public static func handleWiredStreamingTip(in vc: UIViewController?, completion: @escaping () -> Void) {
-        AlertControllerUtil.autoCompletion = false
-        AlertControllerUtil.cancelButtonString = "Get Foundation Sunshine"
-        AlertControllerUtil.showAlert(
-            in: vc,
-            title: "Tips".localized,
-            message: (PublicUtils.isRunningOnMacAsiPadApp ? "wiredStreamingTipMac" : "wiredStreamingTip").localized,
-            withCancel: true,
-            buttonTitle: "This tip won't be shown again".localized,
-            countdown: 6,
-            completion: {
-                let opensFoundationSunshine = AlertControllerUtil.actionCancelled
-                let alert = AlertControllerUtil.alertController
-                DispatchQueue.main.async {
-                    AlertControllerUtil.afterActionDismissal(of: alert) {
-                        completion()
-                        if opensFoundationSunshine {
-                            PublicUtils.openUrl("wiredStreamingSunshineLink".localized)
-                        }
-                    }
-                }
-            })
-    }
-
     private static let clipboardReadAuthorizationTipKey = "hasShownClipboardReadAuthorizationTip76"
     private static weak var clipboardReadAuthorizationAlert: UIAlertController?
 

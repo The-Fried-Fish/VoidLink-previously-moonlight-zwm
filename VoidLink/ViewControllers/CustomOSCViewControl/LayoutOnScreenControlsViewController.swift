@@ -102,6 +102,7 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
     @IBOutlet weak var tipTitleLabel: UILabel!
     @IBOutlet weak var mouseDownButtonStack: UIStackView!
     @IBOutlet weak var mouseButtonDownSelector: UISegmentedControl!
+    private let tipDialog = TipDialogCoordinator()
     @IBOutlet weak var buttonModeStack: UIStackView!
     @IBOutlet weak var buttonModeSelector: UISegmentedControl!
     
@@ -554,6 +555,7 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
     }
 
     override func viewWillDisappear(_ animated: Bool) {
+        tipDialog.dismiss()
         OnScreenWidgetView.editMode = false
         OnScreenWidgetView.isTweakingHighlight = false
         for case let widget as OnScreenWidgetView in onScreenWidgetViews {
@@ -2704,7 +2706,7 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
             case ButtonMode.tapToToggle.rawValue where selectedWidget.isRegularFunctionalButton && !selectedWidget.isTapToToggleException:
                 self.handleInvalidButtonModeTipsFor(widget: selectedWidget, sender: sender)
             default:
-                GenericUtils.handleButtonModeTip(in: self)
+                tipDialog.probeCapsule(.buttonMode, in: self)
                 selectedWidget.buttonMode = ButtonMode(rawValue: sender.selectedSegmentIndex) ?? .slideToToggle
             }
         }

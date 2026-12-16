@@ -75,7 +75,6 @@ static NSArray<UIBarButtonItem *> *VLBarButtonItems(UIBarButtonItem *first, UIBa
     UIBarButtonItem* _helpButton;
 #if !TARGET_OS_TV
     UIBarButtonItem *_usbHostsButton;
-    BOOL _wiredStreamingTipVisible;
 #endif
     UIBarButtonItem* _upButton;
     UIBarButtonItem* _hostSettingsButton;
@@ -543,7 +542,7 @@ static NSMutableSet* hostList;
     }
     self.collectionView.hidden = YES;
     [self updateTitle];
-    self.navigationItem.rightBarButtonItems = [self hostPageRightBarButtonItems];
+    [self setHostRightBarButtonItems:[self hostPageRightBarButtonItems]];
     self.revealViewController.mainFrameIsInHostView = true;  // to allow orientation change only in app view, tell top view controller the mainframe is not in host view
     
     if (@available(iOS 13.0, *)){
@@ -594,6 +593,7 @@ static NSMutableSet* hostList;
 
 - (void)switchToAppView{
 #if !TARGET_OS_TV
+    [self dismissUSBTip];
     if (_selectedHost.usesUSBStreamTunnel && ![USBStreamTunnel isActiveForSessionID:_selectedHost.usbTunnelSessionID]) {
         [self switchToHostView];
         [self hideLoadingFrame:nil];
@@ -618,8 +618,8 @@ static NSMutableSet* hostList;
     // [self.collectionView setContentOffset:CGPointZero animated:NO];
     
     [self attachWaterMark];
-    self.navigationItem.rightBarButtonItems = PublicUtils.isTVOS
-        ? VLBarButtonItems(_upButton, nil) : VLBarButtonItems(_upButton, _hostSettingsButton);
+    [self setHostRightBarButtonItems:PublicUtils.isTVOS
+        ? VLBarButtonItems(_upButton, nil) : VLBarButtonItems(_upButton, _hostSettingsButton)];
     self.revealViewController.mainFrameIsInHostView = false;
     // [self disableNavigation];
     [self updateTitle];
@@ -1642,6 +1642,7 @@ static NSMutableSet* hostList;
     revealController.navBarMenuDelegate = self.settingsViewController;
     
     _settingsViewExpanded = position != FrontViewPositionLeft;
+    [self.settingsViewController settingsTipMenuWillMoveWithOpening:_settingsViewExpanded];
     if (position == FrontViewPositionLeft) {
         if (@available(iOS 13.0, *)){
             self.settingsExpandedInStreamView = false;
@@ -2248,7 +2249,7 @@ static NSMutableSet* hostList;
 
 
 
-    self.navigationItem.rightBarButtonItems = [self hostPageRightBarButtonItems];
+    [self setHostRightBarButtonItems:[self hostPageRightBarButtonItems]];
 
     // Set the side bar button action. When it's tapped, it'll show the sidebar.
 
@@ -2874,6 +2875,7 @@ static NSMutableSet* hostList;
 
 - (void)viewWillDisappear:(BOOL)animated{
     [super viewWillDisappear:animated];
+    [self.settingsViewController dismissSettingsTip];
     [_discoveryTitleAnimator pause];
     [_deeplinkCoordinator viewWillLeave];
     [_foregroundHostUpdateTimer invalidate];
@@ -2979,12 +2981,18 @@ static NSMutableSet* hostList;
     });
 }
 
+// Preserve the active tip when USB discovery or a page change rebuilds the button list.
+- (void)setHostRightBarButtonItems:(NSArray<UIBarButtonItem *> *)items {
+    UIBarButtonItem *tip = self.settingsViewController.hostTipButton;
+    self.navigationItem.rightBarButtonItems = tip ? [items arrayByAddingObject:tip] : items;
+}
+
 - (NSArray<UIBarButtonItem *> *)hostPageRightBarButtonItems {
 #if TARGET_OS_TV
     return @[];
 #else
     NSMutableArray<UIBarButtonItem *> *items = [VLBarButtonItems(_helpButton, _addHostButton) mutableCopy];
-    if ([GenericUtils hasTappedUSBWiredStreamingButton] && !_wiredStreamingTipVisible &&
+    if (![self needsUSBTip] &&
         [USBStreamTunnel detectedHosts].count == 0) return items;
     if (!_usbHostsButton) {
         _usbHostsButton = [[UIBarButtonItem alloc] initWithTitle:@"USB" style:UIBarButtonItemStylePlain
@@ -3005,24 +3013,12 @@ static NSMutableSet* hostList;
 }
 
 #if !TARGET_OS_TV
-- (void)showWiredStreamingTip {
-    _wiredStreamingTipVisible = YES;
-    __weak typeof(self) weakSelf = self;
-    [GenericUtils handleWiredStreamingTipIn:self completion:^{
-        __strong typeof(weakSelf) self = weakSelf;
-        if (!self) return;
-        self->_wiredStreamingTipVisible = NO;
-        if (!self->_enteredAppView && ![self isStreaming]) {
-            self.navigationItem.rightBarButtonItems = [self hostPageRightBarButtonItems];
-        }
-    }];
-}
-
 - (void)usbTunnelOffersDidChange:(NSNotification *)notification {
     [self refreshUSBHostView];
 }
 
 - (void)refreshUSBHostView {
+    if (![self needsUSBTip]) [self dismissUSBTip];
     if ([self isStreaming]) return;
 
     if (_enteredAppView && _selectedHost.usesUSBStreamTunnel &&
@@ -3030,21 +3026,19 @@ static NSMutableSet* hostList;
         [self switchToHostView];
         [self hideLoadingFrame:nil];
     } else if (!_enteredAppView) {
-        self.navigationItem.rightBarButtonItems = [self hostPageRightBarButtonItems];
+        [self setHostRightBarButtonItems:[self hostPageRightBarButtonItems]];
     }
 }
 
 - (void)showDetectedUSBHosts {
-    if (_wiredStreamingTipVisible) return;
-    if (![GenericUtils hasTappedUSBWiredStreamingButton]) {
-        [GenericUtils markUSBWiredStreamingButtonTapped];
-        [self showWiredStreamingTip];
+    NSString *hostID = [[[USBStreamTunnel detectedHosts] allKeys] sortedArrayUsingSelector:@selector(compare:)].firstObject;
+    if (!hostID) {
+        __weak typeof(self) weakSelf = self;
+        [self showUSBTipWithDismissal:^{ [weakSelf refreshUSBHostView]; }];
         return;
     }
 
-    NSString *hostID = [[[USBStreamTunnel detectedHosts] allKeys] sortedArrayUsingSelector:@selector(compare:)].firstObject;
-    if (!hostID) return;
-
+    [self dismissUSBTip];
     [USBStreamTunnel activateHostID:hostID completion:^(TemporaryHost *host) {
         if (!host) {
             [self refreshUSBHostView];

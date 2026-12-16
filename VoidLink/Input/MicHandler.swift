@@ -506,7 +506,9 @@ public class MicHandler: NSObject {
             return
         }
         
-        GenericUtils.handleFirstTappingPushToTalk(in: StreamFrameViewController.sharedInstance())
+        DispatchQueue.main.async {
+            TipDialogCoordinator.probeStream(.pushToTalk, in: StreamFrameViewController.sharedInstance())
+        }
         
         guard bufferQueue.sync(execute: { micMuted != muteMic }) else { return }
         let resume = muteMic ? isRecording : (resumeCaptureAfterMute || playbackSessionBeforeCapture != nil)
