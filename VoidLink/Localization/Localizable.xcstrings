@@ -643,6 +643,132 @@
         }
       }
     },
+    "Tap the host icon to open Host Settings (custom resolutions, IP management)." : {
+      "comment" : "Host card first-touch onboarding guide.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the host icon to open Host Settings (custom resolutions, IP management)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ホストアイコンをタップしてホスト設定（カスタム解像度、IP管理）を開きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "호스트 아이콘을 눌러 호스트 설정(사용자 지정 해상도, IP 관리)을 열어요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击主机图标打开主机设置（自定义分辨率、IP管理）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下主機圖示以開啟主機設定（自訂解析度、IP管理）。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下主機圖示以開啟主機設定（自訂解像度、IP管理）。"
+          }
+        }
+      }
+    },
+    "Tap the host icon to open Host Settings (display policies, custom resolutions, IP management)." : {
+      "comment" : "Host card first-touch onboarding guide.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the host icon to open Host Settings (display policies, custom resolutions, IP management)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ホストアイコンをタップしてホスト設定（ディスプレイポリシー、カスタム解像度、IP管理）を開きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "호스트 아이콘을 눌러 호스트 설정(디스플레이 정책, 사용자 지정 해상도, IP 관리)을 열어요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击主机图标打开主机设置（显示策略、自定义分辨率、IP管理）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下主機圖示以開啟主機設定（顯示策略、自訂解析度、IP管理）。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下主機圖示以開啟主機設定（顯示策略、自訂解像度、IP管理）。"
+          }
+        }
+      }
+    },
+    "The beacon icon represents Foundation-Sunshine. The Wi-Fi icon represents a generic Sunshine host." : {
+      "comment" : "Host card first-touch onboarding guide.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The beacon icon represents Foundation-Sunshine. The Wi-Fi icon represents a generic Sunshine host."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ビーコンアイコンはFoundation-Sunshineを、Wi-Fiアイコンは通常のSunshineを表します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비콘 아이콘은 Foundation-Sunshine을, Wi-Fi 아이콘은 일반 Sunshine을 뜻해요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“信标”图标代表 Sunshine 基地版，Wi-Fi 图标代表普通 Sunshine。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「信標」圖示代表 Sunshine 基地版，Wi-Fi 圖示代表一般 Sunshine。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「信標」圖示代表 Sunshine 基地版，Wi-Fi 圖示代表一般 Sunshine。"
+          }
+        }
+      }
+    },
     "[ Bring up soft keyboard ]" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -43104,42 +43230,6 @@
         }
       }
     },
-    "Tap the host icon to open Host Settings." : {
-      "comment" : "Host card first-touch onboarding guide.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ホストアイコンをタップしてホスト設定を開きます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "호스트 아이콘을 누르면 호스트 설정이 열려요."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "点击主机图标打开主机设置"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "點一下主機圖示以開啟主機設定"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "點一下主機圖示以開啟主機設定"
-          }
-        }
-      }
-    },
     "Tap the host icon to preset multiple custom resolutions in Host Settings. You can hide this option and restore it in the Experimental section." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -48347,42 +48437,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "滾輪觸控板"
-          }
-        }
-      }
-    },
-    "When online, a beacon icon means the host runs Sunshine that supports display policies configured by VoidLink, such as Foundation Sunshine. A Wi-Fi signal icon means the host runs standard Sunshine." : {
-      "comment" : "Host card first-touch onboarding guide.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "オンライン時、ビーコンアイコンが表示されているホストは、Foundation SunshineなどVoidLinkからのディスプレイポリシー設定に対応したSunshineを実行しています。Wi-Fiアイコンは通常のSunshineを実行していることを示します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "온라인일 때 비콘 아이콘은 Foundation Sunshine처럼 VoidLink의 디스플레이 설정을 지원하는 Sunshine이라는 뜻이에요. Wi-Fi 아이콘은 일반 Sunshine이에요."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在线时显示信标图案，代表主机运行支持由VoidLink配置显示策略的Sunshine, 如 Foundation Sunshine (Sunshine 基地版)。显示WiFi信号图案，代表主机运行普通 Sunshine。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在線上時顯示信標圖示，表示主機執行支援由 VoidLink 設定顯示策略的 Sunshine，例如 Foundation Sunshine（Sunshine 基地版）。顯示 Wi-Fi 訊號圖示，表示主機執行一般 Sunshine。"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在線上時顯示信標圖示，表示主機執行支援由 VoidLink 設定顯示策略的 Sunshine，例如 Foundation Sunshine（Sunshine 基地版）。顯示 Wi-Fi 訊號圖示，表示主機執行一般 Sunshine。"
           }
         }
       }
