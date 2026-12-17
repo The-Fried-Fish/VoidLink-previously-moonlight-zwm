@@ -28,29 +28,20 @@ final class TipDialogCoordinator {
 
         var dismissalKey: String {
             switch self {
-            // case .touchMode: return "hasChangedTouchMode5" // current original token
-            // case .touchMode: return "hasChangedTouchMode8" // previous test token
-            case .touchMode: return "hasChangedTouchMode9"
-            // case .nativeTrackpad: return "isFirstSettingNativeTrackpad3" // current original token
-            case .nativeTrackpad: return "isFirstSettingNativeTrackpad5"
-            // case .interpolationPixelFormat: return "hasShownFrameInterpolationPixelFormatTip" // current original token
-            case .interpolationPixelFormat: return "hasShownFrameInterpolationPixelFormatTip2"
-            // case .interpolationResolution: return "hasShownFrameInterpolationResolutionTip" // current original token
-            case .interpolationResolution: return "hasShownFrameInterpolationResolutionTip2"
-            // case .controllerEmulation: return "hasShownControllerEmulationTip2" // current original token
-            case .controllerEmulation: return "hasShownControllerEmulationTip3"
-            // case .emulatedGyro: return "hasEnabledEmulatedGyroMode20260825" // current original token
-            case .emulatedGyro: return "hasEnabledEmulatedGyroMode20260826"
-            // case .reverseBarrelRoll: return "isFirstReversingBarrelRoll" // current original token
-            case .reverseBarrelRoll: return "isFirstReversingBarrelRoll2"
-            // case .highBitrate: return "isFirstSettingHighBitrate123" // current original token
-            case .highBitrate: return "isFirstSettingHighBitrate124"
+            case .touchMode: return "hasChangedTouchMode5" // current original token
+            case .nativeTrackpad: return "isFirstSettingNativeTrackpad3" // current original token
+            case .interpolationPixelFormat: return "hasShownFrameInterpolationPixelFormatTip" // current original token
+            case .interpolationResolution: return "hasShownFrameInterpolationResolutionTip" // current original token
+            case .controllerEmulation: return "hasShownControllerEmulationTip2" // current original token
+            case .emulatedGyro: return "hasEnabledEmulatedGyroMode20260825" // current original token
+            case .reverseBarrelRoll: return "isFirstReversingBarrelRoll" // current original token
+            case .highBitrate: return "isFirstSettingHighBitrate123" // current original token
             case .wiredStreaming: return "hasTappedUSBWiredStreamingButton"
             case .stickWheel, .rightStickWheel: return "hasTappedStickWheel"
             case .velocityPad: return "hasTappedVelocityBasedTouchpad6"
             case .gyroButton: return "hasTappedOnscreenGyroButton"
             case .pushToTalk: return "isFirstTappingPushToTalk"
-            case .softKeyboardToolbar: return "isFirstTappingInputAccessoryBar6"
+            case .softKeyboardToolbar: return "isFirstTappingInputAccessoryBar"
             case .buttonMode: return "hasTappedButtonModeSelector3"
             }
         }
