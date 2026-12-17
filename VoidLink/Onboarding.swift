@@ -1647,7 +1647,7 @@ enum OnboardingTerminationUI {
             action(self)
         }
         pendingClose = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: work)
     }
 
     private func beginNavigationCleanup() {
