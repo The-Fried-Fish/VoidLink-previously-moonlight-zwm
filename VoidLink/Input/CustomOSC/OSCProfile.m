@@ -261,6 +261,7 @@
     copy.touchPointerVelocityFactor = self.touchPointerVelocityFactor;
     copy.normalizedStreamViewOffset = self.normalizedStreamViewOffset;
     copy.streamViewScale = self.streamViewScale;
+    copy.dualSenseTransient = self.dualSenseTransient;
     copy.gamepadOverlayEnabled = self.gamepadOverlayEnabled;
     copy.pressureCurvePoints = [[NSMutableArray alloc] initWithArray:self.pressureCurvePoints copyItems:YES];
     // copy.initialTouchPressureCurvePoints = [[NSMutableArray alloc] initWithArray:self.initialTouchPressureCurvePoints copyItems:YES];

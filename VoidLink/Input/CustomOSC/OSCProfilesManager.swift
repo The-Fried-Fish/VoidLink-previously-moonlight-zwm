@@ -273,8 +273,26 @@ class OSCProfilesManager: NSObject {
             let fileData = try Data(contentsOf: URL(fileURLWithPath: filePath), options: .mappedIfSafe)
             let profilePayloadData = try ProfileFileContainer.unpackedData(from: fileData)
             if let profilesEncoded = try NSKeyedUnarchiver.unarchivedObject(ofClasses: [NSMutableData.self, NSMutableArray.self], from: profilePayloadData) as? NSMutableArray {
-                let templateNames = decodeProfiles(from: profilesEncoded).compactMap { ($0 as? OSCProfile)?.name }
-                importEncodedProfiles(profilesEncoded)
+                let templates = decodeProfiles(from: profilesEncoded)
+                let templateNames = templates.compactMap { ($0 as? OSCProfile)?.name }
+                // Refresh the import base from persistence rather than a possibly stale cache.
+                let persistedProfiles = getAllProfiles()
+                let defaultLayoutIndex = templates.indexOfObject(passingTest: { profile, _, _ in
+                    (profile as? OSCProfile)?.name == "Default"
+                })
+                if persistedProfiles.count > 0, defaultLayoutIndex != NSNotFound {
+                    // Preserve the user's non-layout settings; only these template fields change.
+                    guard let merged = persistedProfiles.compactMap({ $0 as? OSCProfile }).first(where: { $0.name == "Default" }),
+                          let template = templates[defaultLayoutIndex] as? OSCProfile else { return }
+                    merged.name = template.name
+                    merged.layoutOrientation = template.layoutOrientation
+                    merged.embedWithDefaultLayout = template.embedWithDefaultLayout
+                    merged.buttonStatesEncoded = NSMutableArray(array: template.buttonStatesEncoded.map { $0 }, copyItems: true)
+                    merged.unfoldedExclusiveFolderSequence = template.unfoldedExclusiveFolderSequence
+                    merged.postExclusiveUnfoldedSequences = template.postExclusiveUnfoldedSequences
+                    templates.replaceObject(at: defaultLayoutIndex, with: merged)
+                }
+                importEncodedProfiles(encodedProfiles(from: templates))
                 UserDefaults.standard.set(Array(Set(templateNames)).sorted(), forKey: Self.templateProfileNamesKey)
                 if let selectedIndex = selectedIndex {
                     setProfileToSelected(selectedIndex)
