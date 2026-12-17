@@ -277,7 +277,7 @@ final class TipDialogCoordinator {
         }
     }
 
-    var hostTipButton: UIBarButtonItem? { overlay?.installedHostButton }
+    var hostTipButton: UIBarButtonItem? { overlay?.installedRightHostButton }
 
     func refreshPlacement() {
         overlay?.setNeedsLayout()
@@ -353,8 +353,9 @@ private final class TipOverlay: UIView {
     weak var host: MainFrameViewController?
     weak var reveal: SWRevealViewController?
     private weak var buttonItem: UINavigationItem?
-    var installedHostButton: UIBarButtonItem? {
-        guard let hostItem, buttonItem === hostItem else { return nil }
+    private var installedOnLeft = false
+    var installedRightHostButton: UIBarButtonItem? {
+        guard !installedOnLeft, let hostItem, buttonItem === hostItem else { return nil }
         return tipButton
     }
 
@@ -460,7 +461,15 @@ private final class TipOverlay: UIView {
             removeBarButton()
             return
         }
-        if prefersHostButton, let hostItem, hostBar?.window === window, hostBar?.isHidden == false {
+        if PublicUtils.isFoldableRAMCached {
+            // Wait for the real host bar, including during the high-bitrate close transition.
+            guard let hostItem, let profile = host?.profilesButton,
+                  let index = hostItem.leftBarButtonItems?.firstIndex(where: { $0 === profile }) else {
+                removeBarButton()
+                return
+            }
+            installButton(on: hostItem, at: index + 1, onLeft: true)
+        } else if prefersHostButton, let hostItem, hostBar?.window === window, hostBar?.isHidden == false {
             installButton(on: hostItem)
         } else if !afterClose && isPortraitPhone,
                   let item = reveal?.dockedNavBar?.topItem, let more = reveal?.moreButton,
@@ -503,22 +512,29 @@ private final class TipOverlay: UIView {
         windowButtonFrame = CGRect(x: target.x - 22, y: target.y - 22, width: 44, height: 44)
     }
 
-    private func installButton(on item: UINavigationItem, at index: Int? = nil) {
-        if buttonItem !== item {
+    private func installButton(on item: UINavigationItem, at index: Int? = nil, onLeft: Bool = false) {
+        if buttonItem !== item || installedOnLeft != onLeft {
             removeBarButton()
             styleButton(for: item)
         }
-        var buttons = item.rightBarButtonItems ?? []
+        var buttons = (onLeft ? item.leftBarButtonItems : item.rightBarButtonItems) ?? []
         guard !buttons.contains(where: { $0 === tipButton }) else { return }
         buttons.insert(tipButton, at: index ?? buttons.count)
         buttonItem = item
-        item.rightBarButtonItems = buttons
+        installedOnLeft = onLeft
+        if onLeft { item.leftBarButtonItems = buttons }
+        else { item.rightBarButtonItems = buttons }
     }
 
     private func removeBarButton() {
         if let item = buttonItem {
             buttonItem = nil
-            item.rightBarButtonItems = item.rightBarButtonItems?.filter { $0 !== tipButton }
+            if installedOnLeft {
+                item.leftBarButtonItems = item.leftBarButtonItems?.filter { $0 !== tipButton }
+            } else {
+                item.rightBarButtonItems = item.rightBarButtonItems?.filter { $0 !== tipButton }
+            }
+            installedOnLeft = false
         }
         windowBar?.removeFromSuperview()
         windowBar = nil
@@ -617,9 +633,11 @@ private final class TipOverlay: UIView {
         link.titleLabel?.numberOfLines = 2
         link.titleLabel?.textAlignment = .center
         for button in actions {
+            button.contentEdgeInsets = UIEdgeInsets(top: 0, left: 8, bottom: 0, right: 8)
             button.titleLabel?.font = .systemFont(ofSize: 14, weight: .regular)
             button.setTitleColor(.label, for: .normal)
             button.titleLabel?.adjustsFontSizeToFitWidth = true
+            button.titleLabel?.minimumScaleFactor = 0.6
             button.backgroundColor = UIColor { traits in
                 #if os(tvOS)
                 return UIColor.label.resolvedColor(with: traits).withAlphaComponent(0.1)
