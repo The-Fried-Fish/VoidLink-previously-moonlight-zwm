@@ -324,9 +324,9 @@ private enum OnboardingStyle {
 @MainActor
 enum OnboardingTerminationUI {
     static func configureButton(_ button: UIButton, target: Any, action: Selector) {
-        button.setTitle("End Guide".localized, for: .normal)
+        button.setTitle("Maybe Later".localized, for: .normal)
         button.setTitleColor(.systemBlue, for: .normal)
-        button.titleLabel?.font = .systemFont(ofSize: 13)
+        button.titleLabel?.font = .systemFont(ofSize: 15)
         button.addTarget(target, action: action, for: .touchUpInside)
     }
 
@@ -354,10 +354,14 @@ enum OnboardingTerminationUI {
     @objc var dismissalHandler: (() -> Void)?
     @objc var widgetsCompletionHandler: (() -> Void)?
     // e916dac6's first-stream tip stored true in hasStreamedBefore when shown.
-    // Either generation of the edge lesson satisfies the menu introduction;
-    // the widget lesson keeps its own independent completion token.
+    // Both automatic lessons share this legacy admission gate, while retaining
+    // independent completion tokens. Explicit widget restarts bypass the gate.
+    private static func allowsAutomaticLessons(defaults: UserDefaults = .standard) -> Bool {
+        !defaults.bool(forKey: "hasStreamedBefore")
+    }
+
     static func needsEdgeLesson(defaults: UserDefaults = .standard) -> Bool {
-        !defaults.bool(forKey: "hasStreamedBefore") && !defaults.bool(forKey: edgeCompletionKey)
+        allowsAutomaticLessons(defaults: defaults) && !defaults.bool(forKey: edgeCompletionKey)
     }
 
     private enum Step {
@@ -417,7 +421,6 @@ enum OnboardingTerminationUI {
     private var heldPadTouch: UITouch?
     private var heldPadTouchBeganAt: CFTimeInterval?
     private var heldPadReleasePending = false
-    private var heldPadSkipAvailable = false
     private var shortcutsHoldStartedAt: CFTimeInterval?
     private weak var standardGamepadFolder: OnScreenWidgetView?
     private var gamepadPreviewStartedAt: CFTimeInterval?
@@ -437,10 +440,13 @@ enum OnboardingTerminationUI {
     private var practiceFailureDismiss: DispatchWorkItem?
     private var practiceSkipReveal: DispatchWorkItem?
     private var practiceSkipAvailable = false
+    private enum PracticeLesson { case introduction, dragging, rightClick, arrows, wheel }
+    private var skipRevealLesson: PracticeLesson?
     private var suppressedPracticeTouches: Set<UITouch> = []
     private var widgetDisplayLink: CADisplayLink?
     private var trainingTouch: UITouch?
     private var trainingStart = CGPoint.zero
+    private var initialWidgetSwipeFailures = 0
     private weak var widgetReleaseTarget: OnScreenWidgetView?
     private var endingWidgetTouch = false
     private var restoredWidgetsForTraining = false
@@ -475,8 +481,9 @@ enum OnboardingTerminationUI {
         return bounds.width > 0 && bounds.width >= bounds.height
     }
 
-    private static func needsWidgetLesson(profileName: String?, embedWithDefaultLayout: Bool, in view: UIView?) -> Bool {
-        guard widgetLessonAvailable(in: view),
+    private static func needsWidgetLesson(profileName: String?, embedWithDefaultLayout: Bool, in view: UIView?,
+                                          restarting: Bool = false) -> Bool {
+        guard restarting || allowsAutomaticLessons(), widgetLessonAvailable(in: view),
               supportsWidgetLesson(profileName: profileName, embedWithDefaultLayout: embedWithDefaultLayout) else { return false }
         return !UserDefaults.standard.bool(forKey: widgetCompletionKey)
     }
@@ -525,7 +532,8 @@ enum OnboardingTerminationUI {
         guard !PublicUtils.isRunningOnMacAsiPadApp,
               let window = streamView.window else { return nil }
         let edgesCompleted = restartingWidgets || !needsEdgeLesson()
-        if edgesCompleted && !needsWidgetLesson(profileName: widgetProfileName, embedWithDefaultLayout: widgetProfileEmbedsDefaultLayout, in: streamView) { return nil }
+        if edgesCompleted && !needsWidgetLesson(profileName: widgetProfileName, embedWithDefaultLayout: widgetProfileEmbedsDefaultLayout,
+                                                in: streamView, restarting: restartingWidgets) { return nil }
         let overlay = StreamViewOnboarding(streamView: streamView, settingsEdge: settingsEdge,
                                           distance: distance, tolerance: tolerance, closeSettings: closeSettings)
         overlay.updateWidgetProfile(name: widgetProfileName,
@@ -597,7 +605,7 @@ enum OnboardingTerminationUI {
         terminationFinishButton.setTitle("Ok".localized, for: .normal)
         terminationFinishButton.addTarget(self, action: #selector(finishTerminatedWidgetGuide), for: .touchUpInside)
         startPracticeButton.setTitle("Start".localized, for: .normal)
-        skipPracticeButton.setTitle("Skip".localized, for: .normal)
+        skipPracticeButton.setTitle("Next".localized, for: .normal)
         startPracticeButton.addTarget(self, action: #selector(startMousepadPractice), for: .touchUpInside)
         skipPracticeButton.addTarget(self, action: #selector(skipMousepadPractice), for: .touchUpInside)
         practiceFeedback.font = .preferredFont(forTextStyle: .body)
@@ -653,7 +661,8 @@ enum OnboardingTerminationUI {
             controller.dismiss(animated: true) { [weak self] in
                 guard let self, self.step == .closingToolbox, self.superview != nil else { return }
                 UserDefaults.standard.set(true, forKey: Self.edgeCompletionKey)
-                guard self.isWidgetProfileEligible,
+                guard Self.allowsAutomaticLessons(), self.isWidgetProfileEligible,
+                      Self.widgetLessonAvailable(in: self.streamView),
                       !UserDefaults.standard.bool(forKey: Self.widgetCompletionKey) else {
                     self.dismiss()
                     return
@@ -784,6 +793,7 @@ enum OnboardingTerminationUI {
     }
 
     private func showStep() {
+        updatePracticeNextAvailability()
         isHidden = terminationPromptVisible
         terminateButton.isHidden = !terminationAvailable || step == .terminationHelp
         terminationFinishButton.isHidden = step != .terminationHelp
@@ -859,9 +869,8 @@ enum OnboardingTerminationUI {
         progress.numberOfLines = isNavigationLesson ? 0 : 1
         arrows.isHidden = step == .practicingMousepad || isRightClickLesson || step == .showingKeyboard || hidesNavigationComponentHUD
         startPracticeButton.isHidden = step != .mousepadIntroduction
-        let showMousepadSkip = step == .practicingMousepad && practiceSkipAvailable
-        skipPracticeButton.isHidden = !showMousepadSkip && !showsHeldPadSkip
-        skipPracticeButton.isEnabled = showMousepadSkip || showsHeldPadSkip
+        skipPracticeButton.isHidden = !showsPracticeNext
+        skipPracticeButton.isEnabled = showsPracticeNext
         if step == .terminationHelp {
             progress.text = "End Guide".localized
             message.text = "You can restart the widget operation guide here at any time.".localized
@@ -990,7 +999,45 @@ enum OnboardingTerminationUI {
         step == .heldPadReady || step == .openingHeldPad || step == .usingHeldPad || step == .heldPadSucceeded
     }
 
-    private var showsHeldPadSkip: Bool { step == .heldPadReady && heldPadSkipAvailable }
+    private var practiceLesson: PracticeLesson? {
+        switch step {
+        case .mousepadIntroduction: return .introduction
+        case .practicingMousepad: return .dragging
+        case .practicingRightClick, .rightClickSucceeded: return .rightClick
+        case .heldPadReady, .openingHeldPad, .usingHeldPad, .heldPadSucceeded:
+            return heldPadKind == .arrows ? .arrows : .wheel
+        default: return nil
+        }
+    }
+
+    private var showsInitialWidgetNext: Bool {
+        step == .widgetsDocked && trainingTouch == nil && initialWidgetSwipeFailures >= 2
+    }
+
+    private var showsPracticeNext: Bool {
+        showsInitialWidgetNext || (practiceLesson != nil && practiceSkipAvailable)
+    }
+    private var showsHeldPadSkip: Bool { isHeldPadLesson && showsPracticeNext }
+
+    /// Keep the reveal deadline across feedback updates and held-folder transitions.
+    private func updatePracticeNextAvailability() {
+        let lesson = practiceLesson
+        guard skipRevealLesson != lesson else { return }
+        practiceSkipReveal?.cancel()
+        practiceSkipReveal = nil
+        skipRevealLesson = lesson
+        practiceSkipAvailable = false
+        guard let lesson else { return }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.practiceLesson == lesson, self.superview != nil else { return }
+            self.practiceSkipReveal = nil
+            self.practiceSkipAvailable = true
+            self.showStep()
+            UIAccessibility.post(notification: .layoutChanged, argument: self.skipPracticeButton)
+        }
+        practiceSkipReveal = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: work)
+    }
 
     private var isNavigationComponentLesson: Bool {
         switch step {
@@ -1160,7 +1207,7 @@ enum OnboardingTerminationUI {
             }
         case .moved:
             guard let touch = trainingTouch, touches.contains(touch) else { return true }
-            if (step == .widgetsDocked || step == .closingWidgetsDocked), touch.location(in: self).y < trainingStart.y - 10 {
+            if (step == .widgetsDocked || step == .closingWidgetsDocked), touch.location(in: self).y < trainingStart.y - 15 {
                 let closing = isClosingWidgetLesson
                 restoredWidgetsForTraining = true
                 widget.restoreFromAutoDock(animated: false)
@@ -1188,9 +1235,16 @@ enum OnboardingTerminationUI {
             // the target folder's action, respecting exclusive-folder ordering.
             finishWidgetTouch()
             if let target, target.folded == closing {
+                if !closing && !keyboard && !navigation { initialWidgetSwipeFailures = 0 }
                 step = navigation ? .openingNavigation : (keyboard ? .openingKeyboard : (closing ? .closingMousepad : .openingMousepad))
                 setNeedsLayout()
             } else {
+                if !closing && !keyboard && !navigation {
+                    let end = touch.location(in: self)
+                    if hypot(end.x - trainingStart.x, end.y - trainingStart.y) >= 10 {
+                        initialWidgetSwipeFailures += 1
+                    }
+                }
                 resetWidgetLesson()
             }
         case .cancelled:
@@ -1333,7 +1387,7 @@ enum OnboardingTerminationUI {
         } else if step == .showingKeyboard, let cluster = keyboardClusterFrame() {
             focus = cluster
         } else {
-            focus = target.convert(target.bounds, to: self).insetBy(dx: -4, dy: -4).intersection(bounds)
+            focus = target.convert(target.bounds, to: self).insetBy(dx: -7, dy: -12).intersection(bounds)
         }
         guard !focus.isNull, focus.width > 0, focus.height > 0 else { return }
         var corners: UIRectCorner = .allCorners
@@ -1612,7 +1666,6 @@ enum OnboardingTerminationUI {
         heldPadTouch = nil
         heldPadTouchBeganAt = nil
         heldPadReleasePending = false
-        heldPadSkipAvailable = false
         if !folder.folded { OnScreenWidgetView.set(folded: true, for: folder) }
         step = .heldPadReady
         showStep()
@@ -1645,7 +1698,8 @@ enum OnboardingTerminationUI {
                 let completed = step == .heldPadSucceeded && phase != .cancelled
                 heldPadReleasePending = true
                 DispatchQueue.main.async { [weak self] in
-                    guard let self, self.isHeldPadLesson, self.superview != nil else { return }
+                    guard let self, self.isHeldPadLesson, self.superview != nil,
+                          self.heldPadFolder === widget, self.heldPadReleasePending else { return }
                     self.heldPadFolderTouch = nil
                     self.heldPadReleasePending = false
                     if completed {
@@ -1653,7 +1707,6 @@ enum OnboardingTerminationUI {
                     } else {
                         if self.heldPadKind == .arrows { self.heldPad?.endOnboardingArrowPadInteraction() }
                         self.heldPadTouchBeganAt = nil
-                        self.heldPadSkipAvailable = true
                         if let folder = self.heldPadFolder, !folder.folded { OnScreenWidgetView.set(folded: true, for: folder) }
                         self.step = .heldPadReady
                         self.showStep()
@@ -1871,6 +1924,7 @@ enum OnboardingTerminationUI {
         }
         practiceMousepad = pad
         practiceFeedback.text = nil
+        terminationAvailable = true
         step = .mousepadIntroduction
         widgetsFolder?.restartAutoDockCountdown()
         showStep()
@@ -1890,30 +1944,48 @@ enum OnboardingTerminationUI {
         pad.beginOnboardingMousepadPractice()
         step = .practicingMousepad
         showStep()
-        let work = DispatchWorkItem { [weak self] in
-            guard let self, self.step == .practicingMousepad, self.superview != nil else { return }
-            self.practiceSkipAvailable = true
-            self.terminationAvailable = true
-            self.terminateButton.isHidden = false
-            self.practiceSkipReveal = nil
-            self.skipPracticeButton.isHidden = false
-            self.skipPracticeButton.isEnabled = true
-            self.setNeedsLayout()
-            UIAccessibility.post(notification: .layoutChanged, argument: self.skipPracticeButton)
-        }
-        practiceSkipReveal = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: work)
     }
 
     @objc private func skipMousepadPractice() {
-        if showsHeldPadSkip {
+        guard showsPracticeNext else { return }
+        if showsInitialWidgetNext {
+            prepareMousepadPracticeAfterSkippedSwipe()
+        } else if isHeldPadLesson {
+            // Balance the held folder/pad before advancing, including a second
+            // finger that is still down when Next is tapped.
+            let folderTouch = heldPadFolderTouch
+            heldPadFolderTouch = nil
+            heldPadTouch = nil
+            heldPadTouchBeganAt = nil
+            heldPadReleasePending = false
             step = .heldPadSucceeded
-            showStep()
+            if let folderTouch { heldPadFolder?.finishOnboardingSlide(touches: [folderTouch]) }
+            heldPad?.endOnboardingArrowPadInteraction()
             finishHeldPadLessonIfReleased()
-            return
+        } else if isRightClickLesson {
+            beginClosingWidgetLesson()
+        } else {
+            beginRightClickLesson()
         }
-        guard step == .practicingMousepad, practiceSkipAvailable else { return }
-        beginRightClickLesson()
+    }
+
+    /// Reproduce the successful slide's folded root and opened mousepad state.
+    private func prepareMousepadPracticeAfterSkippedSwipe() {
+        guard let root = widgetsFolder, let mousepad = mousepadFolder else { dismiss(); return }
+        finishWidgetTouch()
+        step = .openingMousepad
+        showStep()
+        OnScreenWidgetView.disableFolderAnimation(for: 1)
+        root.restoreFromAutoDock(animated: false)
+        root.cancelAutoDockCountdown()
+        OnScreenWidgetView.set(folded: true, for: root)
+        // Let the root's fold finish before opening the target, just like finger-up.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.step == .openingMousepad, self.superview != nil else { return }
+            OnScreenWidgetView.set(folded: false, for: mousepad)
+        }
+        // updateWidgetLesson waits for the pad to become visible and interactive
+        // before presenting the practice introduction.
     }
 
     private func endPracticeSession() {
@@ -2085,7 +2157,7 @@ enum OnboardingTerminationUI {
         let feedbackHeight = practiceFeedback.text?.isEmpty == false
             ? ceil(practiceFeedback.sizeThatFits(CGSize(width: textWidth, height: .greatestFiniteMagnitude)).height) + 12 : 0
         let footer: CGFloat = terminateButton.isHidden ? 0 : 32
-        let buttonsHeight: CGFloat = (step == .mousepadIntroduction || step == .practicingMousepad || showsHeldPadSkip || step == .terminationHelp) ? 60 : 0
+        let buttonsHeight: CGFloat = (step == .mousepadIntroduction || showsPracticeNext || step == .terminationHelp) ? 60 : 0
         // Scale the previous frame dimensions, independently of narrower text wrapping.
         let originalTextWidth = max(1, originalWidth - 32)
         let originalTextHeight = ceil(message.sizeThatFits(CGSize(width: originalTextWidth, height: .greatestFiniteMagnitude)).height)
@@ -2115,12 +2187,16 @@ enum OnboardingTerminationUI {
         message.frame = CGRect(x: 0, y: 0, width: textWidth, height: textHeight)
         textScroll.contentSize = message.bounds.size
         practiceFeedback.frame = CGRect(x: 16, y: textScroll.frame.maxY + 6, width: textWidth, height: max(0, feedbackHeight - 12))
-        if isMousepadPracticeStep || showsHeldPadSkip || step == .terminationHelp {
+        if step == .mousepadIntroduction || showsPracticeNext || step == .terminationHelp {
             let buttonY = height - 56 - footer
             if step == .terminationHelp {
                 terminationFinishButton.frame = CGRect(x: 16, y: buttonY, width: textWidth, height: 44)
             } else if step == .mousepadIntroduction {
-                startPracticeButton.frame = CGRect(x: 16, y: buttonY, width: textWidth, height: 44)
+                let buttonWidth = showsPracticeNext ? (textWidth - 12) / 2 : textWidth
+                startPracticeButton.frame = CGRect(x: 16, y: buttonY, width: buttonWidth, height: 44)
+                if showsPracticeNext {
+                    skipPracticeButton.frame = CGRect(x: 28 + buttonWidth, y: buttonY, width: buttonWidth, height: 44)
+                }
             } else {
                 skipPracticeButton.frame = CGRect(x: 16, y: buttonY, width: textWidth, height: 44)
             }

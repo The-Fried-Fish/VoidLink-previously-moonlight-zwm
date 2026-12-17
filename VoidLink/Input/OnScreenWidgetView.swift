@@ -5150,10 +5150,10 @@ protocol MagnifierOnboardingProbe: AnyObject {
         
         self.autoDockIsDocked = true
         UIView.animate(
-            withDuration: 0.1,
+            withDuration: Self.onboardingProbe != nil ? 0 : 0.1,
             delay: 0,
             usingSpringWithDamping: OnScreenWidgetView.autoDockGoDamping,
-            initialSpringVelocity: 0.35,
+            initialSpringVelocity: Self.onboardingProbe != nil ? 0 : 0.35,
             options: [.allowUserInteraction, .curveEaseOut]
         ) {
             self.frame = targetFrame
@@ -5177,7 +5177,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
                 self.autoDockStopSettledAlphaTimer()
                 self.autoDockSettledAlphaTimer = Timer.scheduledTimer(withTimeInterval: OnScreenWidgetView.autoDockSettledAlphaDelay, repeats: false) { [weak self] _ in
                     guard let self, self.autoDockIsDocked else { return }
-                    UIView.animate(withDuration: 0.17, delay: 0, options: [.allowUserInteraction, .curveEaseOut]) {
+                    UIView.animate(withDuration: Self.onboardingProbe != nil ? 0 : 0.17, delay: 0, options: [.allowUserInteraction, .curveEaseOut]) {
                         self.isUserInteractionEnabled = true
                         self.alpha = PublicUtils.isTVOS ? 0 : self.autoDockSettledAlpha
                     }
