@@ -88,8 +88,9 @@ final class SettingsViewController: UIViewController, RearNavigationBarMenuDeleg
             let recognizer = CustomEdgeSlideGestureRecognizer(target: self, action: #selector(edgeSwiped))
             recognizer.edges = .left
             recognizer.normalizedThresholdDistance = 0
-            recognizer.edgeTolerance = 10
+            recognizer.edgeTolerance = 17
             recognizer.immediateTriggering = true
+            recognizer.delegate = self
             recognizer.delaysTouchesBegan = false
             recognizer.delaysTouchesEnded = false
             view.addGestureRecognizer(recognizer)
@@ -426,6 +427,24 @@ extension SettingsViewController: WidgetPickerViewControllerDelegate {
         }
 
         profileManager.replaceSelectedProfile(with: profile, overwriteDefault: true)
+    }
+}
+#endif
+
+#if !os(tvOS)
+extension SettingsViewController: UIGestureRecognizerDelegate {
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard let edge = slideToCloseSettingsViewRecognizer, gestureRecognizer === edge else { return true }
+        // Keep ordinary header taps and scrolling independent of the close gesture.
+        return touch.location(in: edge.view).x < edge.edgeTolerance
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+        // SwiftUI buttons must wait for the immediate left-edge close to fail.
+        guard gestureRecognizer === slideToCloseSettingsViewRecognizer,
+              let otherView = otherGestureRecognizer.view else { return false }
+        return otherView.isDescendant(of: view)
     }
 }
 #endif
