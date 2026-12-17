@@ -43989,31 +43989,37 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The widget operation guide is important for understanding VoidLink's touch streaming interactions. Are you sure you want to end it?"
+            "value" : "The widget operation guide is important for understanding VoidLink's touch streaming interactions. Are you sure you want to end it?\n(You can restart this guide at any time.)"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ウィジェット操作ガイドはVoidLinkのタッチストリーミング操作を理解するために重要です。終了しますか？"
+            "value" : "ウィジェット操作ガイドはVoidLinkのタッチストリーミング操作を理解するために重要です。終了しますか？\n（このガイドはいつでもやり直せます）"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "위젯 조작 안내는 VoidLink의 터치 스트리밍 조작 방식을 익히는 데 중요해요. 안내를 끝낼까요?"
+            "value" : "위젯 조작 안내는 VoidLink의 터치 스트리밍 조작 방식을 익히는 데 중요해요. 안내를 끝낼까요?\n(이 안내는 언제든 다시 시작할 수 있어요)"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "控件操作嚮導對於了解 VoidLink 觸控串流互動方式非常重要，確認終止嗎？\n（可以隨時重新啟動此嚮導）"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "控件操作向导对于了解 VoidLink 触控串流交互方式非常重要，确认终止吗？"
+            "value" : "控件操作向导对于了解 VoidLink 触控串流交互方式非常重要，确认终止吗？\n（可以随时重启该向导）"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "控件操作嚮導對於了解 VoidLink 觸控串流互動方式非常重要，確認終止嗎？"
+            "value" : "控件操作嚮導對於了解 VoidLink 觸控串流互動方式非常重要，確認終止嗎？\n（可以隨時重新啟動此嚮導）"
           }
         }
       }
