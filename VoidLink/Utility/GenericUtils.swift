@@ -230,17 +230,6 @@ import UIKit
         }
     }
     
-    @objc public static func isFirstTappingInputAccessoryBar() -> Bool {
-        let key = "isFirstTappingInputAccessoryBar"
-        let defaults = UserDefaults.standard
-        let launchedBefore = defaults.bool(forKey: key)
-        if !launchedBefore {
-            defaults.set(true, forKey: key)
-            return true
-        }
-        return false
-    }
-    
     @objc public static func isFirstConnectingGamepad() -> Bool {
         let key = "isFirstConnectingGamepad20260730"
         let defaults = UserDefaults.standard

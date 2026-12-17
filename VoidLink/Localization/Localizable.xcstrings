@@ -24162,37 +24162,37 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "After long-pressing any button for 2 seconds, you can drag to reorder buttons or delete them."
+            "value" : "Soft Keyboard Toolbar: Touch and hold any button for 1 second to edit the toolbar. Drag buttons to rearrange them, or tap the minus sign to remove a button."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "任意のボタンを2秒間長押しすると、ドラッグしてボタンの並べ替えや削除ができます。"
+            "value" : "ソフトウェアキーボードツールバー: 任意のボタンを1秒間長押しすると、ドラッグしてボタンの並べ替えや削除ができます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "아무 버튼이나 2초 길게 누르면 끌어서 순서를 바꾸거나 지울 수 있어요."
+            "value" : "화면 키보드 도구 막대: 아무 버튼이나 1초 길게 누르면 끌어서 순서를 바꾸거나 지울 수 있어요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "长按任意按键2秒后，可拖拽调整按键顺序、删除按键"
+            "value" : "软键盘工具栏: 长按任意按键 1 秒即可进入编辑模式。拖动按键可调整顺序，轻点减号可删除按键。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "長按任意按鍵2秒後，可拖曳調整按鍵順序、刪除按鍵"
+            "value" : "軟鍵盤工具列: 長按任一按鍵 1 秒即可進入編輯模式。拖曳按鍵可調整順序，點一下減號可刪除按鍵。"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "長按任意按鍵2秒後，可拖曳調整按鍵順序、刪除按鍵"
+            "value" : "軟鍵盤工具列: 長按任一按鍵 1 秒即可進入編輯模式。拖曳按鍵可調整順序，點一下減號可刪除按鍵。"
           }
         }
       }

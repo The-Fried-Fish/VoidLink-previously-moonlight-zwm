@@ -12,7 +12,7 @@ final class TipDialogCoordinator {
         case reverseBarrelRoll
         case highBitrate
         case wiredStreaming
-        case stickWheel, rightStickWheel, velocityPad, gyroButton, pushToTalk, buttonMode
+        case stickWheel, rightStickWheel, velocityPad, gyroButton, pushToTalk, softKeyboardToolbar, buttonMode
 
         var capsuleInfo: (capsuleTitle: String, link: String?)? {
             switch self {
@@ -20,6 +20,7 @@ final class TipDialogCoordinator {
             case .velocityPad: return ("Velocity stick".localized, "velocityBasedTouchpadLink".localized)
             case .gyroButton: return ("Gyro button".localized, "yourMotionControlSoution".localized)
             case .pushToTalk: return ("Push to talk".localized, nil)
+            case .softKeyboardToolbar: return ("Soft Keyboard Toolbar".localized, nil)
             case .buttonMode: return ("Button mode".localized, "buttonModeLink".localized)
             default: return nil
             }
@@ -49,6 +50,7 @@ final class TipDialogCoordinator {
             case .velocityPad: return "hasTappedVelocityBasedTouchpad6"
             case .gyroButton: return "hasTappedOnscreenGyroButton"
             case .pushToTalk: return "isFirstTappingPushToTalk"
+            case .softKeyboardToolbar: return "isFirstTappingInputAccessoryBar6"
             case .buttonMode: return "hasTappedButtonModeSelector3"
             }
         }
@@ -67,6 +69,7 @@ final class TipDialogCoordinator {
             case .velocityPad: return "velocityBasedTouchpadTip".localized
             case .gyroButton: return "gyroButtonTip".localized
             case .pushToTalk: return "firstTappingPushToTalkTip".localized
+            case .softKeyboardToolbar: return "inputAccessoryBarTip".localized
             case .buttonMode: return "buttonModeTip".localized
             case .wiredStreaming:
                 return (PublicUtils.isRunningOnMacAsiPadApp ? "wiredStreamingTipMac" : "wiredStreamingTip").localized
@@ -704,8 +707,8 @@ private final class TipOverlay: UIView {
         let right = safe.maxX - 12
         if let capsule {
             let width = ceil(capsule.intrinsicContentSize.width) + 32
-            capsule.frame = CGRect(x: right - width, y: safe.minY + 8, width: width, height: 44)
-            return
+            capsule.frame = CGRect(x: right - width - (PublicUtils.isNonFoldableIPhone ? 0 : 18), y: safe.minY + 8, width: width, height: 44)
+            return 
         }
         updatePlacement()
         let centerY = profileCenterY() ?? (safe.minY + GenericUtils.hostViewNavigationBarHeight / 2)
