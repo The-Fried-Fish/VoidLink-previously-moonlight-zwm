@@ -48616,37 +48616,37 @@
         }
       }
     },
-    "Widget tutorial completed. Enjoy streaming!" : {
+    "Widget tutorial completed." : {
       "extractionState" : "manual",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ウィジェットの操作ガイドを完了しました。ストリーミングをお楽しみください。"
+            "value" : "ウィジェットの操作ガイドを完了しました。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "위젯 안내를 마쳤어요. 즐거운 스트리밍 되세요!"
+            "value" : "위젯 조작 안내를 마쳤어요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已完成控件操作向导，祝您串流愉快"
+            "value" : "已完成控件操作向导"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已完成控件操作導覽，祝您串流愉快"
+            "value" : "已完成控件操作導覽"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已完成控件操作導覽，祝您串流愉快"
+            "value" : "已完成控件操作導覽"
           }
         }
       }

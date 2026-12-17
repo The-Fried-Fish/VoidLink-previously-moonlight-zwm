@@ -456,7 +456,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     _streamOnboarding.widgetsCompletionHandler = ^{
         typeof(self) strongSelf = weakSelf;
         if (!strongSelf) return;
-        NSString *completionText = [LocalizationHelper localizedStringForKey:@"Widget tutorial completed. Enjoy streaming!"];
+        NSString *completionText = [LocalizationHelper localizedStringForKey:@"Widget tutorial completed."];
         [strongSelf updateTransientHUDText:completionText position:TransientHUDPositionCenter];
         strongSelf->_transientHUDView.numberOfLines = 1;
         strongSelf->_transientHUDView.adjustsFontSizeToFitWidth = YES;

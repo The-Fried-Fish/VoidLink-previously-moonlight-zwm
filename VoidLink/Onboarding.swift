@@ -644,7 +644,7 @@ enum OnboardingTerminationUI {
                 self.closeSettings?()
             }
             pendingClose = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: work)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: work)
         } else if !expanded && (step == .closingSettings || step == .showingSettings) {
             pendingClose?.cancel()
             pendingClose = nil
@@ -658,6 +658,7 @@ enum OnboardingTerminationUI {
         step = .showingToolbox
         skipPracticeButton.isHidden = true
         skipPracticeButton.isEnabled = false
+        terminateButton.isHidden = true
         setNeedsLayout()
         toolboxController = controller
         pendingClose?.cancel()
@@ -674,7 +675,7 @@ enum OnboardingTerminationUI {
             }
         }
         pendingClose = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: work)
     }
 
     private func completeEdgeLesson() {
@@ -883,8 +884,8 @@ enum OnboardingTerminationUI {
         progress.numberOfLines = isNavigationLesson ? 0 : 1
         arrows.isHidden = hidesMousepadArrows || step == .showingKeyboard || hidesNavigationComponentHUD
         startPracticeButton.isHidden = step != .mousepadIntroduction
-        skipPracticeButton.isHidden = !(showsEdgeNext || showsPracticeNext)
-        skipPracticeButton.isEnabled = showsEdgeNext || showsPracticeNext
+        skipPracticeButton.isHidden = !(step == .toolbox || showsPracticeNext)
+        skipPracticeButton.isEnabled = step == .toolbox || showsPracticeNext
         if step == .terminationHelp {
             progress.text = "End Guide".localized
             message.text = "You can restart the widget operation guide here at any time.".localized
@@ -1023,8 +1024,6 @@ enum OnboardingTerminationUI {
         default: return nil
         }
     }
-
-    private var showsEdgeNext: Bool { step == .settings || step == .toolbox }
 
     private var showsInitialWidgetNext: Bool {
         step == .widgetsDocked && trainingTouch == nil && initialWidgetSwipeFailures >= 1
@@ -1973,13 +1972,13 @@ enum OnboardingTerminationUI {
     }
 
     @objc private func skipMousepadPractice() {
-        if showsEdgeNext {
-            if step == .settings {
-                step = .toolbox
-                showStep()
-            } else {
-                completeEdgeLesson()
-            }
+        if step == .toolbox {
+            guard let controller = StreamFrameViewController.sharedInstance(),
+                  controller.presentedViewController == nil else { return }
+            skipPracticeButton.isEnabled = false
+            // Keep awaitingToolbox true so the real presentation completion calls
+            // toolboxDidOpen, which owns the existing one-second preview and dismissal.
+            controller.bringUpToolboxMenu()
             return
         }
         guard showsPracticeNext else { return }
@@ -2281,7 +2280,7 @@ enum OnboardingTerminationUI {
         let textWidth = max(1, width - 32)
         let textHeight = ceil(message.sizeThatFits(CGSize(width: textWidth, height: .greatestFiniteMagnitude)).height)
         let centeredHeight = 2 * max(0, min(y - safe.minY, safe.maxY - y))
-        let footer: CGFloat = showsEdgeNext ? 60 : 0
+        let footer: CGFloat = step == .toolbox ? 60 : 0
         let height = min(textHeight + 66 + footer, max(66 + footer, centeredHeight), safe.height)
         let x = left ? min(end.x + gap, safe.maxX - width) : max(safe.minX, end.x - gap - width)
         panel.frame = CGRect(x: max(safe.minX, x),
@@ -2291,7 +2290,7 @@ enum OnboardingTerminationUI {
         textScroll.frame = CGRect(x: 16, y: 38, width: textWidth, height: max(1, height - 54 - footer))
         message.frame = CGRect(x: 0, y: 0, width: textWidth, height: textHeight)
         textScroll.contentSize = message.bounds.size
-        if showsEdgeNext {
+        if step == .toolbox {
             skipPracticeButton.frame = CGRect(x: 16, y: height - 56, width: textWidth, height: 44)
         }
     }
