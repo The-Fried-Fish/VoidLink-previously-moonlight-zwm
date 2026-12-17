@@ -10,6 +10,7 @@
 #import "AppDelegate.h"
 #import "TemporaryHost.h"
 #import "TemporaryApp.h"
+#import "Plot.h"
 #import "VoidLink-Swift.h"
 
 #include <Limelight.h>
@@ -114,6 +115,34 @@ static const float QUICK_TAP_TIME_INTERVAL = 0.2;
     return self;
 }
 
+- (BOOL)canHandleTrackpadViewportZoom {
+    return currentSettings.renderingBackend.intValue != RENDER_METAL && gestureHandler.canHandleTrackpadViewportZoom;
+}
+
+- (BOOL)isZoomed {
+    return gestureHandler.isZoomed;
+}
+
+- (BOOL)shouldHandleCapturedMouse {
+    return gestureHandler.shouldHandleCapturedMouse;
+}
+
+- (BOOL)updateFreePointerAtViewportPoint:(CGPoint)viewportPoint {
+    return [gestureHandler updateFreePointerAtViewportPoint:viewportPoint];
+}
+
+- (void)stopFreePointerEdgePan {
+    [gestureHandler stopFreePointerEdgePan];
+}
+
+- (BOOL)applyTrackpadPinchWithRatio:(CGFloat)ratio viewportPoint:(CGPoint)point syncFreePointer:(BOOL)syncFreePointer {
+    return [gestureHandler applyTrackpadPinchWithRatio:ratio viewportPoint:point syncFreePointer:syncFreePointer];
+}
+
+- (void)moveCursorByDelta:(CGPoint)delta {
+    [gestureHandler moveCursorBy:CGVectorMake(delta.x, delta.y)];
+}
+
 // Touch locations are taken from the unzoomed top layer view, so they stay in screen space while the stream view is zoomed or panned.
 - (CGPoint)locationOfTouch:(UITouch*)touch {
     UIView* referenceView = streamView.streamFrameTopLayerView ?: streamView;
@@ -166,7 +195,7 @@ static const float QUICK_TAP_TIME_INTERVAL = 0.2;
 - (void)reset {
     [trackpadTouchHandler reset];
     [cursorInertia stop];
-    [gestureHandler endGestureWithStartInertialScroll:NO];
+    [gestureHandler reset];
     if (quickTapDetected) LiSendMouseButtonEvent(BUTTON_ACTION_RELEASE, BUTTON_LEFT);
     quickTapDetected = false;
     quickTapTouch = nil;
@@ -179,6 +208,7 @@ static const float QUICK_TAP_TIME_INTERVAL = 0.2;
 }
 
 - (void)dealloc {
+    [gestureHandler stopFreePointerEdgePan];
     [trackpadTouchHandler reset];
     [cursorInertia stop];
     [streamView.streamFrameTopLayerView removeGestureRecognizer:_mouseRightClickTapRecognizer];

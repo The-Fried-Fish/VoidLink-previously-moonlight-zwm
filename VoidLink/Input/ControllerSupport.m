@@ -11,6 +11,7 @@
 
 #import "ControllerSupport.h"
 #import "OnScreenControls.h"
+#import "StreamFrameViewController.h"
 #import "VoidController.h"
 #import "VoidLink-Swift.h"
 
@@ -1621,26 +1622,58 @@ double rc_expo(double x, double expo) {
 #endif
 }
 
+-(void)setMouseCaptureEnabled:(BOOL)enabled {
+    if (_captureMouse == enabled) return;
+    _captureMouse = enabled;
+    accumulatedDeltaX = accumulatedDeltaY = 0;
+    if (@available(iOS 14.0, tvOS 14.0, *)) {
+        for (GCMouse *mouse in GCMouse.mice) {
+            [self registerMouseCallbacks:mouse];
+        }
+    }
+}
+
 -(void) registerMouseCallbacks:(GCMouse*) mouse API_AVAILABLE(ios(14.0)) {
-    if (_captureMouse){
-        mouse.mouseInput.mouseMovedHandler = ^(GCMouseInput * _Nonnull mouse, float deltaX, float deltaY) {
 #if !TARGET_OS_TV
-            dispatch_async(dispatch_get_main_queue(), ^{
-                BOOL locked = StreamFrameViewController.sharedInstance.streamView.window.windowScene.pointerLockState.locked;
-                if(!locked) [StreamFrameViewController.sharedInstance setNeedsUpdateOfPrefersPointerLocked];
-            });
+    // In non-captured modes (Hidden/Visible), global button callbacks bypass UIKit hit-testing.
+    if (!_captureMouse) {
+        [self unregisterMouseCallbacks:mouse];
+        return;
+    }
+    // Serialize movement and all button transitions without a second queue hop.
+    mouse.handlerQueue = dispatch_get_main_queue();
 #endif
-            self->accumulatedDeltaX += deltaX / MOUSE_SPEED_DIVISOR;
-            self->accumulatedDeltaY += -deltaY / MOUSE_SPEED_DIVISOR;
+    if (_captureMouse){
+        __weak ControllerSupport *weakSelf = self;
+        mouse.mouseInput.mouseMovedHandler = ^(GCMouseInput * _Nonnull mouse, float deltaX, float deltaY) {
+            ControllerSupport *support = weakSelf;
+            if (!support || !support->_captureMouse) return;
+            CGPoint delta = CGPointMake(deltaX / MOUSE_SPEED_DIVISOR, -deltaY / MOUSE_SPEED_DIVISOR);
+#if !TARGET_OS_TV
+            StreamFrameViewController *controller = StreamFrameViewController.sharedInstance;
+            StreamView *view = controller.streamView;
+            if (!view.window.windowScene.pointerLockState.locked) {
+                [controller setNeedsUpdateOfPrefersPointerLocked];
+            }
+#endif
+            support->accumulatedDeltaX += delta.x;
+            support->accumulatedDeltaY += delta.y;
             
-            short truncatedDeltaX = (short)self->accumulatedDeltaX;
-            short truncatedDeltaY = (short)self->accumulatedDeltaY;
+            short truncatedDeltaX = (short)support->accumulatedDeltaX;
+            short truncatedDeltaY = (short)support->accumulatedDeltaY;
             
             if (truncatedDeltaX != 0 || truncatedDeltaY != 0) {
-                LiSendMouseMoveEvent(truncatedDeltaX, truncatedDeltaY);
+#if !TARGET_OS_TV
+                BOOL handled = [view moveCursorByDelta:CGPointMake(truncatedDeltaX, truncatedDeltaY)];
+#else
+                BOOL handled = NO;
+#endif
+                if (!handled) {
+                    LiSendMouseMoveEvent(truncatedDeltaX, truncatedDeltaY);
+                }
                 
-                self->accumulatedDeltaX -= truncatedDeltaX;
-                self->accumulatedDeltaY -= truncatedDeltaY;
+                support->accumulatedDeltaX -= truncatedDeltaX;
+                support->accumulatedDeltaY -= truncatedDeltaY;
             }
         };
     } else {
