@@ -1674,7 +1674,7 @@ enum OnboardingTerminationUI {
     private func evaluateHeldPadHold() {
         guard step == .usingHeldPad, heldPadFolderTouch != nil, !heldPadReleasePending,
               let started = heldPadTouchBeganAt, heldPadTouch != nil,
-              heldPad?.isHidden == false, CACurrentMediaTime() - started >= 0.6 else { return }
+              heldPad?.isHidden == false, CACurrentMediaTime() - started >= 0.5 else { return }
         step = .heldPadSucceeded
         showStep()
     }
@@ -2299,7 +2299,7 @@ struct MagnifierOnboardingProgress {
 
     mutating func advanceIfReady(now: CFTimeInterval) {
         guard !waitingForRelease, let started = practiceStartedAt,
-              now - started >= 1, hasTranslation,
+              now - started >= 0.5, hasTranslation,
               step == .pan || (step == .pinchAndMove && hasPinch) else { return }
         step = step == .pan ? .pinchAndMove : .restore
         waitingForRelease = true
