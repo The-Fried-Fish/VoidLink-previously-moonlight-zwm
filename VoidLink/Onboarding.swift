@@ -392,8 +392,8 @@ enum OnboardingTerminationUI {
                 : "Press and hold to open the [Mouse wheel] touchpad.".localized
         }
         var practicePrompt: String {
-            self == .arrows ? "Please slide on the arrow-key touchpad.".localized
-                : "Please slide on the mouse-wheel touchpad.".localized
+            self == .arrows ? "Keep holding with your left hand, and slide on the [Arrow keys] touchpad with your right hand.".localized
+                : "Keep holding with your left hand, and slide on the [Mouse wheel] touchpad with your right hand.".localized
         }
         var successPrompt: String {
             self == .arrows ? "Arrow-key touchpad practice completed. Release your fingers to continue.".localized

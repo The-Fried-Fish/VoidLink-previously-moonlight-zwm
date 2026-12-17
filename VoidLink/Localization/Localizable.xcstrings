@@ -602,6 +602,88 @@
         }
       }
     },
+    "Keep holding with your left hand, and slide on the [Arrow keys] touchpad with your right hand." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep holding with your left hand, and slide on the [Arrow keys] touchpad with your right hand."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左手の指で押さえたまま、右手の指で［方向キー］タッチパッドをスライドします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "왼손 손가락으로 계속 누른 채, 오른손 손가락으로[방향키]터치패드를 밀어 보세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左手手指保持按住，右手手指滑动[方向键]触控板"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左手手指保持按住，右手手指滑動[方向鍵]觸控板"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左手手指保持按住，右手手指滑動[方向鍵]觸控板"
+          }
+        }
+      }
+    },
+    "Keep holding with your left hand, and slide on the [Mouse wheel] touchpad with your right hand." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep holding with your left hand, and slide on the [Mouse wheel] touchpad with your right hand."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左手の指で押さえたまま、右手の指で［マウスホイール］タッチパッドをスライドします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "왼손 손가락으로 계속 누른 채, 오른손 손가락으로[마우스 휠]터치패드를 밀어 보세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左手手指保持按住，右手手指滑动[滚轮]触控板"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左手手指保持按住，右手手指滑動[滾輪]觸控板"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左手手指保持按住，右手手指滑動[滾輪]觸控板"
+          }
+        }
+      }
+    },
     "Maybe Later" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -32690,88 +32772,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請選擇疾走鍵"
-          }
-        }
-      }
-    },
-    "Please slide on the arrow-key touchpad." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Please slide on the arrow-key touchpad."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "方向キーのタッチパッド上で指をスライドしてください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "방향키 터치패드를 밀어 보세요."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请滑动方向键触控板。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請滑動方向鍵觸控板。"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請滑動方向鍵觸控板。"
-          }
-        }
-      }
-    },
-    "Please slide on the mouse-wheel touchpad." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Please slide on the mouse-wheel touchpad."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "マウスホイールのタッチパッド上で指をスライドしてください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "마우스 휠 터치패드를 밀어 보세요."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请滑动鼠标滚轮触控板。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請滑動滑鼠滾輪觸控板。"
-          }
-        },
-        "zh-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請滑動滑鼠滾輪觸控板。"
           }
         }
       }
