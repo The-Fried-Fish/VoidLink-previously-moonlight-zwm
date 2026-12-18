@@ -26338,37 +26338,37 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Legacy Frame Pacing and No Frame Pacing modes may reduce streaming performance or cause frequent jitter and stuttering, and do not support screen-off keep-alive or background streaming without Picture-in-Picture. \n\nTap [Confirm] to continue.\nTap [Cancel] to return to Queue Buffering mode."
+            "value" : "Legacy Frame Pacing and No Frame Pacing modes may reduce streaming performance or cause frequent jitter and stuttering.\n\nTap [Confirm] to continue.\nTap [Cancel] to return to Queue Buffering mode."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "レガシーフレームペーシングおよびフレームペーシングなしモードでは、ストリーミング性能が低下したり、頻繁なジッターやカクつきが発生したりする可能性があります。また、画面オフ時の接続維持やピクチャーインピクチャーなしのバックグラウンドストリーミングには対応していません。\n\n続行するには「確定」をタップしてください。\nキューバッファリングモードに戻るには「キャンセル」をタップしてください。"
+            "value" : "レガシーフレームペーシングおよびフレームペーシングなしモードでは、ストリーミング性能が低下したり、頻繁なジッターやカクつきが発生したりする可能性があります。\n\n続行するには「確定」をタップしてください。\nキューバッファリングモードに戻るには「キャンセル」をタップしてください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "레거시 프레임 페이싱과 페이싱 없음 모드는 스트리밍 성능이 떨어지거나 화면 떨림·끊김이 잦을 수 있어요. 또 화면 꺼짐 유지와 PiP 없는 백그라운드 스트리밍을 지원하지 않아요.\n\n계속하려면 [확인]을 누르세요.\n[취소]를 누르면 큐 버퍼링 모드로 돌아가요."
+            "value" : "레거시 프레임 페이싱과 페이싱 없음 모드는 스트리밍 성능이 떨어지거나 화면 떨림·끊김이 잦을 수 있어요.\n\n계속하려면 [확인]을 누르세요.\n[취소]를 누르면 큐 버퍼링 모드로 돌아가요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "传统帧步进、无帧步进模式将导致串流性能衰减，或频繁的画面抖动和卡顿，且不支持熄屏保持以及无画中画的后台串流。\n\n点【确定】以继续。\n点【取消】返回队列缓冲模式。"
+            "value" : "传统帧步进、无帧步进模式将导致串流性能衰减，或频繁的画面抖动和卡顿。\n\n点【确定】以继续。\n点【取消】返回队列缓冲模式。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "傳統影格步調、無影格步調模式可能導致串流效能下降，或頻繁發生畫面抖動與卡頓，且不支援熄屏保持及無子母畫面的背景串流。\n\n點選【確定】以繼續。\n點選【取消】返回佇列緩衝模式。"
+            "value" : "傳統影格步調、無影格步調模式可能導致串流效能下降，或頻繁發生畫面抖動與卡頓。\n\n點選【確定】以繼續。\n點選【取消】返回佇列緩衝模式。"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "傳統影格步調、無影格步調模式可能導致串流效能下降，或頻繁發生畫面抖動與卡頓，且不支援熄屏保持及無子母畫面的背景串流。\n\n點選【確定】以繼續。\n點選【取消】返回佇列緩衝模式。"
+            "value" : "傳統影格步調、無影格步調模式可能導致串流效能下降，或頻繁發生畫面抖動與卡頓。\n\n點選【確定】以繼續。\n點選【取消】返回佇列緩衝模式。"
           }
         }
       }
