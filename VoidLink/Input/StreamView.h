@@ -108,6 +108,7 @@ NS_INLINE StreamInputGeometry StreamInputGeometryMake(CGRect bounds, CGFloat asp
 - (void)startInteractionTimer;
 
 #if !TARGET_OS_TV
+- (BOOL)moveCursorByDelta:(CGPoint)delta;
 - (void) updateCursorLocation:(CGPoint)location isMouse:(BOOL)isMouse;
 #endif
 

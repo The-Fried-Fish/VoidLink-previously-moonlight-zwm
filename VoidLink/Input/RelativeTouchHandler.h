@@ -24,6 +24,14 @@ NS_ASSUME_NONNULL_BEGIN
 - (id)initWithView:(StreamView*)view andSettings:(TemporarySettings*)settings;
 - (void)reset;
 
+@property (nonatomic, readonly) BOOL canHandleTrackpadViewportZoom;
+@property (nonatomic, readonly) BOOL isZoomed;
+@property (nonatomic, readonly) BOOL shouldHandleCapturedMouse;
+- (BOOL)updateFreePointerAtViewportPoint:(CGPoint)viewportPoint;
+- (void)stopFreePointerEdgePan;
+- (BOOL)applyTrackpadPinchWithRatio:(CGFloat)ratio viewportPoint:(CGPoint)point syncFreePointer:(BOOL)syncFreePointer;
+- (void)moveCursorByDelta:(CGPoint)delta;
+
 @end
 
 NS_ASSUME_NONNULL_END

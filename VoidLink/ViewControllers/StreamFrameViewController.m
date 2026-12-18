@@ -895,6 +895,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     Connection.muteInBackground = _settings.muteInBackground;
     
     if(!_viewJustLoaded) [_controllerSupport updateControllerSupport:self.streamConfig delegate:self];
+    [_controllerSupport setMouseCaptureEnabled:self.streamConfig.localMousePointerMode == MousePointerModeCaptured];
     // reload controllerSupport obj, this is mandatory for OSC reload,especially when the stream view is launched without OSC
     [_streamView setupStreamViewWithControllerSupport:_controllerSupport interactionDelegate:self streamConfig:self.streamConfig gameProfile:_oscProfile streamFrameTopLayerView:self.view]; //reinitiate setupStreamView process.
     [self->_streamView reloadOnScreenControlsRealtimeWithControllerSupport:(ControllerSupport*)_controllerSupport
