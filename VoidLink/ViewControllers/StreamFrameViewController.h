@@ -88,6 +88,7 @@ typedef NS_ENUM(NSInteger, TransientHUDPosition) {
 - (CGPoint)restingStreamViewOffset;
 - (void)updatePortraitStreamOffsetPercent:(CGFloat)percent NS_SWIFT_NAME(updatePortraitStreamOffset(percent:));
 - (CGFloat)portraitStreamOffsetPercent;
+// Relative to the virtual stream origin; excludes the automatic portrait resting position.
 - (CGPoint)persistableMagnifierContentOffset;
 - (void)bringFloatingKeyboardButtonToFront;
 - (void)returnToMainFrame;

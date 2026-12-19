@@ -414,6 +414,17 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
 #if TARGET_OS_TV
     (void)notification;
 #else
+    // Keyboard notifications are process-wide. Only our active text field may
+    // lift the stream; scene/rotation notifications can otherwise enter the
+    // legacy fallback with no tap position and move the whole view offscreen.
+    NSNumber *localKeyboard = notification.userInfo[UIKeyboardIsLocalUserInfoKey];
+    if (!keyInputField.isFirstResponder || !self.window || keyInputField.window != self.window ||
+        (localKeyboard && !localKeyboard.boolValue)) {
+        NSLog(@"[StreamKeyboard] ignored show: ownResponder=%d sameWindow=%d local=%@ frame=%@",
+              keyInputField.isFirstResponder, keyInputField.window == self.window,
+              localKeyboard, NSStringFromCGRect([notification.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue]));
+        return;
+    }
     // NSLog(@"keyboard will show markmark %f", CACurrentMediaTime());
     dockedKeyboardActionDetected = true;
     NSLog(@"keyboard will show markmark %d", isInputingText);
@@ -473,7 +484,13 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
         
         HeightViewLiftedTo = totalKeyboardHeight - keyboardToggleRecognizer.lowestTouchPointHeight + [PublicUtils screenForView:self].bounds.size.height * (useDesignatedKeyboardHeight ? 0.1 : 0.15); // lift the StreamView to the height of lowest touch point of multi-finger tap gesture, while reserving the view of 1/10 screen height for remote typing.
         if(HeightViewLiftedTo < 0) HeightViewLiftedTo = 0;  // set HeightViewLiftedTo to 0 if it is high enough and not going to be covered by keyboard.
+        // The original frame may have been recorded before a rotation. Capture
+        // this session's current frame so hiding the keyboard restores it exactly.
+        _originalFrame = self.frame;
         CGRect liftedStreamFrame = self.frame;
+        NSLog(@"[StreamKeyboard] lifting: keyboard=%@ height=%.3f toolbar=%.3f tap=%.3f lift=%.3f original=%@",
+              NSStringFromCGRect(keyboardFrame), totalKeyboardHeight, toolbarHeight,
+              keyboardToggleRecognizer.lowestTouchPointHeight, HeightViewLiftedTo, NSStringFromCGRect(self.frame));
         liftedStreamFrame.origin.y -= HeightViewLiftedTo;
         self.frame = liftedStreamFrame;
         

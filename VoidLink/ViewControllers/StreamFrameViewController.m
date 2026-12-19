@@ -133,6 +133,10 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     BOOL _pendingKeyboardMouseStreamingTip;
 #endif
     CGPoint _appliedRestingOffset; // last portrait stream position applied at 1x
+    CGPoint _appliedVirtualStreamOffset; // virtual zero in unzoomed content coordinates
+    BOOL _updatingVirtualStreamOffset;
+    BOOL _streamViewportTransitioning;
+    NSUInteger _magnifierRestoreGeneration;
     uint16_t overlayLevel;
     UILabel *_stageLabel;
     UILabel *_tipLabel;
@@ -675,6 +679,106 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 #endif
 }
 
+#pragma mark - Virtual stream offset and portrait position
+
+// Both portrait positioning and magnifier persistence are relative to this zero.
+// UIScrollView itself still receives absolute content coordinates.
+- (CGPoint)virtualStreamViewOffsetForScale:(CGFloat)scale {
+    // UIKit can publish the new orientation before the video viewport is resized.
+    if (_streamViewportTransitioning) {
+        return CGPointMake(_appliedVirtualStreamOffset.x * scale, _appliedVirtualStreamOffset.y * scale);
+    }
+#if TARGET_OS_TV
+    return CGPointZero;
+#else
+    if (!PublicUtils.isIPhone || !PublicUtils.isFoldableRAMCached ||
+        PublicUtils.hingeStatus != VLHingeStatusPartiallyOpen ||
+        !UIInterfaceOrientationIsPortrait(self.view.window.windowScene.interfaceOrientation) || !_streamView) {
+        return CGPointZero;
+    }
+    CGSize size = self.view.bounds.size;
+    CGFloat aspect = _streamView.streamAspectRatio;
+    CGFloat videoHeight = aspect > 0 ? MIN(size.height, size.width / aspect) : [_streamView getVideoAreaSize].height;
+    // At 1x the video is centered inside StreamView. Scroll that top letterbox
+    // away; after zooming the same reference point scales with the content.
+    CGFloat top = MAX(0, (size.height - videoHeight) * 0.5f);
+    return CGPointMake(0, top * scale);
+#endif
+}
+
+// Temporary diagnostics: model/presentation geometry, not stream image content.
+- (void)logStreamViewport:(NSString *)event {
+#if !TARGET_OS_TV
+    if (!PublicUtils.isIPhone || !PublicUtils.isFoldableRAMCached || !self.isViewLoaded) return;
+    CGRect fittedVideo = StreamInputGeometryMake(_streamView.bounds, _streamView.streamAspectRatio).videoRect;
+    CGRect visibleVideo = [_streamView convertRect:fittedVideo toView:self.view];
+    CALayer *presentation = _scrollView.layer.presentationLayer;
+    NSLog(@"[StreamViewport] %@ gen=%lu transition=%d orientation=%ld hinge=%ld view=%@ scrollFrame=%@ scrollBounds=%@ presentationBounds=%@ contentSize=%@ inset=%@ zoom=%.6f offset=%@ virtual=%@ resting=%@ stable=%d",
+          event, (unsigned long)_viewResizeGeneration, _streamViewportTransitioning,
+          (long)self.view.window.windowScene.interfaceOrientation, (long)PublicUtils.hingeStatus,
+          NSStringFromCGRect(self.view.bounds), NSStringFromCGRect(_scrollView.frame),
+          NSStringFromCGRect(_scrollView.bounds), NSStringFromCGRect(presentation ? presentation.bounds : CGRectZero),
+          NSStringFromCGSize(_scrollView.contentSize), NSStringFromUIEdgeInsets(_scrollView.contentInset),
+          _scrollView.zoomScale, NSStringFromCGPoint(_scrollView.contentOffset),
+          NSStringFromCGPoint(_appliedVirtualStreamOffset), NSStringFromCGPoint(_appliedRestingOffset),
+          [self streamVirtualOffsetGeometryIsStable]);
+    NSLog(@"[StreamViewport] %@ streamFrame=%@ streamBounds=%@ streamTransform=%@ renderFrame=%@ renderBounds=%@ fittedVideo=%@ videoInWindow=%@ intersectsWindow=%d displayLayerFrame=%@ metalFrame=%@",
+          event, NSStringFromCGRect(_streamView.frame), NSStringFromCGRect(_streamView.bounds),
+          NSStringFromCGAffineTransform(_streamView.transform), NSStringFromCGRect(_streamVideoRenderView.frame),
+          NSStringFromCGRect(_streamVideoRenderView.bounds), NSStringFromCGRect(fittedVideo),
+          NSStringFromCGRect(visibleVideo), CGRectIntersectsRect(visibleVideo, self.view.bounds),
+          NSStringFromCGRect(_streamMan.videoRenderer.displayLayer.frame), NSStringFromCGRect(self.metalViewController.view.frame));
+    if (_streamMan.videoRenderer.displayLayer) {
+        CGRect renderedVideo = [_streamVideoRenderView convertRect:_streamMan.videoRenderer.displayLayer.frame toView:self.view];
+        NSLog(@"[StreamViewport] %@ renderedVideoInWindow=%@ renderedIntersectsWindow=%d", event,
+              NSStringFromCGRect(renderedVideo), CGRectIntersectsRect(renderedVideo, self.view.bounds));
+    }
+#endif
+}
+
+- (BOOL)streamVirtualOffsetGeometryIsStable {
+    if (_streamViewportTransitioning || !_scrollView || _streamView.superview != _scrollView) return NO;
+    CGSize size = self.view.bounds.size;
+    return size.width > 0 && size.height > 0 &&
+        CGSizeEqualToSize(_scrollView.bounds.size, size) && CGSizeEqualToSize(_streamView.bounds.size, size);
+}
+
+- (void)refreshVirtualStreamViewOffset {
+    if (_updatingVirtualStreamOffset || ![self streamVirtualOffsetGeometryIsStable]) return;
+    CGPoint origin = [self virtualStreamViewOffsetForScale:1.0f];
+    if (CGPointEqualToPoint(origin, _appliedVirtualStreamOffset)) return;
+    [self logStreamViewport:@"virtual-before"];
+    _updatingVirtualStreamOffset = YES;
+    BOOL wasResting = [self isStreamViewAtRest];
+    CGFloat zoom = _scrollView.zoomScale;
+    CGPoint offset = _scrollView.contentOffset;
+    offset.x += (origin.x - _appliedVirtualStreamOffset.x) * zoom;
+    offset.y += (origin.y - _appliedVirtualStreamOffset.y) * zoom;
+    _appliedVirtualStreamOffset = origin;
+    _appliedRestingOffset = [self restingStreamViewOffset];
+    [self updateMagnifierViewportMetrics];
+    _scrollView.contentOffset = [self clampedMagnifierContentOffset:wasResting ? _appliedRestingOffset : offset];
+    [self syncMagnifierStateFromScrollView];
+    _updatingVirtualStreamOffset = NO;
+    [self logStreamViewport:@"virtual-after"];
+}
+
+- (void)streamVirtualOffsetGeometryChanged:(NSNotification *)notification {
+    if (notification.object != self.viewIfLoaded.window) return;
+    [self logStreamViewport:notification.name];
+    [self refreshVirtualStreamViewOffset];
+    // Hinge/scene callbacks may precede UIKit's final orientation/layout update.
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (self.isViewLoaded && self.view.window) [self refreshVirtualStreamViewOffset];
+    });
+}
+
+- (CGPoint)restingStreamViewOffset {
+    CGPoint origin = [self virtualStreamViewOffsetForScale:1.0f];
+    CGPoint adjustment = [self portraitStreamPositionAdjustment];
+    return CGPointMake(origin.x + adjustment.x, origin.y + adjustment.y);
+}
+
 // "Portrait Stream Position" (Others): in portrait, the unzoomed stream is moved up (+) or down (-) by a percentage
 // of how far it can go before its edge reaches the safe area (camera island / home indicator).
 // The Portrait Stream Position percentage in effect now: 0 in landscape.
@@ -689,7 +793,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 #endif
 }
 
-- (CGPoint)restingStreamViewOffset {
+- (CGPoint)portraitStreamPositionAdjustment {
 #if TARGET_OS_TV
     return CGPointZero;
 #else
@@ -709,7 +813,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 - (void)updatePortraitStreamOffsetPercent:(CGFloat)percent {
     _settings.portraitStreamOffset = @(MIN(MAX(percent, -100.0f), 100.0f));
     if (!self.isViewLoaded || self.view.bounds.size.height <= self.view.bounds.size.width) return;
-    if (!_scrollView || fabs(_scrollView.zoomScale - 1.0f) > 0.001f) return;
+    if (![self streamVirtualOffsetGeometryIsStable] || fabs(_scrollView.zoomScale - 1.0f) > 0.001f) return;
     _appliedRestingOffset = [self restingStreamViewOffset];
     _scrollView.contentOffset = _appliedRestingOffset;
     [self syncMagnifierStateFromScrollView];
@@ -718,30 +822,39 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 - (BOOL)isStreamViewAtRest {
     if (!_scrollView || fabs(_scrollView.zoomScale - 1.0f) > 0.001f) return NO;
     CGPoint offset = _scrollView.contentOffset;
-    BOOL atZero = fabs(offset.x) <= 0.5f && fabs(offset.y) <= 0.5f;
+    BOOL atZero = fabs(offset.x - _appliedVirtualStreamOffset.x) <= 0.5f &&
+                  fabs(offset.y - _appliedVirtualStreamOffset.y) <= 0.5f;
     BOOL atResting = fabs(offset.x - _appliedRestingOffset.x) <= 0.5f && fabs(offset.y - _appliedRestingOffset.y) <= 0.5f;
     return atZero || atResting;
 }
 
 // Applies the portrait stream position unless the magnifier has moved or zoomed the stream.
 - (void)applyRestingStreamViewOffsetIfAtRest {
+    if (![self streamVirtualOffsetGeometryIsStable]) return;
+    [self refreshVirtualStreamViewOffset];
     if (![self isStreamViewAtRest]) return;
     _appliedRestingOffset = [self restingStreamViewOffset];
     _scrollView.contentOffset = _appliedRestingOffset;
     [self syncMagnifierStateFromScrollView];
 }
 
-// The offset saved to game profiles: the portrait stream position itself isn't a magnifier offset.
+// Profile offsets are relative to virtual zero. A resting portrait position
+// remains zero, preserving the existing saved-profile contract.
 - (CGPoint)persistableMagnifierContentOffset {
-    return [self isStreamViewAtRest] ? CGPointZero : _streamViewMagnifierContentOffset;
+    [self refreshVirtualStreamViewOffset];
+    if ([self isStreamViewAtRest]) return CGPointZero;
+    CGPoint origin = [self virtualStreamViewOffsetForScale:_streamViewMagnifierZoomScale];
+    return CGPointMake(_streamViewMagnifierContentOffset.x - origin.x,
+                       _streamViewMagnifierContentOffset.y - origin.y);
 }
 
 - (void)resetMagnifierTransformState {
+    _appliedVirtualStreamOffset = [self virtualStreamViewOffsetForScale:1.0f];
     if (_scrollView) {
         [_scrollView setZoomScale:1.0f animated:NO];
-        _scrollView.contentOffset = CGPointZero;
+        _scrollView.contentOffset = _appliedVirtualStreamOffset;
     }
-    _streamViewMagnifierContentOffset = CGPointZero;
+    _streamViewMagnifierContentOffset = _appliedVirtualStreamOffset;
     _streamViewMagnifierZoomScale = 1.0f;
     _magnifierViewportInteractionActive = NO;
 }
@@ -754,10 +867,11 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
         return;
     }
 
-    if (!_scrollView || _streamView.superview != _scrollView) {
+    if (![self streamVirtualOffsetGeometryIsStable]) {
         return;
     }
 
+    [self refreshVirtualStreamViewOffset];
     CGFloat previousZoomScale = MAX(_scrollView.zoomScale, _scrollView.minimumZoomScale);
     CGPoint visibleCenter = CGPointMake(_scrollView.contentOffset.x + CGRectGetWidth(_scrollView.bounds) * 0.5f,
                                         _scrollView.contentOffset.y + CGRectGetHeight(_scrollView.bounds) * 0.5f);
@@ -833,6 +947,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
         [_scrollView setZoomScale:_streamViewMagnifierZoomScale animated:NO];
         _scrollView.contentOffset = _streamViewMagnifierContentOffset;
         [self updateMagnifierViewportMetrics];
+        [self refreshVirtualStreamViewOffset];
         [self syncMagnifierStateFromScrollView];
     }
     else{
@@ -1285,6 +1400,13 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     [opQueue addOperation:_streamMan];
     
     [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(streamVirtualOffsetGeometryChanged:)
+                                                 name:PublicUtils.hingeStatusDidChangeNotification object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(streamVirtualOffsetGeometryChanged:)
+                                                 name:PublicUtils.windowGeometryDidChangeNotification object:nil];
+
+    [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(applicationWillResignActive:)
                                                  name:UIApplicationWillResignActiveNotification
                                                object:nil];
@@ -1494,6 +1616,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
     [_widgetCanvas updateLayoutInBounds:self.view.bounds];
+    [self refreshVirtualStreamViewOffset];
 #if !TARGET_OS_TV
     [self bringFloatingKeyboardButtonToFront];
     [_floatingKeyboardButton restorePosition];
@@ -1575,13 +1698,17 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     if(!profile){
         profile = [OSCProfilesManager sharedManager:CGRectZero].getSelectedProfile;
     }
+    NSUInteger viewportGeneration = _viewResizeGeneration;
     dispatch_async(dispatch_get_main_queue(), ^{
+        if (viewportGeneration != self->_viewResizeGeneration || ![self streamVirtualOffsetGeometryIsStable]) return;
         [self setMagnifierViewportInteractionEnabled:true];
         CGPoint streamViewOffset = CGPointMake(profile.normalizedStreamViewOffset.x*self.view.bounds.size.width, profile.normalizedStreamViewOffset.y*self.view.bounds.size.height);
         if (CGPointEqualToPoint(profile.normalizedStreamViewOffset, CGPointZero) && fabs(profile.streamViewScale - 1.0f) < 0.001f) {
             // no magnifier position saved: use the portrait stream position
             self->_appliedRestingOffset = [self restingStreamViewOffset];
-            streamViewOffset = self->_appliedRestingOffset;
+            CGPoint origin = [self virtualStreamViewOffsetForScale:1.0f];
+            streamViewOffset = CGPointMake(self->_appliedRestingOffset.x - origin.x,
+                                          self->_appliedRestingOffset.y - origin.y);
         }
         [self restoreMagnifierStreamViewWithOffset:streamViewOffset scale:profile.streamViewScale animated:YES];
         [self setMagnifierViewportInteractionEnabled:profile.touchMode == TouchModeAbsolute && !self->_settings.passthroughGestures];
@@ -1600,33 +1727,45 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
         return;
     }
 
-    if (!_scrollView || _streamView.superview != _scrollView) {
+    if (![self streamVirtualOffsetGeometryIsStable]) {
+        [self logStreamViewport:@"restore-skipped-unstable"];
         return;
     }
 
+    [self logStreamViewport:@"restore-before"];
+    [self refreshVirtualStreamViewOffset];
     CGFloat targetScale = MIN(MAX(scale, _scrollView.minimumZoomScale), _scrollView.maximumZoomScale);
-    [_scrollView setZoomScale:targetScale animated:animated];
-    [self updateMagnifierViewportMetrics];
-    CGPoint clampedOffset = [self clampedMagnifierContentOffset:offset];
-
+    CGPoint origin = [self virtualStreamViewOffsetForScale:targetScale];
+    CGPoint actualOffset = CGPointMake(origin.x + offset.x, origin.y + offset.y);
+    NSUInteger restoreGeneration = ++_magnifierRestoreGeneration;
+    void (^apply)(void) = ^{
+        // Zoom and offset must share one transaction. A separate UIKit zoom
+        // animation leaves contentSize stale while the target offset is clamped.
+        [self->_scrollView setZoomScale:targetScale animated:NO];
+        [self updateMagnifierViewportMetrics];
+        self->_scrollView.contentOffset = [self clampedMagnifierContentOffset:actualOffset];
+        [self logStreamViewport:@"restore-applied"];
+    };
     if (animated) {
-        [UIView animateWithDuration:0.1
-                         animations:^{
-                             self->_scrollView.contentOffset = clampedOffset;
-                         }
-                         completion:^(__unused BOOL finished) {
-                             [self syncMagnifierStateFromScrollView];
-                         }];
-    }
-    else {
-        _scrollView.contentOffset = clampedOffset;
+        [UIView animateWithDuration:0.1 delay:0
+                            options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction
+                         animations:apply completion:^(__unused BOOL finished) {
+            if (restoreGeneration == self->_magnifierRestoreGeneration && !self->_streamViewportTransitioning) {
+                [self syncMagnifierStateFromScrollView];
+            }
+        }];
+    } else {
+        [UIView performWithoutAnimation:apply];
         [self syncMagnifierStateFromScrollView];
     }
 }
 
 - (void)resetMagnifierStreamViewWithAnimated:(BOOL)animated {
+    if (![self streamVirtualOffsetGeometryIsStable]) return;
     _appliedRestingOffset = [self restingStreamViewOffset];
-    [self restoreMagnifierStreamViewWithOffset:_appliedRestingOffset scale:1.0f animated:animated];
+    CGPoint origin = [self virtualStreamViewOffsetForScale:1.0f];
+    CGPoint relative = CGPointMake(_appliedRestingOffset.x - origin.x, _appliedRestingOffset.y - origin.y);
+    [self restoreMagnifierStreamViewWithOffset:relative scale:1.0f animated:animated];
 }
 
 - (void)gameProfileSelectorClosed{
@@ -2906,14 +3045,20 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 #endif
 
 - (void)viewWillTransitionToSize:(CGSize)size withTransitionCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator {
-    [super viewWillTransitionToSize:size withTransitionCoordinator:coordinator];
-
+    [self logStreamViewport:@"rotation-begin"];
     NSUInteger resizeGeneration = ++_viewResizeGeneration;
+    _streamViewportTransitioning = YES;
+    ++_magnifierRestoreGeneration;
+    [super viewWillTransitionToSize:size withTransitionCoordinator:coordinator];
+    [_scrollView.layer removeAllAnimations];
     // Keep the video container's current size during UIKit's rotation animation.
     // Its final geometry is applied below, without interpolating the video frame.
     _scrollView.autoresizingMask = UIViewAutoresizingNone;
     [UIView performWithoutAnimation:^{
-        [self resetMagnifierStreamViewWithAnimated:NO];
+        // Use only the last settled coordinate system until rotation completes.
+        [self->_scrollView setZoomScale:1.0f animated:NO];
+        self->_scrollView.contentOffset = self->_appliedRestingOffset;
+        [self syncMagnifierStateFromScrollView];
     }];
     [coordinator animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext>  _Nonnull context) {
         if (resizeGeneration != self->_viewResizeGeneration) return;
@@ -2929,7 +3074,15 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
                 // Reconfiguration restores the container's flexible autoresizing mask.
                 [self reConfigStreamViewRealtimeAndReloadSettings:YES reloadOnscreenWidgets:NO];
                 [self updateMagnifierViewportMetrics];
+                self->_streamViewportTransitioning = NO;
+                // Both view and video now have final dimensions. Establish the
+                // new virtual zero before reset so it is added exactly once.
+                self->_appliedVirtualStreamOffset = [self virtualStreamViewOffsetForScale:1.0f];
                 [self resetMagnifierStreamViewWithAnimated:NO];
+                [self logStreamViewport:@"rotation-settled"];
+                dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.25 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                    if (resizeGeneration == self->_viewResizeGeneration) [self logStreamViewport:@"rotation-after-250ms"];
+                });
             }];
             [CATransaction commit];
         });
