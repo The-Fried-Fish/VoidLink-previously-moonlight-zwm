@@ -1451,6 +1451,9 @@ protocol MagnifierOnboardingProbe: AnyObject {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        // Pose/orientation changes can switch the fixed-folder exception even
+        // when the key keeps the same size. Rebuild only when that policy changes.
+        refreshFolderLabelInsets()
         visibilityHelperUpdateGeometry()
     }
 
@@ -1879,6 +1882,13 @@ protocol MagnifierOnboardingProbe: AnyObject {
     private var appliedFixedFolderLabelInsets = false
 
     private var usesFixedFolderLabelInsets: Bool {
+        // Closed portrait foldable phones use min(fixed inset, short side / 5)
+        // for square keys, including these normally fixed-inset folders.
+        if shape == "square", PublicUtils.isIPhone, PublicUtils.isFoldableRAMCached,
+           PublicUtils.hingeStatus == .closed,
+           window?.windowScene?.interfaceOrientation.isPortrait == true {
+            return false
+        }
         guard let folder = Self.mapping[parentSequence], folder.isFolder else { return false }
         return folder.widgetLabel == "=widgetKeyboard" || folder.widgetLabel == "=numpad"
     }
