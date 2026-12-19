@@ -1602,8 +1602,9 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
         _widgetCanvas.isAccessibilityElement = NO;
         [self.view addSubview:_widgetCanvas];
     }
-    _widgetCanvas.layoutOrientation = profile.layoutOrientation == OSCLayoutOrientationUnspecified
-        ? OSCLayoutOrientationLandscape : profile.layoutOrientation;
+    OSCLayoutOrientation orientation = [OSCProfilesManager layoutOrientationForProfile:profile];
+    _widgetCanvas.layoutOrientation = orientation == OSCLayoutOrientationUnspecified
+        ? OSCLayoutOrientationLandscape : orientation;
     // Embedded layouts also pass their Default base profile here. Never apply
     // the portrait Default workaround to independently loaded custom profiles.
     BOOL usesDefaultLayout = [profile.name isEqualToString:@"Default"];

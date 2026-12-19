@@ -25001,6 +25001,170 @@
         }
       }
     },
+    "Keep the previous layout orientation?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the previous layout orientation?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直前のレイアウトの向きを維持しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이전 레이아웃 방향을 유지할까요?"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是否保持上一次的佈局方向？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是否保持上一次的布局方向？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是否保持上一次的佈局方向？"
+          }
+        }
+      }
+    },
+    "Rearrange and resize widgets to keep the previous landscape or portrait layout?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rearrange and resize widgets to keep the previous landscape or portrait layout?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウィジェットの配置とサイズを調整して、直前の横向きまたは縦向きのレイアウトを維持しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이전 가로·세로 배치를 유지하도록 위젯 위치와 크기를 다시 맞출까요?"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是否重新排列控件並調整大小，以保持上一次的橫向或直向佈局？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是否重新排列控件并调整大小，以保持上一次的横屏或竖屏布局？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是否重新排列控件並調整大小，以保持上一次的橫向或直向佈局？"
+          }
+        }
+      }
+    },
+    "Keep original layout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep original layout"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "元のレイアウトを維持"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "원래 레이아웃 유지"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留原始佈局"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留原始布局"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留原始佈局"
+          }
+        }
+      }
+    },
+    "Use current orientation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use current orientation"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在の向きを使用"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "현재 방향 사용"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用目前方向"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用当前方向"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用目前方向"
+          }
+        }
+      }
+    },
     "Keep the original layout orientation?" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25025,19 +25189,19 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "是否保持原有布局方向？"
+            "value" : "是否保持原始布局方向？"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "是否保持原有佈局方向？"
+            "value" : "是否保持原始佈局方向？"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "是否保持原有佈局方向？"
+            "value" : "是否保持原始佈局方向？"
           }
         }
       }
@@ -35200,19 +35364,19 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "是否重新排列控件并调整大小，以保持原有的横屏或竖屏布局？"
+            "value" : "是否重新排列控件并调整大小，以保持原始的横屏或竖屏布局？"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "是否重新排列控件並調整大小，以保持原有的橫向或直向佈局？"
+            "value" : "是否重新排列控件並調整大小，以保持原始的橫向或直向佈局？"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "是否重新排列控件並調整大小，以保持原有的橫向或直向佈局？"
+            "value" : "是否重新排列控件並調整大小，以保持原始的橫向或直向佈局？"
           }
         }
       }

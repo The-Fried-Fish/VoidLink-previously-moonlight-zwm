@@ -16,10 +16,15 @@ class OSCProfilesManager: NSObject {
     private static let profilesDefaultsKey = "OSCProfiles"
     private static let templateProfileNamesKey = "OSCTemplateProfileNames"
 
+    @objc(layoutOrientationForProfile:)
+    static func layoutOrientation(for profile: OSCProfile) -> OSCLayoutOrientation {
+        if profile.name == "Default" || profile.embedWithDefaultLayout { return .landscape }
+        return profile.layoutOrientation
+    }
+
     @objc(shouldUseWidgetCanvasForProfile:)
     static func shouldUseWidgetCanvas(for profile: OSCProfile) -> Bool {
-        if profile.layoutOrientation != .unspecified { return true }
-        if profile.name == "Default" { return true }
+        if layoutOrientation(for: profile) != .unspecified { return true }
         // Read the small import manifest, not the full persisted profile archive.
         return (UserDefaults.standard.stringArray(forKey: templateProfileNamesKey) ?? []).contains(profile.name)
     }
