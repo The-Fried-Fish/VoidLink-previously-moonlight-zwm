@@ -9,6 +9,7 @@ import UIKit
     // UIKit coordinates and mapping objects are accessed only on the main thread.
     private var pointers: [ObjectIdentifier: NativeTouchPointer] = [:]
     private var normalizationBounds: CGRect?
+    private var centeredNativeCanvas = false
     private var stoppedUntilReset = false
     private enum MacGestureMode { case magnify, horizontal, vertical }
     private struct MacPairSample {
@@ -297,6 +298,11 @@ import UIKit
                     // All contacts share a fixed square for this gesture. Its
                     // center is the first accepted contact, even near view edges.
                     let center = touch.location(in: streamView)
+                    // Capture once for the contact session; a pose change must
+                    // not remap contacts already down on the host.
+                    centeredNativeCanvas = PublicUtils.isIPhone && PublicUtils.isFoldableRAMCached &&
+                        PublicUtils.hingeStatus == .partiallyOpen &&
+                        streamView.window?.windowScene?.interfaceOrientation.isPortrait == true
                     let side = (PublicUtils.isIPhone ? 393 : 460) / gestureSensitivity
                     normalizationBounds = CGRect(x: center.x - side / 2, y: center.y - side / 2, width: side, height: side)
                 }
@@ -314,11 +320,12 @@ import UIKit
             }
             let first = orderedPointers[0].initialPoint
             let second = orderedPointers[1].initialPoint
-            // Preserve the real midpoint's vertical position in the view. Both
-            // coordinate systems increase downward: top is 0, bottom is 1.
+            // A top-aligned stream can put the lower input surface beyond the
+            // content bounds. Center this mode's virtual contacts so both scroll
+            // directions retain equal travel, independent of the video offset.
             let midpointY = (first.y + second.y) / 2
-            let normalizedMidpointY = min(max((midpointY - bounds.minY) / bounds.height, 0), 1)
-            let initialY = normalizationBounds.minY + normalizedMidpointY * normalizationBounds.height
+            let initialY = NativeTrackpadCanvasGeometry.initialY(midpoint: midpointY, source: bounds,
+                                                                 canvas: normalizationBounds, centered: centeredNativeCanvas)
             let initialDistance = min(hypot(second.x - first.x, second.y - first.y),
                                       normalizationBounds.width)
             for (index, pointer) in orderedPointers.enumerated() {
@@ -389,6 +396,10 @@ import UIKit
         let pinch = abs(distanceDelta) > hypot(midpointDelta.dx, midpointDelta.dy) + 0.2
         let midpointX = (pointers[ObjectIdentifier(first)]!.latestRelativePoint.x
             + pointers[ObjectIdentifier(second)]!.latestRelativePoint.x) / 2
+        let currentY = ordered.map { pointers[ObjectIdentifier($0)]!.latestRelativePoint.y }
+        let panY = centeredNativeCanvas
+            ? NativeTrackpadCanvasGeometry.verticalDelta(midpointDelta.dy, positions: currentY, canvas: normalizationBounds)
+            : midpointDelta.dy
         for (index, touch) in ordered.enumerated() {
             let pointer = pointers[ObjectIdentifier(touch)]!
             pointer.update(touch: touch, in: view, velocityFactor: 0)
@@ -405,7 +416,7 @@ import UIKit
                     : max(point.x + halfDelta, midpointX)
             } else {
                 point.x += midpointDelta.dx
-                point.y += midpointDelta.dy
+                point.y += panY
             }
             pointer.latestRelativePoint = point
         }
@@ -421,6 +432,7 @@ import UIKit
         stoppedUntilReset = false
         pointers.removeAll()
         normalizationBounds = nil
+        centeredNativeCanvas = false
         sender.reset()
     }
 
@@ -432,6 +444,23 @@ import UIKit
             _ = LiSendMacRotateEvent(UInt8(LI_MAC_MAGNIFY_CANCEL), 0)
         }
         sender.reset()
+    }
+}
+
+// MARK: - Native trackpad virtual canvas geometry
+
+private nonisolated enum NativeTrackpadCanvasGeometry {
+    static func initialY(midpoint: CGFloat, source: CGRect, canvas: CGRect, centered: Bool) -> CGFloat {
+        if centered { return canvas.midY }
+        let ratio = min(max((midpoint - source.minY) / source.height, 0), 1)
+        return canvas.minY + ratio * canvas.height
+    }
+
+    static func verticalDelta(_ requested: CGFloat, positions: [CGFloat], canvas: CGRect) -> CGFloat {
+        guard let low = positions.min(), let high = positions.max() else { return 0 }
+        // Clamp the accumulated translation, not only the outgoing sample. This
+        // avoids a dead zone when reversing after reaching either canvas edge.
+        return min(max(requested, canvas.minY - low), canvas.maxY - high)
     }
 }
 
