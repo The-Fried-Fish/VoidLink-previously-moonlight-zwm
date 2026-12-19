@@ -2760,10 +2760,16 @@ final class LayoutEditorOnboarding: UIView, LayoutEditorOnboardingProbe {
                 guard let profile = try NSKeyedUnarchiver.unarchivedObject(ofClasses: [NSString.self, NSMutableData.self, NSMutableArray.self, OSCProfile.self, OnScreenButtonState.self], from: data) as? OSCProfile else { continue }
                 if names.contains(profile.name) { templates[profile.name] = profile }
             }
-            guard let defaultProfile = templates["Default"], let gamepadProfile = templates["=vGamepad3Real"],
-                  defaultProfile.buttonStatesEncoded.count > 0, gamepadProfile.buttonStatesEncoded.count > 0 else { return false }
+            guard let defaultTemplate = templates["Default"], let gamepadProfile = templates["=vGamepad3Real"],
+                  defaultTemplate.buttonStatesEncoded.count > 0, gamepadProfile.buttonStatesEncoded.count > 0 else { return false }
+            OSCProfilesManager.prepareBundledDefaultTemplateForImport(defaultTemplate)
             let manager = OSCProfilesManager.sharedManager(.zero)
             let current = manager.getAllProfiles().compactMap { $0 as? OSCProfile }
+            let defaultProfile = current.first(where: { $0.name == "Default" }) ?? defaultTemplate
+            if defaultProfile !== defaultTemplate {
+                OSCProfilesManager.applyDefaultTemplateLayout(defaultTemplate, to: defaultProfile)
+            }
+            templates["Default"] = defaultProfile
             let selectedName = current.first(where: { $0.isSelected })?.name ?? "Default"
             let updated = NSMutableArray()
             var replaced: Set<String> = []

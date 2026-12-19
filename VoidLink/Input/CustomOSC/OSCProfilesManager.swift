@@ -264,6 +264,24 @@ class OSCProfilesManager: NSObject {
         return decodeProfiles(from: encoded).compactMap { $0 as? OSCProfile }.first { $0.name == "Default" }
     }
 
+    // Shared by normal template import and the layout editor guide's refresh.
+    // Pass only a freshly decoded bundled profile, never a user's edited layout.
+    @nonobjc static func prepareBundledDefaultTemplateForImport(_ template: OSCProfile) {
+        FoldableDefaultTemplateImportHelper.prepare(template, codingClasses: buttonStateCodingClasses)
+    }
+
+    /// Update layout fields on the persisted object so every other setting,
+    /// including fields added in the future, retains its existing value.
+    @nonobjc static func applyDefaultTemplateLayout(_ template: OSCProfile, to persisted: OSCProfile) {
+        persisted.name = template.name
+        persisted.layoutOrientation = template.layoutOrientation
+        persisted.embedWithDefaultLayout = template.embedWithDefaultLayout
+        persisted.buttonStatesEncoded = NSMutableArray(array: template.buttonStatesEncoded.map { $0 }, copyItems: true)
+        persisted.unfoldedExclusiveFolderSequence = template.unfoldedExclusiveFolderSequence
+        persisted.postExclusiveUnfoldedSequences = template.postExclusiveUnfoldedSequences
+        // Selection remains under each caller's existing selection handling.
+    }
+
     func importDefaultTemplates(selectedIndex: UInt32? = nil) {
         guard let filePath = Bundle.main.path(forResource: (PublicUtils.isIPhone && !PublicUtils.isFoldableRAMCached) ? "widgetTemplatesIPhone" : "widgetTemplates", ofType: "bin") else {
             return
@@ -280,16 +298,14 @@ class OSCProfilesManager: NSObject {
                 let defaultLayoutIndex = templates.indexOfObject(passingTest: { profile, _, _ in
                     (profile as? OSCProfile)?.name == "Default"
                 })
+                if defaultLayoutIndex != NSNotFound, let template = templates[defaultLayoutIndex] as? OSCProfile {
+                    Self.prepareBundledDefaultTemplateForImport(template)
+                }
                 if persistedProfiles.count > 0, defaultLayoutIndex != NSNotFound {
                     // Preserve the user's non-layout settings; only these template fields change.
                     guard let merged = persistedProfiles.compactMap({ $0 as? OSCProfile }).first(where: { $0.name == "Default" }),
                           let template = templates[defaultLayoutIndex] as? OSCProfile else { return }
-                    merged.name = template.name
-                    merged.layoutOrientation = template.layoutOrientation
-                    merged.embedWithDefaultLayout = template.embedWithDefaultLayout
-                    merged.buttonStatesEncoded = NSMutableArray(array: template.buttonStatesEncoded.map { $0 }, copyItems: true)
-                    merged.unfoldedExclusiveFolderSequence = template.unfoldedExclusiveFolderSequence
-                    merged.postExclusiveUnfoldedSequences = template.postExclusiveUnfoldedSequences
+                    Self.applyDefaultTemplateLayout(template, to: merged)
                     templates.replaceObject(at: defaultLayoutIndex, with: merged)
                 }
                 importEncodedProfiles(encodedProfiles(from: templates))
@@ -636,6 +652,81 @@ class OSCProfilesManager: NSObject {
         return OnScreenButtonState(buttonName: "", buttonType: 0, andPosition: .zero)
     }
 }
+
+// MARK: - Foldable iPhone Default template import adjustment
+
+/// Translates only the freshly decoded bundled Default, before it is merged with
+/// persisted settings. No current window geometry or runtime widget state is used.
+private final class FoldableDefaultTemplateImportHelper {
+    // Estimated from Apple's USB-C connector diagram: the connector is near the
+    // middle of one folded half, i.e. the right-hand quarter axis when unfolded.
+    // Full landscape display coordinates, measured from the left; tune here.
+    // https://www.apple.com/iphone-duo/specs/
+    static let connectorAxisNormalizedX: CGFloat = 0.75
+
+    static func prepare(_ template: OSCProfile, codingClasses: [AnyClass]) {
+        guard PublicUtils.isIPhone, PublicUtils.isFoldableRAMCached, template.name == "Default" else { return }
+        do {
+            var states: [(data: Data, state: OnScreenButtonState)] = []
+            for entry in template.buttonStatesEncoded {
+                guard let data = entry as? Data,
+                      let state = try NSKeyedUnarchiver.unarchivedObject(ofClasses: codingClasses, from: data) as? OnScreenButtonState else {
+                    throw AdjustmentError.invalidArchive
+                }
+                states.append((data, state))
+            }
+            func folder(_ label: String) -> OnScreenButtonState? {
+                for (_, state) in states {
+                    guard state.widgetType == 1, state.name.contains("FOLDER"), state.alias == label else { continue }
+                    return state
+                }
+                return nil
+            }
+            guard let widgets = folder("=widgets"), let navigation = folder("=navigation") else { return }
+            // The loader treats both coordinates with magnitude < 2.01 as
+            // normalized. Bundled templates use this representation. Do not
+            // guess an authored viewport for legacy absolute-point coordinates.
+            func normalized(_ position: CGPoint) -> Bool {
+                position.x.isFinite && position.y.isFinite && abs(position.x) < 2.01 && abs(position.y) < 2.01
+            }
+            guard normalized(widgets.position) else { throw AdjustmentError.absolutePosition }
+            let deltaX = connectorAxisNormalizedX - widgets.position.x
+            guard deltaX < 0 else { return }
+            let adjusted = NSMutableArray(capacity: states.count)
+            var moved = 0
+            for (data, state) in states {
+                // Select using ORIGINAL centers and direct parents only; moving
+                // one key must not change the region test for subsequent keys.
+                let selected = state === widgets || (state.widgetType == 1 && (
+                    (state.parentSequence == widgets.sequence && state.position.x > 0.5) ||
+                    (state.parentSequence == navigation.sequence && state.position.x > 0.5 && state.position.y > 0.5)))
+                if selected {
+                    guard normalized(state.position) else { throw AdjustmentError.absolutePosition }
+                    // x = savedX * canvasWidth, so translating all selected keys
+                    // by deltaX * canvasWidth is exactly savedX += deltaX.
+                    // y, size reference/factors, sequences and folder state stay intact.
+                    state.position.x += deltaX
+                    adjusted.add(try NSKeyedArchiver.archivedData(withRootObject: state, requiringSecureCoding: true))
+                    moved += 1
+                } else {
+                    adjusted.add(data)
+                }
+            }
+            // Publish only after every selected state was successfully encoded.
+            template.buttonStatesEncoded = adjusted
+            NSLog("[FoldableDefaultTemplateImport] moved=%ld, normalizedDeltaX=%.6f, targetAxis=%.6f", moved, deltaX, connectorAxisNormalizedX)
+        } catch {
+            NSLog("[FoldableDefaultTemplateImport] kept bundled geometry: %@", String(describing: error))
+        }
+    }
+
+    private enum AdjustmentError: Error {
+        case invalidArchive
+        case absolutePosition
+    }
+}
+
+// MARK: - END Foldable iPhone Default template import adjustment
 
 private extension NSMutableArray {
     subscript(safe index: Int) -> Any? {
