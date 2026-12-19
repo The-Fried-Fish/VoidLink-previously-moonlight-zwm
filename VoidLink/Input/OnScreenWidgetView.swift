@@ -1017,6 +1017,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
         self.activePointerIds = []
         self.oscProfile = profile
         visibilityHelperIncludesDescendants = ["=edit", "=functions", "=widgetKeyboard", "=numpad"].contains(buttonLabel)
+        visibilityHelperExcludesClosedFoldDescendants = ["=gamepad", "=virtualGamepad", "=kbm"].contains(buttonLabel)
         self.inertialScroller = InertialScroller()
         dWheelWalkModeThreshold = stickMaxOffset*0.2
         // self.motionHandler = MotionHandler.shared(profile: profile)
@@ -1284,6 +1285,8 @@ protocol MagnifierOnboardingProbe: AnyObject {
 
     private static var visibilityHelperTimer: Timer?
     private var visibilityHelperIncludesDescendants = false
+    // Keep the bundled folder identity when runtime embedding renames its label.
+    private var visibilityHelperExcludesClosedFoldDescendants = false
     private var visibilityHelperMaterial: UIVisualEffectView?
     private var visibilityHelperVibrancy: UIVisualEffectView?
     private static let visibilityHelperTintOpacityScale: CGFloat = 0.000
@@ -1307,10 +1310,28 @@ protocol MagnifierOnboardingProbe: AnyObject {
         oscProfile.name == "Default" && functionalWidgetDelegate is StreamFrameViewController
     }
 
+    private var visibilityHelperExcludedInClosedFold: Bool {
+        if let folder = Self.mapping[parentSequence], folder.isFolder,
+           folder.widgetLabel == "=navigation" || folder.widgetLabel == "=mousepad" {
+            return true
+        }
+        var parent = parentSequence
+        var visited: Set<Int16> = []
+        while parent != -1 {
+            guard visited.insert(parent).inserted, let folder = Self.mapping[parent] else { return true }
+            if folder.isFolder && folder.visibilityHelperExcludesClosedFoldDescendants { return true }
+            parent = folder.parentSequence
+        }
+        return false
+    }
+
     private var visibilityHelperEligible: Bool {
         guard !Self.editMode, window != nil, superview != nil else { return false }
-        if widgetType == .button, functionalWidgetDelegate is StreamFrameViewController,
-           let canvas = foldedDefaultHostCanvas, canvas.foldedDefaultLayout?.isActive == true { return true }
+        if functionalWidgetDelegate is StreamFrameViewController,
+           let canvas = foldedDefaultHostCanvas, canvas.foldedDefaultLayout?.isActive == true {
+            if PublicUtils.hingeStatus == .closed, visibilityHelperExcludedInClosedFold { return false }
+            if widgetType == .button { return true }
+        }
         guard visibilityHelperIsStreamingDefault else { return false }
         // Only descendants of these folders opt in; all other widgets keep their
         // authored rendering. Check the whole chain before accepting the hierarchy.
@@ -5747,10 +5768,12 @@ protocol MagnifierOnboardingProbe: AnyObject {
             for original in originals where modified.contains(original.widget.sequence) {
                 let widget = original.widget
                 let hidden = widget.isHidden
-                widget.widthFactor = original.width
-                widget.heightFactor = original.height
-                widget.setLocation(position: CGPoint(x: original.position.x * canvas.bounds.width,
-                                                      y: original.position.y * canvas.bounds.height))
+                preservingDockedFrame(of: widget) {
+                    widget.widthFactor = original.width
+                    widget.heightFactor = original.height
+                    widget.setLocation(position: CGPoint(x: original.position.x * canvas.bounds.width,
+                                                          y: original.position.y * canvas.bounds.height))
+                }
                 widget.isHidden = hidden
             }
             let previouslyModified = modified
@@ -5833,8 +5856,73 @@ protocol MagnifierOnboardingProbe: AnyObject {
             previousSize = .zero
         }
 
+        private func preservingDockedFrame(of widget: OnScreenWidgetView, during changes: () -> Void) {
+            let dockedFrame = widget.autoDockIsDocked ? widget.frame : nil
+            let cornerRadius = widget.layer.cornerRadius
+            changes()
+            if let dockedFrame {
+                // Change the undocked size/position without pulling a docked
+                // menu out of its edge sliver. Restoration uses the new cache.
+                widget.frame = dockedFrame
+                widget.layer.cornerRadius = cornerRadius
+                widget.autoDockDockedCenter = widget.center
+            }
+        }
+
+        private func arrangeClosedPortraitWidgetsMenu(in canvas: WidgetCanvasView,
+                                                       widgets: [OnScreenWidgetView]) {
+            guard isActive, PublicUtils.hingeStatus == .closed, let host = canvas.superview,
+                  let root = widgets.first(where: { $0.isFolder && $0.widgetLabel == "=widgets" }),
+                  let navigation = widgets.first(where: { $0.isFolder && $0.widgetLabel == "=navigation" }),
+                  let space = widgets.first(where: {
+                      $0.parentSequence == navigation.sequence &&
+                          $0.pressCmdString.trimmingCharacters(in: CharacterSet(charactersIn: "+")) == "SPACE" &&
+                          $0.storedCenter.x > canvas.bounds.midX && $0.storedCenter.y > canvas.bounds.midY
+                  }), root.sizeReferenceLength > 0 else { return }
+            let landscapeBounds = CGRect(x: 0, y: 0, width: max(host.bounds.width, host.bounds.height),
+                                          height: min(host.bounds.width, host.bounds.height))
+            let landscapeSize = WidgetCanvasView.canvasFrame(in: landscapeBounds, orientation: canvas.layoutOrientation).size
+            guard landscapeSize.width > 0, landscapeSize.height > 0 else { return }
+            // Evaluate the authored factors against the closed landscape canvas,
+            // including legacy factors, then express that size in this viewport.
+            let savedOverride = root.viewportSizeOverride
+            root.viewportSizeOverride = landscapeSize
+            let menuSize: CGSize
+            switch root.shape {
+            case "round":
+                let diameter = root.getDiameter(lengthFactor: root.widthFactor)
+                menuSize = CGSize(width: diameter, height: diameter)
+            case "largeSquare":
+                menuSize = root.getLargeRecSize(widthFactor: root.widthFactor, heightFactor: root.heightFactor)
+            default:
+                menuSize = root.getRecSize(widthFactor: root.widthFactor, heightFactor: root.heightFactor)
+            }
+            root.viewportSizeOverride = savedOverride
+            modified.insert(root.sequence)
+            preservingDockedFrame(of: root) {
+                root.widthFactor = menuSize.width / root.sizeReferenceLength * 10000
+                root.heightFactor = menuSize.height / root.sizeReferenceLength * 10000
+            }
+            let gap: CGFloat = -4
+            let spaceTop = space.storedCenter.y - space.profileSize.height / 2
+            let rootBottom = root.storedCenter.y + root.profileSize.height / 2
+            let deltaY = min(0, spaceTop - gap - rootBottom)
+            // Original normalized centers define membership, independent of
+            // hidden/docked frames and without recursively moving descendants.
+            for original in originals where original.widget === root ||
+                (original.widget.oscProfile.name == "Default" &&
+                 original.widget.parentSequence == root.sequence && original.position.x > 0.5) {
+                let widget = original.widget
+                modified.insert(widget.sequence)
+                preservingDockedFrame(of: widget) {
+                    widget.setLocation(position: CGPoint(x: widget.storedCenter.x, y: widget.storedCenter.y + deltaY))
+                }
+            }
+        }
+
         private func arrange(in canvas: WidgetCanvasView) {
             let widgets = originals.map(\.widget).filter { $0.oscProfile.name == "Default" }
+            arrangeClosedPortraitWidgetsMenu(in: canvas, widgets: widgets)
             func folder(_ name: String) -> OnScreenWidgetView? {
                 widgets.first { $0.isFolder && $0.widgetLabel == name }
             }
