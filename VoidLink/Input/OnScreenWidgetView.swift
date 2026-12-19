@@ -1327,7 +1327,10 @@ protocol MagnifierOnboardingProbe: AnyObject {
 
     // Loading and mode changes refresh once; only the editor polls mutable hierarchies.
     @objc static func refreshVisibilityMaterials() {
-        for widget in mapping.values { widget.visibilityHelperUpdate() }
+        for widget in mapping.values {
+            widget.refreshFolderLabelInsets()
+            widget.visibilityHelperUpdate()
+        }
     }
 
     private static func visibilityHelperStartIfNeeded() {
@@ -1873,9 +1876,24 @@ protocol MagnifierOnboardingProbe: AnyObject {
     }
     
 
+    private var appliedFixedFolderLabelInsets = false
+
+    private var usesFixedFolderLabelInsets: Bool {
+        guard let folder = Self.mapping[parentSequence], folder.isFolder else { return false }
+        return folder.widgetLabel == "=widgetKeyboard" || folder.widgetLabel == "=numpad"
+    }
+
+    private func refreshFolderLabelInsets() {
+        guard superview != nil, sizeReferenceViewportBounds.width > 0,
+              appliedFixedFolderLabelInsets != usesFixedFolderLabelInsets else { return }
+        changeAndActivateContraints()
+    }
+
     private func changeAndActivateContraints(){
         NSLayoutConstraint.deactivate(sizingConstraints)
         sizingConstraints.removeAll()
+        // Use the size being applied, not bounds from the previous layout pass.
+        var labelInsetLimit = CGFloat.greatestFiniteMagnitude
 
         if self.shape == "round"{ // we'll make custom osc buttons round & smaller
             let diameter = getDiameter(lengthFactor: self.widthFactor)
@@ -1891,6 +1909,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
         }
         if self.shape == "square" {
             let widgetSize = getRecSize(widthFactor: self.widthFactor, heightFactor: self.heightFactor)
+            labelInsetLimit = max(0, min(widgetSize.width, widgetSize.height)) / 5
             autoDockOriginalBoundsSize = widgetSize
             sizingConstraints.append(contentsOf: [
                 self.widthAnchor.constraint(equalToConstant: widgetSize.width),
@@ -1900,6 +1919,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
         }
         if self.shape == "largeSquare" { // override all shape strings
             let widgetSize = getLargeRecSize(widthFactor: self.widthFactor, heightFactor: self.heightFactor)
+            labelInsetLimit = max(0, min(widgetSize.width, widgetSize.height)) / 5
             sizingConstraints.append(contentsOf: [
                 self.widthAnchor.constraint(equalToConstant:widgetSize.width),
                 self.heightAnchor.constraint(equalToConstant:widgetSize.height),])
@@ -1908,16 +1928,20 @@ protocol MagnifierOnboardingProbe: AnyObject {
             self.denormalizedHeightFactor = widgetSize.height/baselineHeightLargeSquare;
         }
         
+        appliedFixedFolderLabelInsets = usesFixedFolderLabelInsets
+        if appliedFixedFolderLabelInsets { labelInsetLimit = .greatestFiniteMagnitude }
+        let horizontalInset = min(self.shape == "round" ? 13 : 10, labelInsetLimit)
+        let verticalInset = min(8, labelInsetLimit)
         sizingConstraints.append(contentsOf: self.shape == "round" ? [
-            labelStackView.leadingAnchor.constraint(equalTo: self.leadingAnchor, constant: 13), // set up label size contrain within UIView
-            labelStackView.trailingAnchor.constraint(equalTo: self.trailingAnchor, constant: -13),
+            labelStackView.leadingAnchor.constraint(equalTo: self.leadingAnchor, constant: horizontalInset), // set up label size contrain within UIView
+            labelStackView.trailingAnchor.constraint(equalTo: self.trailingAnchor, constant: -horizontalInset),
             labelStackView.centerXAnchor.constraint(equalTo: centerXAnchor),
             labelStackView.centerYAnchor.constraint(equalTo: centerYAnchor),]
             : [
-            labelStackView.leadingAnchor.constraint(equalTo: self.leadingAnchor, constant: 10), // set up label size contrain within UIView
-            labelStackView.trailingAnchor.constraint(equalTo: self.trailingAnchor, constant: -10),
-            labelStackView.topAnchor.constraint(greaterThanOrEqualTo: self.topAnchor, constant: 8), // set up label size contrain within UIView
-            labelStackView.bottomAnchor.constraint(lessThanOrEqualTo: self.bottomAnchor, constant: -8),
+            labelStackView.leadingAnchor.constraint(equalTo: self.leadingAnchor, constant: horizontalInset), // set up label size contrain within UIView
+            labelStackView.trailingAnchor.constraint(equalTo: self.trailingAnchor, constant: -horizontalInset),
+            labelStackView.topAnchor.constraint(greaterThanOrEqualTo: self.topAnchor, constant: verticalInset), // set up label size contrain within UIView
+            labelStackView.bottomAnchor.constraint(lessThanOrEqualTo: self.bottomAnchor, constant: -verticalInset),
             labelStackView.centerXAnchor.constraint(equalTo: centerXAnchor),
             labelStackView.centerYAnchor.constraint(equalTo: centerYAnchor),])
         
@@ -2003,6 +2027,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
     }
     
     @objc func setupAtrributedText(){
+        refreshFolderLabelInsets()
         setupLabelFonts()
         
         var text = self.widgetLabel.contains("#") ? "\(self.widgetLabel.split(separator: "#").first ?? "")" : LocalizationHelper.localizedString(forKey: self.widgetLabel)
@@ -6096,6 +6121,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
 
         for widget in loadedWidgets {
             widget.accessWidgetAttributes()
+            widget.refreshFolderLabelInsets()
         }
 
         if let folder, editMode {
