@@ -2710,17 +2710,23 @@ protocol MagnifierOnboardingProbe: AnyObject {
     private var virtualKeyboardFeedbackBubble: UIView?
     private var virtualKeyboardFeedbackOriginalZ: CGFloat?
 
+    private func removeVirtualKeyboardKeyFeedback() {
+        virtualKeyboardFeedbackBubble?.removeFromSuperview()
+        virtualKeyboardFeedbackBubble = nil
+        if let originalZ = virtualKeyboardFeedbackOriginalZ {
+            layer.zPosition = originalZ
+            virtualKeyboardFeedbackOriginalZ = nil
+        }
+    }
+
     private func updateVirtualKeyboardKeyFeedback(pressed: Bool) {
         guard !Self.editMode, Self.buttonVisualFeedbackEnabled, widgetType == .button, !isFolder,
               buttonMode != .tapToToggle else {return}
         if !pressed {
+            guard let bubble = virtualKeyboardFeedbackBubble else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + (0.072)) {
-                self.virtualKeyboardFeedbackBubble?.removeFromSuperview()
-                self.virtualKeyboardFeedbackBubble = nil
-                if let originalZ = self.virtualKeyboardFeedbackOriginalZ {
-                    self.layer.zPosition = originalZ
-                    self.virtualKeyboardFeedbackOriginalZ = nil
-                }
+                guard self.virtualKeyboardFeedbackBubble === bubble else { return }
+                self.removeVirtualKeyboardKeyFeedback()
             }
             return
         }
@@ -2808,10 +2814,25 @@ protocol MagnifierOnboardingProbe: AnyObject {
         foreground.contentView.addSubview(previewLabel)
         bubble.addSubview(material)
 
-        virtualKeyboardFeedbackOriginalZ = layer.zPosition
-        // Raise only rendering; keep the existing sibling order for touch delivery.
-        layer.zPosition = max(layer.zPosition, superview.layer.sublayers?.map(\.zPosition).max() ?? 0) + 1
-        addSubview(bubble)
+        if let carrier = superview as? FoldedKeyboardCanvas, let canvas = carrier.hostCanvas {
+            // A key's zPosition cannot cross sibling scaling carriers. Present
+            // feedback above them all without moving or raising any real button.
+            // Convert the full basis, retaining the cluster's scale and rotation.
+            let origin = convert(CGPoint.zero, to: canvas)
+            let xAxis = convert(CGPoint(x: 1, y: 0), to: canvas)
+            let yAxis = convert(CGPoint(x: 0, y: 1), to: canvas)
+            bubble.transform = CGAffineTransform(a: xAxis.x - origin.x, b: xAxis.y - origin.y,
+                                                c: yAxis.x - origin.x, d: yAxis.y - origin.y,
+                                                tx: 0, ty: 0)
+            bubble.center = convert(CGPoint(x: frame.midX, y: frame.midY), to: canvas)
+            bubble.layer.zPosition = (canvas.layer.sublayers?.map(\.zPosition).max() ?? 0) + 1
+            canvas.addSubview(bubble)
+        } else {
+            virtualKeyboardFeedbackOriginalZ = layer.zPosition
+            // Raise only rendering; keep the existing sibling order for touch delivery.
+            layer.zPosition = max(layer.zPosition, superview.layer.sublayers?.map(\.zPosition).max() ?? 0) + 1
+            addSubview(bubble)
+        }
         virtualKeyboardFeedbackBubble = bubble
     }
 
@@ -6291,6 +6312,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         guard window != nil else {
+            removeVirtualKeyboardKeyFeedback()
             resetNativeMousepadGesture()
             return
         }
