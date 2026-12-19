@@ -869,6 +869,7 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
 
 
 - (void) clearOnScreenWidgets{
+    [OnScreenWidgetView resetFoldedDefaultLayoutInCanvas:self.streamFrameVC.widgetCanvasView];
     OnScreenWidgetView.isTweakingHighlight = false;
     [OnScreenWidgetView clearMappings];
     NSArray<UIView *> *containers = self.streamFrameVC.widgetCanvasView
@@ -1291,6 +1292,7 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
         [self updateTouchHandlerWithProfile:profile];
         if (reloadWidgets && !OnScreenWidgetView.editMode) {
             // All parents/sequences are now mapped, including dynamically embedded widgets.
+            [OnScreenWidgetView configureFoldedDefaultLayoutInCanvas:self.streamFrameVC.widgetCanvasView profile:profile];
             [OnScreenWidgetView refreshVisibilityMaterials];
         }
         OnScreenWidgetView.profileChangedDuringStreaming = false;

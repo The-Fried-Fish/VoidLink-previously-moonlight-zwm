@@ -187,11 +187,12 @@ import StoreKit
     /// the main thread. A stored true or false bypasses this startup wait entirely.
     @MainActor @objc(prepareFoldableIPhoneDetectionInWindow:completion:)
     public static func prepareFoldableIPhoneDetection(in window: UIWindow, completion: @escaping () -> Void) {
+        NSLog("[Hinge] startup: finished=\(foldableIPhoneDetectionFinished), stored=\(String(describing: cachedFoldableIPhone)), idiom=\(UIDevice.current.userInterfaceIdiom.rawValue), window=\(ObjectIdentifier(window))")
         if foldableIPhoneDetectionFinished {
             _ = initializeFoldableRAMCache()
             completion()
             // Foldable devices still observe live poses without gating startup.
-            if isFoldableIPhone { installHingeStatusObservation(in: window) }
+            if isFoldableRAMCached { installHingeStatusObservation(in: window) }
             return
         }
         foldableIPhoneDetectionCallbacks.append(completion)
@@ -222,16 +223,43 @@ import StoreKit
         #endif
     }
 
+    /// Streaming may use a different window from the startup UI. Hardware-known
+    /// foldables must also observe poses when an older persisted detection says false.
+    @MainActor @objc(ensureHingeStatusObservationInWindow:)
+    public static func ensureHingeStatusObservation(in window: UIWindow) {
+        guard isIPhone, isFoldableRAMCached else {
+            NSLog("[Hinge] ensure skipped: phone=\(isIPhone), foldableRAM=\(isFoldableRAMCached)")
+            return
+        }
+        NSLog("[Hinge] ensure requested: window=\(ObjectIdentifier(window)), cachedStatus=\(hingeStatus)")
+        installHingeStatusObservation(in: window)
+    }
+
     /// Each application window owns its listener for its entire lifetime.
     @MainActor private static func installHingeStatusObservation(in window: UIWindow) {
+        NSLog("[Hinge] install requested: window=\(ObjectIdentifier(window)), role=\(String(describing: window.windowScene?.session.role.rawValue)), hidden=\(window.isHidden), bounds=\(window.bounds)")
         #if os(iOS) && compiler(>=6.4)
         if #available(iOS 27.1, *), UIDevice.current.userInterfaceIdiom == .phone {
-            guard window.windowScene?.session.role == .windowApplication,
-                  objc_getAssociatedObject(window, &hingeInteractionAssociationKey) == nil else { return }
+            guard window.windowScene?.session.role == .windowApplication else {
+                NSLog("[Hinge] install skipped: not an application window")
+                return
+            }
+            guard objc_getAssociatedObject(window, &hingeInteractionAssociationKey) == nil else {
+                NSLog("[Hinge] install skipped: listener already exists; status=\(hingeStatus)")
+                return
+            }
             let interaction = UIHingeInteraction { interaction, update in
-                guard let window = interaction.view as? UIWindow,
-                      window.windowScene != nil, !window.isHidden else { return }
+                guard let window = interaction.view as? UIWindow else {
+                    NSLog("[Hinge] callback ignored: interaction has no UIWindow")
+                    return
+                }
+                NSLog("[Hinge] callback: window=\(ObjectIdentifier(window)), scene=\(window.windowScene != nil), hidden=\(window.isHidden), hingePresent=\(update.hinge != nil)")
+                guard window.windowScene != nil, !window.isHidden else {
+                    NSLog("[Hinge] callback ignored: detached or hidden window")
+                    return
+                }
                 guard let hinge = update.hinge else {
+                    NSLog("[Hinge] no hinge in update; keeping status=\(hingeStatus), detectionFinished=\(foldableIPhoneDetectionFinished)")
                     // Losing a hinge hierarchy is not a change in the physical pose.
                     // Keep the last known status after startup has completed.
                     if !foldableIPhoneDetectionFinished {
@@ -241,16 +269,23 @@ import StoreKit
                 }
                 let nextStatus = HingeStatus(rawValue: hinge.status.rawValue) ?? .unknown
                 let didChange = hingeStatus != nextStatus
+                NSLog("[Hinge] sample: raw=\(hinge.status.rawValue), previous=\(hingeStatus), next=\(nextStatus), angle=\(hinge.angle), changed=\(didChange)")
                 hingeStatus = nextStatus
                 finishFoldableIPhoneDetection(true)
                 // Angle updates within the same state do not require UI rebuilds.
                 if didChange {
+                    NSLog("[Hinge] posting pose notification: window=\(ObjectIdentifier(window)), status=\(hingeStatus)")
                     NotificationCenter.default.post(name: hingeStatusDidChangeNotification, object: window)
                 }
             }
             objc_setAssociatedObject(window, &hingeInteractionAssociationKey, interaction, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
             window.addInteraction(interaction)
+            NSLog("[Hinge] listener added: window=\(ObjectIdentifier(window)), attached=\(interaction.view === window)")
+        } else {
+            NSLog("[Hinge] install skipped: requires iOS 27.1 and phone idiom; os=\(UIDevice.current.systemVersion), idiom=\(UIDevice.current.userInterfaceIdiom.rawValue)")
         }
+        #else
+        NSLog("[Hinge] install unavailable: hinge API excluded by compiler/platform")
         #endif
     }
 
