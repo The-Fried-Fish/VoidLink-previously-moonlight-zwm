@@ -551,6 +551,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
     
     @objc public var componentSizeFactor: CGFloat = 2.88 {
         didSet {
+            if oldValue != componentSizeFactor { displacementStickPadState.relativeThumbSize = nil }
             guard sizeReferenceViewportBounds.width > 0 else { return }
             updateComponentSize()
         }
@@ -562,8 +563,12 @@ protocol MagnifierOnboardingProbe: AnyObject {
             self.setupStickWheelLayers()
         }
         if self.isDisplacementBasedStickPad {
-            let componentDiameter = getDiameter(lengthFactor: componentSizeFactor)
-            denormalizedComponentSizeFactor = componentDiameter / baselineDiameter
+            if let relativeSize = relativeJoystickThumbSize {
+                denormalizedComponentSizeFactor = relativeSize
+            } else {
+                let componentDiameter = getDiameter(lengthFactor: componentSizeFactor)
+                denormalizedComponentSizeFactor = componentDiameter / baselineDiameter
+            }
             self.showStickIndicator()
             self.updateStickIndicator()
         }
@@ -745,6 +750,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
                 gamingWidgetStyle = kind.defaultStyle
             }
             guard oldValue != gamingWidgetStyle else { return }
+            displacementStickPadState.relativeThumbSize = nil
             gamingWidget.detach()
             gamingWidget = GamingWidget(style: gamingWidgetStyle)
             if isDisplacementBasedStickPad {
@@ -6641,6 +6647,8 @@ deinit {
 
 private final class DisplacementStickPadState {
     var stickInputScale: CGFloat = 35
+    var relativeThumbSize: CGFloat?
+    var relativeThumbReferenceLength: CGFloat?
     let stickAnchorColor: CGColor = UIColor.white.withAlphaComponent(0.75).cgColor
     let stickThumbColor: CGColor = UIColor(white: 1, alpha: 0.75).cgColor
     let stickThumbMaxOffset: CGFloat = 18
@@ -6678,6 +6686,51 @@ extension OnScreenWidgetView {
 
     private var stickThumbMaxOffset: CGFloat {
         displacementStickPadState.stickThumbMaxOffset
+    }
+
+    private var legacyJoystickScreenReferenceLength: CGFloat? {
+        let screen = PublicUtils.currentScreen
+        let size = screen.fixedCoordinateSpace.bounds.size
+        let longSide = max(size.width, size.height)
+        guard longSide.isFinite, longSide > 0 else { return nil }
+        guard PublicUtils.isIPhone, PublicUtils.isFoldableRAMCached else { return longSide }
+
+        let model = PublicUtils.hardwareModelName
+        let key = "JoystickInnerScreenLongSidePoints.\(model)"
+        // Duo's main screen is its cover. Only sample the local scene's inner
+        // screen after it has actually moved there; hinge updates arrive earlier.
+        if screen !== UIScreen.main,
+           PublicUtils.hingeStatus == .fullyOpen || PublicUtils.hingeStatus == .partiallyOpen {
+            if UserDefaults.standard.double(forKey: key) != Double(longSide) {
+                UserDefaults.standard.set(Double(longSide), forKey: key)
+            }
+            return longSide
+        }
+        let recorded = UserDefaults.standard.double(forKey: key)
+        if recorded.isFinite, recorded > 0 { return CGFloat(recorded) }
+        // A closed cold launch has no connected inner UIScreen. The Duo inner
+        // display is 2007 x 2853 at 3x: 669 x 951 points. Prefer live/cache data.
+        // https://lakr233.github.io/vphone-cli/research/Guest/Evidence/duo-sim-baseline/appkit.html
+        if model == "iPhone19,4" { return 951 }
+        return nil
+    }
+
+    /// Broken-ring/dark thumbs already draw relative to the outer ring. Resolve
+    /// old viewport-normalized component values once, rather than rescaling that
+    /// dimensionless ratio whenever the widget canvas changes size.
+    var relativeJoystickThumbSize: CGFloat? {
+        guard isDisplacementBasedStickPad, gamingWidgetStyle == .brokenRing || gamingWidgetStyle == .dark else { return nil }
+        if componentSizeFactor <= 10 { return componentSizeFactor }
+        guard window != nil, let referenceLength = legacyJoystickScreenReferenceLength else { return nil }
+        if let size = displacementStickPadState.relativeThumbSize,
+           displacementStickPadState.relativeThumbReferenceLength == referenceLength { return size }
+        let diameter = nearestEven(componentSizeFactor / 10000 * referenceLength)
+        // Long-side editor units use a fixed 60 pt baseline, independent of a
+        // short-side sizeReference, canvas aspect ratio, or current window size.
+        let size = diameter / 60
+        displacementStickPadState.relativeThumbSize = size
+        displacementStickPadState.relativeThumbReferenceLength = referenceLength
+        return size
     }
 
     @objc public func setupL3R3Indicator() {
@@ -6758,24 +6811,34 @@ extension OnScreenWidgetView {
         let scale = sensitivityFactorX * (stickThumbMaxOffset / stickInputScale)
         gamingWidget.overallSize = touchPointAnchored ? GamingWidget.floatingOverallSize
             : GamingWidget.defaultOverallSize / scale
-        gamingWidget.thumbSize = componentSizeFactor > 10 ? denormalizedComponentSizeFactor : componentSizeFactor
+        if let relativeSize = relativeJoystickThumbSize {
+            denormalizedComponentSizeFactor = relativeSize
+            gamingWidget.thumbSize = relativeSize
+        } else {
+            gamingWidget.thumbSize = componentSizeFactor > 10 ? denormalizedComponentSizeFactor : componentSizeFactor
+        }
         gamingWidget.referenceSize = baselineDiameter
         gamingWidget.opacity = originalBackgroundAlpha
         gamingWidget.isFloating = touchPointAnchored
         let center = CGPoint(x: bounds.midX, y: bounds.midY)
-        let location = OnScreenWidgetView.editMode ? center
+        let location = OnScreenWidgetView.editMode || isUpdatingViewportGeometry ? center
             : CGPoint(x: touchBeganLocation.x, y: touchBeganLocation.y - stickIndicatorOffset)
         gamingWidget.show(in: layer, at: touchPointAnchored ? location : center,
-                                active: touchBegan && !OnScreenWidgetView.editMode)
+                                active: touchBegan && !OnScreenWidgetView.editMode && !isUpdatingViewportGeometry)
     }
 
     @objc public func updateStickIndicator() {
         if isDirectionPad { if usesStyledDirectionPad { showDirectionPadStyle() }; return }
         guard isDisplacementBasedStickPad else { return }
         let center = CGPoint(x: bounds.midX, y: bounds.midY)
+        if isUpdatingViewportGeometry {
+            // Geometry rebuilds must not reapply the old viewport's deflection.
+            gamingWidget.update(anchor: center, thumb: center, active: false)
+            return
+        }
         if OnScreenWidgetView.editMode {
             let anchor = touchPointAnchored ? CGPoint(x: center.x, y: center.y - stickIndicatorOffset) : center
-            gamingWidget.update(anchor: anchor, active: false)
+            gamingWidget.update(anchor: anchor, thumb: anchor, active: false)
             return
         }
         if gamingWidget.maximumThumbTravel != nil {

@@ -612,6 +612,13 @@ class OSCProfilesManager: NSObject {
     }
 
     private func normalizeComponentSizeFactor(with widget: OnScreenWidgetView) -> CGFloat {
+        // These skins use a dimensionless thumb/ring ratio. Values <= 10 are
+        // already supported by the loader as editor units; retain that form.
+        if let relativeSize = widget.relativeJoystickThumbSize {
+            // Preserve an oversized legacy value in its original normalized
+            // representation; never re-normalize it using the current canvas.
+            return relativeSize <= 10 ? relativeSize : widget.componentSizeFactor
+        }
         if widget.isStickWheel || widget.isDisplacementBasedStickPad
             || (widget.isDirectionPad && widget.gamingWidgetStyle.supportsDirectionPadSizing) {
             let referenceLen = getReferenceLen(for: widget)
