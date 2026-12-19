@@ -1901,22 +1901,25 @@ protocol MagnifierOnboardingProbe: AnyObject {
     
 
     private var appliedFixedFolderLabelInsets = false
+    private var appliedClosedPortraitDynamicLabelInsets = false
+
+    private var usesClosedPortraitDynamicLabelInsets: Bool {
+        (shape == "square" || shape == "round") && PublicUtils.isIPhone && PublicUtils.isFoldableRAMCached &&
+            PublicUtils.hingeStatus == .closed && window?.windowScene?.interfaceOrientation.isPortrait == true
+    }
 
     private var usesFixedFolderLabelInsets: Bool {
-        // Closed portrait foldable phones use min(fixed inset, short side / 5)
-        // for square keys, including these normally fixed-inset folders.
-        if shape == "square", PublicUtils.isIPhone, PublicUtils.isFoldableRAMCached,
-           PublicUtils.hingeStatus == .closed,
-           window?.windowScene?.interfaceOrientation.isPortrait == true {
-            return false
-        }
+        // Closed portrait square/round keys also opt out of the fixed-folder
+        // exception, using min(fixed inset, short side or diameter / 5).
+        if usesClosedPortraitDynamicLabelInsets { return false }
         guard let folder = Self.mapping[parentSequence], folder.isFolder else { return false }
         return folder.widgetLabel == "=widgetKeyboard" || folder.widgetLabel == "=numpad"
     }
 
     private func refreshFolderLabelInsets() {
         guard superview != nil, sizeReferenceViewportBounds.width > 0,
-              appliedFixedFolderLabelInsets != usesFixedFolderLabelInsets else { return }
+              appliedFixedFolderLabelInsets != usesFixedFolderLabelInsets ||
+                appliedClosedPortraitDynamicLabelInsets != usesClosedPortraitDynamicLabelInsets else { return }
         changeAndActivateContraints()
     }
 
@@ -1925,9 +1928,11 @@ protocol MagnifierOnboardingProbe: AnyObject {
         sizingConstraints.removeAll()
         // Use the size being applied, not bounds from the previous layout pass.
         var labelInsetLimit = CGFloat.greatestFiniteMagnitude
+        appliedClosedPortraitDynamicLabelInsets = usesClosedPortraitDynamicLabelInsets
 
         if self.shape == "round"{ // we'll make custom osc buttons round & smaller
             let diameter = getDiameter(lengthFactor: self.widthFactor)
+            if appliedClosedPortraitDynamicLabelInsets { labelInsetLimit = max(0, diameter) / 3.5 }
             sizingConstraints.append(contentsOf: [
                 self.widthAnchor.constraint(equalToConstant: diameter),
                 self.heightAnchor.constraint(equalToConstant: diameter),])
