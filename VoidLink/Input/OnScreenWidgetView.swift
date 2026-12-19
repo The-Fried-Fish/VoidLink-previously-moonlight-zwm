@@ -5659,6 +5659,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
         private var observers: [NSObjectProtocol] = []
         private var keyboardCanvases: [FoldedKeyboardCanvas] = []
         private var previousActive: Bool?
+        private var previousFolderModeActive = false
         private var modified: Set<Int16> = []
         private var previousSize = CGSize.zero
         private var previousViewport = CGRect.null
@@ -5666,8 +5667,12 @@ protocol MagnifierOnboardingProbe: AnyObject {
 
         var isActive: Bool {
             !OnScreenWidgetView.editMode && PublicUtils.isIPhone && PublicUtils.isFoldableRAMCached &&
-                PublicUtils.hingeStatus == .partiallyOpen &&
+                (PublicUtils.hingeStatus == .partiallyOpen || PublicUtils.hingeStatus == .closed) &&
                 canvas?.window?.windowScene?.interfaceOrientation.isPortrait == true
+        }
+
+        private var usesHalfFoldFolderState: Bool {
+            isActive && PublicUtils.hingeStatus == .partiallyOpen
         }
 
         init(canvas: WidgetCanvasView) {
@@ -5693,7 +5698,13 @@ protocol MagnifierOnboardingProbe: AnyObject {
 
         private var visibleViewport: CGRect {
             guard let canvas, let host = canvas.superview else { return .null }
-            return canvas.bounds.intersection(host.convert(host.bounds.inset(by: host.safeAreaInsets), to: canvas))
+            // This layout measures horizontal spacing from the window edges.
+            // A side safe-area inset (84 pt in the folded portrait window) must
+            // not shrink the cluster's available width. Keep vertical protection
+            // for the home indicator without changing the widget canvas itself.
+            let safeArea = host.safeAreaInsets
+            let insets = UIEdgeInsets(top: safeArea.top, left: 0, bottom: safeArea.bottom, right: 0)
+            return canvas.bounds.intersection(host.convert(host.bounds.inset(by: insets), to: canvas))
         }
 
         func update() {
@@ -5705,17 +5716,20 @@ protocol MagnifierOnboardingProbe: AnyObject {
                       OnScreenWidgetView.mapping[original.widget.sequence] === original.widget &&
                           (original.widget.superview === canvas || keyboardCanvases.contains { original.widget.superview === $0 })
                   }),
-                  previousActive != isActive || previousSize != canvas.bounds.size || previousViewport != visibleViewport else { return }
+                  previousActive != isActive || previousFolderModeActive != usesHalfFoldFolderState ||
+                    previousSize != canvas.bounds.size || previousViewport != visibleViewport else { return }
             updating = true
             defer { updating = false }
             removeKeyboardCanvas()
             let active = isActive
-            let entering = active && previousActive != true
-            let leaving = !active && previousActive == true
+            let folderModeActive = usesHalfFoldFolderState
+            let entering = folderModeActive && !previousFolderModeActive
+            let leaving = !folderModeActive && previousFolderModeActive
             // Capture the latest normal-state choices before entry opens its folders.
             if entering { captureFolderSnapshot() }
             NSLog("[FoldedDefaultLayout] update; active=%d, hinge=%ld, widgets=%ld, canvas=%@", active, PublicUtils.hingeStatus.rawValue, originals.count, String(describing: canvas.bounds.size))
             previousActive = active
+            previousFolderModeActive = folderModeActive
             previousSize = canvas.bounds.size
             previousViewport = visibleViewport
             // Regenerate from authored geometry on every pose/size change, never from
@@ -5900,13 +5914,21 @@ protocol MagnifierOnboardingProbe: AnyObject {
             }
             guard let keyboard = folder("=widgetKeyboard"), let mousepad = folder("=mousepad"),
                   let decimal = numpadGroup.first(where: { $0.pressCmdString == "DECIMAL" }),
-                  let three = numpadGroup.first(where: { $0.pressCmdString == "NUMPAD3" }) else { return }
+                  let three = numpadGroup.first(where: { $0.pressCmdString == "NUMPAD3" }) else {
+                NSLog("[FoldedDefaultLayout] cluster skipped: keyboard=%d, mousepad=%d, numpadCommands=%@",
+                      folder("=widgetKeyboard") != nil, folder("=mousepad") != nil,
+                      numpadGroup.map { $0.pressCmdString }.joined(separator: ","))
+                return
+            }
             let mouseButtons = children(mousepad).filter {
                 $0.widgetType == .button && !$0.isFolder &&
                     ($0.widgetLabel == "=mouseWheel" || $0.widgetLabel == "=mouseR")
             }
             let keys = children(keyboard)
-            guard mouseButtons.count == 2, !keys.isEmpty else { return }
+            guard mouseButtons.count == 2, !keys.isEmpty else {
+                NSLog("[FoldedDefaultLayout] cluster skipped: mouseButtons=%ld, keyboardKeys=%ld", mouseButtons.count, keys.count)
+                return
+            }
             let group = keys + mouseButtons
             let members = Set(group.map { ObjectIdentifier($0) })
             // Resolve the cluster in the final viewport from authored coordinates,
@@ -5920,22 +5942,12 @@ protocol MagnifierOnboardingProbe: AnyObject {
                                                       y: original.position.y * canvas.bounds.height))
                 widget.isHidden = hidden
             }
-            let source = group.reduce(CGRect.null) { $0.union(rect($1)) }
-            let numpadBounds = numpadGroup.reduce(CGRect.null) { $0.union(rect($1)) }
-            let verticalGap = max(0, rect(decimal).minY - rect(three).maxY)
-            let horizontalGap = rect(decimal).width / 2
-            let viewport = visibleViewport
-            let bottom = min(source.maxY, viewport.maxY)
-            let available = CGRect(x: viewport.minX + horizontalGap, y: max(viewport.minY, numpadBounds.maxY + verticalGap),
-                                   width: viewport.width - horizontalGap * 2,
-                                   height: bottom - max(viewport.minY, numpadBounds.maxY + verticalGap))
-            guard source.width > 0, source.height > 0, available.width > 0, available.height > 0 else { return }
-            let scale = min(available.width / source.width, available.height / source.height)
-            guard scale.isFinite, scale > 0 else { return }
-            let transform = CGAffineTransform(a: scale, b: 0, c: 0, d: scale,
-                tx: available.midX - source.midX * scale,
-                ty: available.maxY - source.maxY * scale)
-            NSLog("[FoldedDefaultLayout] cluster: source=\(source), viewport=\(viewport), available=\(available), scale=\(scale)")
+            guard let wheel = mouseButtons.first(where: { $0.widgetLabel == "=mouseWheel" }),
+                  let enter = keys.first(where: { command($0) == "ENTER" }),
+                  let backspace = keys.first(where: { command($0) == "BACKSPACE" }) else {
+                NSLog("[FoldedDefaultLayout] cluster skipped: keyboardCommands=%@", keys.map { command($0) }.joined(separator: ","))
+                return
+            }
             var runs: [[UIView]] = []
             var run: [UIView] = []
             for view in canvas.subviews {
@@ -5958,10 +5970,47 @@ protocol MagnifierOnboardingProbe: AnyObject {
                 for widget in run { container.addSubview(widget) }
                 container.layer.anchorPoint = .zero
                 container.layer.position = .zero
-                container.transform = transform
                 keyboardCanvases.append(container)
             }
-
+            canvas.layoutIfNeeded()
+            // Bounds are now resolved in the actual carrier hierarchy. Use the
+            // requested visible key edges, not hidden pads/spacers in the folders.
+            let sourceBottom = group.reduce(rect(wheel).maxY) { max($0, rect($1).maxY) }
+            let source = CGRect(x: rect(wheel).minX, y: rect(backspace).minY,
+                                width: rect(enter).maxX - rect(wheel).minX,
+                                height: sourceBottom - rect(backspace).minY)
+            let verticalGap = max(0, rect(decimal).minY - rect(three).maxY)
+            let horizontalGap = rect(decimal).width / 2
+            let viewport = visibleViewport
+            let bottom = min(source.maxY, viewport.maxY)
+            let top = max(viewport.minY, rect(decimal).maxY + verticalGap)
+            let available = CGRect(x: viewport.minX + horizontalGap, y: top,
+                                   width: viewport.width - horizontalGap * 2, height: bottom - top)
+            guard source.width > 0, source.height > 0, available.width > 0, available.height > 0 else {
+                NSLog("[FoldedDefaultLayout] cluster skipped: invalid source=\(source), available=\(available), canvas=\(canvas.bounds), safeArea=\(String(describing: canvas.superview?.safeAreaInsets))")
+                removeKeyboardCanvas()
+                return
+            }
+            let scale = min(available.width / source.width, available.height / source.height)
+            guard scale.isFinite, scale > 0 else {
+                removeKeyboardCanvas()
+                return
+            }
+            let transform = CGAffineTransform(a: scale, b: 0, c: 0, d: scale,
+                tx: available.midX - source.midX * scale,
+                ty: available.maxY - source.maxY * scale)
+            for carrier in keyboardCanvases { carrier.transform = transform }
+            NSLog("[FoldedDefaultLayout] cluster anchors: source=\(source), viewport=\(viewport), available=\(available), scale=\(scale)")
+            // Measure after queued folder opens and Auto Layout have settled, so
+            // logs distinguish the calculated transform from the displayed one.
+            DispatchQueue.main.async { [weak self, weak canvas, weak wheel, weak enter, weak backspace] in
+                guard let self, let canvas, let wheel, let enter, let backspace,
+                      canvas.foldedDefaultLayout === self, !self.keyboardCanvases.isEmpty else { return }
+                func displayed(_ widget: OnScreenWidgetView) -> CGRect {
+                    widget.convert(widget.bounds, to: canvas)
+                }
+                NSLog("[FoldedDefaultLayout] cluster displayed: wheel=\(displayed(wheel)), return=\(displayed(enter)), backspace=\(displayed(backspace)), canvas=\(canvas.bounds), frame=\(canvas.frame), safeArea=\(String(describing: canvas.superview?.safeAreaInsets)), carriers=\(self.keyboardCanvases.map { String(describing: $0.transform) })")
+            }
         }
     }
 
