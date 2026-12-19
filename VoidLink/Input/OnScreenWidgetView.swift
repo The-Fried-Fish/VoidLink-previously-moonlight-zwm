@@ -5603,6 +5603,12 @@ protocol MagnifierOnboardingProbe: AnyObject {
             let width: CGFloat
             let height: CGFloat
         }
+        private struct FolderSnapshot {
+            let states: [(folder: OnScreenWidgetView, folded: Bool)]
+            let exclusiveSequence: Int16
+            let coexistSequences: Set<Int16>
+        }
+        private var folderSnapshot: FolderSnapshot?
         private let originals: [Original]
         private var observers: [NSObjectProtocol] = []
         private var keyboardCanvases: [FoldedKeyboardCanvas] = []
@@ -5658,6 +5664,10 @@ protocol MagnifierOnboardingProbe: AnyObject {
             defer { updating = false }
             removeKeyboardCanvas()
             let active = isActive
+            let entering = active && previousActive != true
+            let leaving = !active && previousActive == true
+            // Capture the latest normal-state choices before entry opens its folders.
+            if entering { captureFolderSnapshot() }
             NSLog("[FoldedDefaultLayout] update; active=%d, hinge=%ld, widgets=%ld, canvas=%@", active, PublicUtils.hingeStatus.rawValue, originals.count, String(describing: canvas.bounds.size))
             previousActive = active
             previousSize = canvas.bounds.size
@@ -5683,7 +5693,54 @@ protocol MagnifierOnboardingProbe: AnyObject {
                     widget.center = widget.foldedLayoutFolderPoint(parent, stored: true)
                 }
             }
+            if leaving { restoreFolderSnapshot() }
+            if entering { expandEntryFolders() }
             OnScreenWidgetView.refreshVisibilityMaterials()
+        }
+
+        private func captureFolderSnapshot() {
+            folderSnapshot = FolderSnapshot(
+                states: originals.map(\.widget).filter { $0.isFolder }.map { ($0, $0.folded) },
+                exclusiveSequence: OnScreenWidgetView.unfoldedExclusiveFolderSequence,
+                coexistSequences: OnScreenWidgetView.postExclusiveUnfoldedSequences)
+        }
+
+        private func restoreFolderSnapshot() {
+            guard let snapshot = folderSnapshot else { return }
+            folderSnapshot = nil
+            let states = snapshot.states.filter { OnScreenWidgetView.mapping[$0.folder.sequence] === $0.folder }
+                .sorted { lhs, rhs in
+                    let leftLast = !lhs.folded && lhs.folder.revealMode == .exclusive
+                    let rightLast = !rhs.folded && rhs.folder.revealMode == .exclusive
+                    if leftLast != rightLast { return !leftLast }
+                    let leftDepth = OnScreenWidgetView.getParentFolders(of: lhs.folder).count
+                    let rightDepth = OnScreenWidgetView.getParentFolders(of: rhs.folder).count
+                    return leftDepth == rightDepth ? lhs.folder.sequence < rhs.folder.sequence : leftDepth < rightDepth
+                }
+            // Install every final flag first, so outstanding animation completions
+            // cannot reapply half-fold state while the normal hierarchy is restored.
+            for state in states { state.folder.folded = state.folded }
+            let wasRestoring = OnScreenWidgetView.isRestoringFolderStates
+            OnScreenWidgetView.isRestoringFolderStates = true
+            defer { OnScreenWidgetView.isRestoringFolderStates = wasRestoring }
+            OnScreenWidgetView.unfoldedExclusiveFolderSequence = snapshot.exclusiveSequence
+            OnScreenWidgetView.postExclusiveUnfoldedSequences = snapshot.coexistSequences
+            for state in states {
+                // Public folder behavior restores visibility and interaction too.
+                // Expanded exclusive folders are deliberately replayed last.
+                OnScreenWidgetView.set(folded: state.folded, for: state.folder)
+            }
+        }
+
+        private func expandEntryFolders() {
+            // Apply once per entry, not on every layout pass: the user can still
+            // fold these controls manually after entering the half-fold layout.
+            for label in ["=navigation", "=widgetKeyboard", "=mousepad"] {
+                guard let folder = originals.map(\.widget).first(where: {
+                    $0.oscProfile.name == "Default" && $0.isFolder && $0.widgetLabel == label
+                }) else { continue }
+                OnScreenWidgetView.set(folded: false, for: folder)
+            }
         }
 
         func removeKeyboardCanvas() {
@@ -5721,6 +5778,22 @@ protocol MagnifierOnboardingProbe: AnyObject {
             }
             func command(_ widget: OnScreenWidgetView) -> String {
                 widget.pressCmdString.trimmingCharacters(in: CharacterSet(charactersIn: "+"))
+            }
+            // Keep the main mousepad's authored bottom edge; extend its top to
+            // the physical window midpoint (the hinge), in canvas coordinates.
+            if let mousepad = folder("=mousepad"), let window = canvas.window,
+               let pad = children(mousepad).first(where: {
+                   $0.widgetType == .touchPad && $0.touchPadString == "MOUSEPAD"
+               }), pad.sizeReferenceLength > 0 {
+                let bottom = rect(pad).maxY
+                let hingeY = canvas.convert(CGPoint(x: window.bounds.midX, y: window.bounds.midY), from: window).y
+                let height = bottom - hingeY
+                if height > 0 {
+                    modified.insert(pad.sequence)
+                    pad.heightFactor = height / pad.sizeReferenceLength * 10000
+                    pad.setLocation(position: CGPoint(x: pad.storedCenter.x,
+                                                      y: bottom - pad.profileSize.height / 2))
+                }
             }
             // Translate the complete function-key cluster without changing its spacing.
             if let functions = folder("=functions") {
