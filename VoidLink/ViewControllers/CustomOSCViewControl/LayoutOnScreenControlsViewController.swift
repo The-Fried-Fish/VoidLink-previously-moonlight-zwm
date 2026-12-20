@@ -673,7 +673,7 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
             if self.profileSelectorLoadingMode == .selectProfileFromLayoutTool {
                 if !self.checkedInitialLayoutDirection {
                     self.checkedInitialLayoutDirection = true
-                    let direction = OSCProfilesManager.layoutOrientation(for: layoutOwner)
+                    let direction: OSCLayoutOrientation = layoutOwner.name == "Default" ? .landscape : layoutOwner.layoutOrientation
                     let currentDirection: OSCLayoutOrientation = self.view.bounds.width >= self.view.bounds.height ? .landscape : .portrait
                     // Missing metadata keeps the legacy direct-load behavior,
                     // including Default profiles whose runtime policy is landscape.
@@ -2112,14 +2112,16 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
         let alert = UIAlertController(title: success ? LocalizationHelper.localizedString(forKey: "Profile updated successfully") : "", message: message, preferredStyle: .alert)
         if success {
             let embeddingTitle = embedWithDefaultLayout ? "Cancel embedding".localized : "Embed with default layout".localized
-            alert.addAction(UIAlertAction(title: embeddingTitle, style: .default) { [weak self, weak alert] _ in
+            let embeddingAction = UIAlertAction(title: embeddingTitle, style: .default) { [weak self, weak alert] _ in
                 guard let self, let alert else { return }
                 // UIAlertAction dismisses its alert. Rebuild after dismissal with
                 // the pending choice; persist only when the user confirms.
                 alert.dismiss(animated: false) { [weak self] in
-                    self?.presentLayoutSaveConfirmation(success: success, embedWithDefaultLayout: !embedWithDefaultLayout)
+                    guard let self else { return }
+                    self.presentLayoutSaveConfirmation(success: success, embedWithDefaultLayout: !embedWithDefaultLayout)
                 }
-            })
+            }
+            alert.addAction(embeddingAction)
         }
         alert.addAction(UIAlertAction(title: LocalizationHelper.localizedString(forKey: "Ok"), style: .default) { [weak self] _ in
             guard let self else { return }

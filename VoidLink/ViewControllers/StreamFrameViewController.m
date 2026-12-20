@@ -145,7 +145,9 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     BOOL _userIsInteracting;
     bool viewIsBeingResized;
     WidgetCanvasView *_widgetCanvas;
+    WidgetCanvasView *_embeddedWidgetCanvas;
     BOOL _independentLayoutSwitchPending;
+    BOOL _independentLayoutReloadScheduled;
     bool previousOnScreenWidgetEnabled;
     CGSize _keyboardSize;
     PlotMetrics _decodeMetrics;
@@ -1592,8 +1594,59 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     return _widgetCanvas;
 }
 
+- (UIView *)embeddedWidgetCanvasView {
+    return _embeddedWidgetCanvas;
+}
+
+- (void)removeEmbeddedWidgetCanvas {
+    [_embeddedWidgetCanvas removeFromSuperview];
+    _embeddedWidgetCanvas = nil;
+}
+
+- (UIView *)embeddedWidgetCanvasForProfile:(OSCProfile *)profile {
+    if (profile.layoutOrientation != OSCLayoutOrientationPortrait) {
+        [self removeEmbeddedWidgetCanvas];
+        return _widgetCanvas ?: self.view;
+    }
+    if (!_embeddedWidgetCanvas) {
+        _embeddedWidgetCanvas = [[WidgetCanvasView alloc] initWithFrame:CGRectZero];
+        _embeddedWidgetCanvas.isAccessibilityElement = NO;
+        [self.view addSubview:_embeddedWidgetCanvas];
+    }
+    _embeddedWidgetCanvas.layoutOrientation = OSCLayoutOrientationPortrait;
+    [_embeddedWidgetCanvas updateLayoutInBounds:self.view.bounds];
+    return _embeddedWidgetCanvas;
+}
+
+// UIKit can resize a viewport without accepting a transition animation. Reconcile
+// against the loaded slot as well as handling ordinary interface rotations.
+- (void)reconcileIndependentWidgetLayout {
+    if (_streamViewportTransitioning || OnScreenWidgetView.editMode || _independentLayoutReloadScheduled ||
+        ![_streamView needsWidgetLayoutReloadForViewportSize:self.view.bounds.size]) return;
+    [_streamView saveStreamingGameProfileChanges];
+    _independentLayoutSwitchPending = YES;
+    _widgetCanvas.hidden = YES;
+    _embeddedWidgetCanvas.hidden = YES;
+    _independentLayoutReloadScheduled = YES;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (self->_streamViewportTransitioning) {
+            self->_independentLayoutReloadScheduled = NO;
+            return;
+        }
+        if ([self->_streamView needsWidgetLayoutReloadForViewportSize:self.view.bounds.size]) {
+            [self reConfigStreamViewRealtimeAndReloadSettings:NO reloadOnscreenWidgets:YES];
+        } else {
+            self->_independentLayoutReloadScheduled = NO;
+            self->_independentLayoutSwitchPending = NO;
+            self->_widgetCanvas.hidden = NO;
+            self->_embeddedWidgetCanvas.hidden = NO;
+        }
+    });
+}
+
 - (UIView *)widgetCanvasForProfile:(OSCProfile *)profile {
     _independentLayoutSwitchPending = NO;
+    _independentLayoutReloadScheduled = NO;
     if (![OSCProfilesManager shouldUseWidgetCanvasForProfile:profile]) {
         [_widgetCanvas removeFromSuperview];
         _widgetCanvas = nil;
@@ -1619,7 +1672,11 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
-    if (!_independentLayoutSwitchPending) [_widgetCanvas updateLayoutInBounds:self.view.bounds];
+    [self reconcileIndependentWidgetLayout];
+    if (!_independentLayoutSwitchPending) {
+        [_widgetCanvas updateLayoutInBounds:self.view.bounds];
+        [_embeddedWidgetCanvas updateLayoutInBounds:self.view.bounds];
+    }
     [self refreshVirtualStreamViewOffset];
 #if !TARGET_OS_TV
     [self bringFloatingKeyboardButtonToFront];
@@ -3049,13 +3106,14 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 #endif
 
 - (void)viewWillTransitionToSize:(CGSize)size withTransitionCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator {
-    BOOL switchIndependentLayout = !OnScreenWidgetView.editMode && _oscProfile && [OSCProfilesManager hasIndependentLayoutsForProfile:_oscProfile] &&
+    BOOL switchIndependentLayout = !OnScreenWidgetView.editMode && _oscProfile && [OSCProfilesManager usesIndependentStreamingLayoutsForProfile:_oscProfile] &&
         ((self.view.bounds.size.width >= self.view.bounds.size.height) != (size.width >= size.height));
     if (switchIndependentLayout) {
         // Persist the active slot against the OLD viewport before replacing it.
         [_streamView saveStreamingGameProfileChanges];
         _independentLayoutSwitchPending = YES;
         _widgetCanvas.hidden = YES;
+        _embeddedWidgetCanvas.hidden = YES;
     }
     [self logStreamViewport:@"rotation-begin"];
     NSUInteger resizeGeneration = ++_viewResizeGeneration;
@@ -3072,7 +3130,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
         self->_scrollView.contentOffset = self->_appliedRestingOffset;
         [self syncMagnifierStateFromScrollView];
     }];
-    [coordinator animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext>  _Nonnull context) {
+    void (^finishViewportTransition)(id<UIViewControllerTransitionCoordinatorContext>) = ^(id<UIViewControllerTransitionCoordinatorContext> context) {
         if (resizeGeneration != self->_viewResizeGeneration) return;
         // Use the final viewport, including the restored viewport on cancellation.
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.05 * NSEC_PER_SEC)),
@@ -3084,6 +3142,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
                 [self.view layoutIfNeeded];
                 [self handleViewResize];
                 // Reconfiguration restores the container's flexible autoresizing mask.
+                if (switchIndependentLayout) self->_independentLayoutReloadScheduled = YES;
                 [self reConfigStreamViewRealtimeAndReloadSettings:YES reloadOnscreenWidgets:switchIndependentLayout];
                 [self updateMagnifierViewportMetrics];
                 self->_streamViewportTransitioning = NO;
@@ -3098,12 +3157,17 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
             }];
             [CATransaction commit];
         });
-    }];
+    };
+    BOOL registeredViewportTransition = [coordinator animateAlongsideTransition:nil completion:finishViewportTransition];
+    if (!registeredViewportTransition) {
+        dispatch_async(dispatch_get_main_queue(), ^{ finishViewportTransition(nil); });
+    }
     
     if (switchIndependentLayout) {
         // The new direction loads its own full sequence after geometry settles.
     } else if (_widgetCanvas) {
         [_widgetCanvas transitionToHostSize:size coordinator:coordinator];
+        [_embeddedWidgetCanvas transitionToHostSize:size coordinator:coordinator];
     } else {
         [OnScreenWidgetView transitionWidgetsInView:self.view toSize:size coordinator:coordinator];
     }

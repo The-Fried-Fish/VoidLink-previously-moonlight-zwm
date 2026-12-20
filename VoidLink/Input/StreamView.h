@@ -81,6 +81,7 @@ NS_INLINE StreamInputGeometry StreamInputGeometryMake(CGRect bounds, CGFloat asp
 - (void) clearOnScreenWidgets;
 - (void) reloadGameProfile:(OSCProfile* )profile reloadWidgets:(bool)reloadWidgets;
 - (void) saveStreamingGameProfileChanges;
+- (BOOL)needsWidgetLayoutReloadForViewportSize:(CGSize)size;
 - (bool) isOnScreenWidgetEnabled;
 
 - (CGSize) getVideoAreaSize;

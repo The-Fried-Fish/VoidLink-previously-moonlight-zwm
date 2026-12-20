@@ -52,7 +52,10 @@ typedef NS_ENUM(NSInteger, TransientHUDPosition) {
 @property (nonatomic, strong) UIView* virtualGamepadOverlay;
 @property (nonatomic, strong) UIScrollView* scrollView;
 @property (nonatomic, readonly) UIView *widgetCanvasView;
+@property (nonatomic, readonly) UIView *embeddedWidgetCanvasView;
 - (UIView *)widgetCanvasForProfile:(OSCProfile *)profile;
+- (UIView *)embeddedWidgetCanvasForProfile:(OSCProfile *)profile;
+- (void)removeEmbeddedWidgetCanvas;
 
 @property (nonatomic, assign) CGPoint streamViewMagnifierContentOffset;
 @property (nonatomic, assign) CGFloat streamViewMagnifierZoomScale;

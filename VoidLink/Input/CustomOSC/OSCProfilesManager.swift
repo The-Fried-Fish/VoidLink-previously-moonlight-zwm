@@ -482,12 +482,24 @@ class OSCProfilesManager: NSObject {
 
     @objc(canCreateIndependentLayoutsForProfile:)
     static func canCreateIndependentLayouts(_ profile: OSCProfile) -> Bool {
-        profile.name != "Default" && !profile.embedWithDefaultLayout && profile.layoutOrientation != .unspecified
+        profile.name != "Default" && profile.layoutOrientation != .unspecified
     }
 
     @objc(hasIndependentLayoutsForProfile:)
     static func hasIndependentLayouts(_ profile: OSCProfile) -> Bool {
         canCreateIndependentLayouts(profile) && profile.hasSecondaryLayout
+    }
+
+    @objc(usesIndependentStreamingLayoutsForProfile:)
+    static func usesIndependentStreamingLayouts(_ profile: OSCProfile) -> Bool {
+        hasIndependentLayouts(profile)
+    }
+
+    /// Each embedded slot keeps its own authored direction; portrait content
+    /// uses a separate canvas from the landscape Default shell.
+    @objc(embeddingLayoutForProfile:viewportOrientation:)
+    static func embeddingLayout(_ profile: OSCProfile, viewportOrientation: OSCLayoutOrientation) -> OSCProfile {
+        layoutProfile(profile, orientation: viewportOrientation)
     }
 
     @objc(profile:layoutForOrientation:)

@@ -5242,8 +5242,9 @@ protocol MagnifierOnboardingProbe: AnyObject {
         
         self.isUserInteractionEnabled = false
         
-        if let deepstButton = OnScreenWidgetView.deepestButton {
-            self.superview?.insertSubview(self, belowSubview: foldedLayoutSiblingAnchor(for: deepstButton))
+        if let deepstButton = OnScreenWidgetView.deepestButton,
+           let anchor = foldedLayoutSiblingAnchor(for: deepstButton) {
+            self.superview?.insertSubview(self, belowSubview: anchor)
         }
         
         guard let hostView = superview,
@@ -5477,8 +5478,9 @@ protocol MagnifierOnboardingProbe: AnyObject {
                         }
                         if widget.hasNonEditableLabel {widget.setupAtrributedText()}
                         DispatchQueue.main.asyncAfter(deadline: .now()){
-                            if !OnScreenWidgetView.editMode, widget.widgetType == .touchPad, let deepestButton = OnScreenWidgetView.deepestButton {
-                                widget.superview?.insertSubview(widget, belowSubview: widget.foldedLayoutSiblingAnchor(for: deepestButton))
+                            if !OnScreenWidgetView.editMode, widget.widgetType == .touchPad, let deepestButton = OnScreenWidgetView.deepestButton,
+                               let anchor = widget.foldedLayoutSiblingAnchor(for: deepestButton) {
+                                widget.superview?.insertSubview(widget, belowSubview: anchor)
                             }
                         }
                     })
@@ -6142,22 +6144,23 @@ protocol MagnifierOnboardingProbe: AnyObject {
         (superview as? FoldedKeyboardCanvas)?.hostCanvas ?? superview as? WidgetCanvasView
     }
 
-    /// Outside this special container the existing folder coordinate behavior is unchanged.
+    /// Folder membership is independent of the rendering canvas. Convert when
+    /// children live in an embedded portrait canvas or a folded keyboard carrier.
     private func foldedLayoutFolderPoint(_ folder: OnScreenWidgetView, stored: Bool) -> CGPoint {
         let point = stored ? folder.storedCenter : folder.center
-        guard superview is FoldedKeyboardCanvas || folder.superview is FoldedKeyboardCanvas,
-              let parent = superview else { return point }
+        guard let parent = superview, parent !== folder.superview else { return point }
         return parent.convert(point, from: folder.superview)
     }
 
     /// Existing pad placement targets a sibling. A grouped button is represented
     /// by its carrier at precisely its original position in the canvas ordering.
-    private func foldedLayoutSiblingAnchor(for target: UIView) -> UIView {
-        guard let canvas = foldedDefaultHostCanvas, canvas.foldedDefaultLayout?.isActive == true,
-              superview === canvas else { return target }
+    private func foldedLayoutSiblingAnchor(for target: UIView) -> UIView? {
+        guard let parent = superview else { return nil }
         var anchor = target
-        while let parent = anchor.superview, parent !== canvas { anchor = parent }
-        return anchor.superview === canvas ? anchor : target
+        while let ancestor = anchor.superview, ancestor !== parent { anchor = ancestor }
+        if anchor.superview === parent, anchor !== self { return anchor }
+        // A button in another canvas cannot be a sibling layer anchor.
+        return parent.subviews.first { ($0 as? OnScreenWidgetView)?.widgetType == .button && $0 !== self }
     }
 
     // MARK: - END Folded iPhone Default layout
