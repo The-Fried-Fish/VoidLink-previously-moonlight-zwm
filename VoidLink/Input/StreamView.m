@@ -106,12 +106,11 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
     WidgetSizeTransition _widgetSizeTransition;
     OSCProfilesManager* oscProfileMan;
     NSDictionary<NSNumber *, NSNumber *> *_embeddedWidgetSequences;
-    BOOL _defaultLayoutVariantResolved;
-    BOOL _prefersIPadDefaultLayout;
-    BOOL _usingIPadDefaultLayout;
+    BOOL _prefersSpecializedIPhonePortraitDefaultLayout;
+    BOOL _usingSpecializedIPhonePortraitDefaultLayout;
     OSCLayoutOrientation _loadedWidgetLayoutOrientation;
     NSString *_loadedWidgetProfileName;
-    OSCProfile *_bundledIPadDefaultLayout;
+    OSCProfile *_bundledSpecializedIPhonePortraitDefaultLayout;
 }
 
 @synthesize streamAspectRatio = _streamAspectRatio;
@@ -905,13 +904,25 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
     [self.streamFrameVC removeEmbeddedWidgetCanvas];
 }
 
+- (BOOL)prefersSpecializedIPhonePortraitDefaultLayoutForProfile:(OSCProfile *)profile viewportSize:(CGSize)size {
+#if TARGET_OS_TV
+    return NO;
+#else
+    return size.height > size.width && PublicUtils.isIPhone && !PublicUtils.isFoldableRAMCached &&
+        ([profile.name isEqualToString:@"Default"] || profile.embedWithDefaultLayout);
+#endif
+}
+
 - (BOOL)needsWidgetLayoutReloadForViewportSize:(CGSize)size {
     if (OnScreenWidgetView.editMode || !_loadedWidgetProfileName || size.width <= 0 || size.height <= 0) return NO;
     OSCProfile *profile = [oscProfileMan getSelectedProfile];
-    if (![profile.name isEqualToString:_loadedWidgetProfileName] ||
-        ![OSCProfilesManager usesIndependentStreamingLayoutsForProfile:profile]) return NO;
+    if (![profile.name isEqualToString:_loadedWidgetProfileName]) return NO;
+    // Compare the requested template, even if the bundled template was unavailable.
+    // An embedded profile's authored orientation can differ from the viewport.
+    if (_prefersSpecializedIPhonePortraitDefaultLayout != [self prefersSpecializedIPhonePortraitDefaultLayoutForProfile:profile viewportSize:size]) return YES;
     OSCLayoutOrientation orientation = size.width >= size.height ? OSCLayoutOrientationLandscape : OSCLayoutOrientationPortrait;
-    return orientation != _loadedWidgetLayoutOrientation;
+    return [OSCProfilesManager usesIndependentStreamingLayoutsForProfile:profile] &&
+        orientation != _loadedWidgetLayoutOrientation;
 }
 
 - (CGPoint)denormalizeWidgetPosition:(CGPoint)position {
@@ -967,8 +978,8 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
     OSCProfile *newProfile = [oscProfileMan getSelectedProfile];
     
     bool isDefaultProfile = [newProfile.name isEqualToString:@"Default"];
-    // Runtime iPad-template identifiers must never overwrite the saved iPhone Default.
-    BOOL preserveDefaultWidgetStates = isDefaultProfile && _usingIPadDefaultLayout;
+    // Runtime portrait template identifiers must never overwrite the saved iPhone Default.
+    BOOL preserveDefaultWidgetStates = isDefaultProfile && _usingSpecializedIPhonePortraitDefaultLayout;
     BOOL usingSecondaryLayout = [OSCProfilesManager hasIndependentLayoutsForProfile:newProfile] &&
         _loadedWidgetLayoutOrientation != OSCLayoutOrientationUnspecified &&
         _loadedWidgetLayoutOrientation != newProfile.layoutOrientation;
@@ -1081,31 +1092,20 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
 
         // The selected profile still supplies input/settings; only its widget layout
         // is composed with Default. Do not persist the composite as either profile.
-        if (reloadWidgets && !OnScreenWidgetView.editMode && !self->_defaultLayoutVariantResolved) {
-#if !TARGET_OS_TV
-            UIInterfaceOrientation orientation = self.streamFrameVC.view.window.windowScene.interfaceOrientation;
-            BOOL portrait = UIInterfaceOrientationIsPortrait(orientation);
-            if (orientation == UIInterfaceOrientationUnknown) {
-                portrait = CGRectGetHeight(self.streamFrameVC.view.bounds) > CGRectGetWidth(self.streamFrameVC.view.bounds);
-            }
-            self->_prefersIPadDefaultLayout = PublicUtils.isIPhone && !PublicUtils.isFoldableRAMCached && portrait;
-#else
-            self->_prefersIPadDefaultLayout = NO;
-#endif
-            self->_defaultLayoutVariantResolved = YES;
-        }
+        CGSize viewportSize = self->_streamFrameTopLayerView.bounds.size;
+        BOOL prefersSpecializedIPhonePortraitDefaultLayout = [self prefersSpecializedIPhonePortraitDefaultLayoutForProfile:profile viewportSize:viewportSize];
         BOOL isDefaultProfile = [profile.name isEqualToString:@"Default"];
-        OSCLayoutOrientation viewportOrientation = self->_streamFrameTopLayerView.bounds.size.width >= self->_streamFrameTopLayerView.bounds.size.height
+        OSCLayoutOrientation viewportOrientation = viewportSize.width >= viewportSize.height
             ? OSCLayoutOrientationLandscape : OSCLayoutOrientationPortrait;
         OSCProfile *embeddingProfile = !isDefaultProfile && profile.embedWithDefaultLayout
             ? [OSCProfilesManager embeddingLayoutForProfile:profile viewportOrientation:viewportOrientation] : nil;
         OSCProfile *defaultLayout = isDefaultProfile ? profile : nil;
         if (isDefaultProfile || embeddingProfile) {
-            if (self->_prefersIPadDefaultLayout && !self->_bundledIPadDefaultLayout) {
-                self->_bundledIPadDefaultLayout = [self->oscProfileMan bundledIPadDefaultProfile];
+            if (prefersSpecializedIPhonePortraitDefaultLayout && !self->_bundledSpecializedIPhonePortraitDefaultLayout) {
+                self->_bundledSpecializedIPhonePortraitDefaultLayout = [self->oscProfileMan bundledIPadDefaultProfile];
             }
-            if (self->_prefersIPadDefaultLayout && self->_bundledIPadDefaultLayout) {
-                defaultLayout = [self->_bundledIPadDefaultLayout mutableCopy];
+            if (prefersSpecializedIPhonePortraitDefaultLayout && self->_bundledSpecializedIPhonePortraitDefaultLayout) {
+                defaultLayout = [self->_bundledSpecializedIPhonePortraitDefaultLayout mutableCopy];
             } else if (!defaultLayout) {
                 for (OSCProfile *candidate in [self->oscProfileMan getAllProfiles]) {
                     if ([candidate.name isEqualToString:@"Default"]) { defaultLayout = candidate; break; }
@@ -1132,17 +1132,19 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
         bool hasLegacyWidget = false;
         if(reloadWidgets && !OnScreenWidgetView.editMode){
             if ([self->_loadedWidgetProfileName isEqualToString:profile.name] &&
-                [OSCProfilesManager usesIndependentStreamingLayoutsForProfile:profile] &&
-                self->_loadedWidgetLayoutOrientation != viewportOrientation) {
+                (self->_prefersSpecializedIPhonePortraitDefaultLayout != prefersSpecializedIPhonePortraitDefaultLayout ||
+                 ([OSCProfilesManager usesIndependentStreamingLayoutsForProfile:profile] &&
+                  self->_loadedWidgetLayoutOrientation != viewportOrientation))) {
                 [OnScreenWidgetView disableFolderAnimationFor:2];
             }
+            self->_prefersSpecializedIPhonePortraitDefaultLayout = prefersSpecializedIPhonePortraitDefaultLayout;
             self->_loadedWidgetLayoutOrientation = embeddingLayout ? embeddingProfile.layoutOrientation : viewportOrientation;
             // Clear the previous container before policy can detach its canvas.
             [self clearOnScreenWidgets];
             self->_loadedWidgetProfileName = [profile.name copy];
             self->_embeddedWidgetSequences = nil;
-            self->_usingIPadDefaultLayout = self->_prefersIPadDefaultLayout && widgetProfile != profile &&
-                (isDefaultProfile || embeddingLayout) && self->_bundledIPadDefaultLayout != nil;
+            self->_usingSpecializedIPhonePortraitDefaultLayout = prefersSpecializedIPhonePortraitDefaultLayout && widgetProfile != profile &&
+                (isDefaultProfile || embeddingLayout) && self->_bundledSpecializedIPhonePortraitDefaultLayout != nil;
             UIView *widgetCanvas = [self.streamFrameVC widgetCanvasForProfile:widgetProfile];
             
             self->_streamFrameVC.touchDisabled = false;
@@ -1281,7 +1283,7 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
         }
         
         if(reloadWidgets && !OnScreenWidgetView.editMode){
-            if (self->_usingIPadDefaultLayout && self.streamFrameVC.widgetCanvasView) {
+            if (self->_usingSpecializedIPhonePortraitDefaultLayout && self.streamFrameVC.widgetCanvasView) {
                 [OnScreenWidgetView layoutPortraitDefaultFoldersInCanvas:self.streamFrameVC.widgetCanvasView];
             }
             OnScreenWidgetView.unfoldedExclusiveFolderSequence = widgetProfile.unfoldedExclusiveFolderSequence;

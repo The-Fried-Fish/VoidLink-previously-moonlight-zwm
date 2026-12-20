@@ -112,6 +112,19 @@ struct HostDisplayPreferences {
     case interpolation
 }
 
+@objc enum DisplayRotationMode: Int {
+    case off = 0
+    case disconnected = 1
+    case always = 2
+}
+
+extension Settings {
+    @objc var displayRotationMode: DisplayRotationMode {
+        get { DisplayRotationMode(rawValue: Int(unlockDisplayOrientation)) ?? .off }
+        set { unlockDisplayOrientation = Int16(newValue.rawValue) }
+    }
+}
+
 @objc enum SettingsMenuMode: Int {
     case all
     case favorite
@@ -468,8 +481,16 @@ final class DataManager: NSObject {
             [attributes, attributes.union(clipboardAttributes), attributes.union(virtualIPAttribute),
              attributes.union(clipboardAttributes).union(virtualIPAttribute)]
         }
+        // Boolean false/true migrate to Int16 0/1. Match the old Settings schema
+        // independently of which Host attributes were present at upgrade time.
+        let legacy = model.copy() as! NSManagedObjectModel
+        let rotation = legacy.entitiesByName["Settings"]?.attributesByName["unlockDisplayOrientation"]
+        rotation?.attributeType = .booleanAttributeType
+        rotation?.defaultValue = false
+        let hashes = metadata[NSStoreModelVersionHashesKey] as? [String: Data]
+        let base = hashes?["Settings"] == legacy.entityVersionHashesByName["Settings"] ? legacy : model
         let source = removedAttributes.lazy.compactMap { removed -> NSManagedObjectModel? in
-            let candidate = model.copy() as! NSManagedObjectModel
+            let candidate = base.copy() as! NSManagedObjectModel
             guard let host = candidate.entitiesByName["Host"] else { return nil }
             host.properties.removeAll { removed.contains($0.name) }
             return candidate.isConfiguration(withName: nil, compatibleWithStoreMetadata: metadata) ? candidate : nil

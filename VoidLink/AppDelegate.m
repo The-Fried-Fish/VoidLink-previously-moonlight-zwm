@@ -55,7 +55,8 @@ static NSString* DB_NAME = @"Limelight_iOS.sqlite";
     DataManager *dataMan = [[DataManager alloc] init];
     Settings *currentSettings = [dataMan retrieveSettings];
 
-    if (currentSettings.unlockDisplayOrientation) {
+    if (currentSettings.displayRotationMode == DisplayRotationModeAlways) return UIInterfaceOrientationMaskAll;
+    if (currentSettings.displayRotationMode == DisplayRotationModeDisconnected) {
         if (PublicUtils.isIPhone) {
             UIInterfaceOrientationMask streamMask = [StreamFrameViewController sharedInstance].streamOrientationMask;
             if (streamMask != 0) return streamMask;

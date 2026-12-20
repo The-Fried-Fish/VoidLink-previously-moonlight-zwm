@@ -1288,7 +1288,7 @@ final class SettingsItemRegistry: ObservableObject {
     // MARK: Others
 
     let statsOverlay = SettingsItemModel<Int>(id: .statsOverlay, value: StatsOverlayLevel.off.rawValue)
-    let unlockDisplayOrientation = SettingsItemModel<Int>(id: .unlockDisplayOrientation, value: 1)
+    let unlockDisplayOrientation = SettingsItemModel<Int>(id: .unlockDisplayOrientation, value: DisplayRotationMode.off.rawValue)
     let portraitStreamOffset = SettingsItemModel<Double>(id: .portraitStreamOffset, value: 0)
     let backgroundSessionTimer = SettingsItemModel<Double>(id: .backgroundSessionTimer, value: 0)
     let appTheme = SettingsItemModel<Int>(id: .appTheme, value: UIUserInterfaceStyle.light.rawValue)
@@ -1805,7 +1805,7 @@ final class SettingsSession: NSObject, ObservableObject {
     private(set) var customHeight: Int
     private var lastPresetResolution: Int
     private var loadedRenderingBackend: Int
-    private var loadedUnlockDisplayOrientation = false
+    private var loadedRotationMode: DisplayRotationMode = .off
     private var resolvedThemeStyle: Int
     private var knownVisibleSettingIDs: Set<String> = []
     private var emergingHighlightGenerations: [String: UInt] = [:]
@@ -1985,7 +1985,7 @@ final class SettingsSession: NSObject, ObservableObject {
 
         itemRegistry.statsOverlay.value = snapshot.statsOverlayLevel.intValue
 #if !os(tvOS)
-        itemRegistry.unlockDisplayOrientation.value = snapshot.unlockDisplayOrientation ? 1 : 0
+        itemRegistry.unlockDisplayOrientation.value = snapshot.displayRotationMode.rawValue
         itemRegistry.portraitStreamOffset.value = min(100, max(-100, snapshot.portraitStreamOffset.doubleValue))
 #endif
         itemRegistry.backgroundSessionTimer.value = Double(snapshot.backgroundSessionTimer.intValue)
@@ -2022,7 +2022,7 @@ final class SettingsSession: NSObject, ObservableObject {
         draggedFavoriteID = nil
         loadedRenderingBackend = snapshot.renderingBackend.intValue
 #if !os(tvOS)
-        loadedUnlockDisplayOrientation = snapshot.unlockDisplayOrientation
+        loadedRotationMode = snapshot.displayRotationMode
 #endif
         let savedInterpolationMaximumDimension = snapshot.interpolationMaximumDimension.intValue
         itemRegistry.interpolationLevel.value = 1
@@ -3499,20 +3499,18 @@ final class SettingsSession: NSObject, ObservableObject {
         return options
     }
 
-    var unlockDisplayOrientationOptions: [SettingsPickerOption<Int>] {
-        let options = [
-            SettingsPickerOption(
-                value: 0,
-                title: "Disabled".localized
-            ),
-            SettingsPickerOption(
-                value: 1,
-                title: "Allowed".localized
-            ),
-        ]
-        return options
+    private var rotationMode: DisplayRotationMode {
+        DisplayRotationMode(rawValue: itemRegistry.unlockDisplayOrientation.value) ?? .off
     }
-    
+
+    var unlockDisplayOrientationOptions: [SettingsPickerOption<Int>] {
+        [
+            .init(value: DisplayRotationMode.off.rawValue, title: "rotationOff".localized),
+            .init(value: DisplayRotationMode.disconnected.rawValue, title: "rotationDisconnected".localized),
+            .init(value: DisplayRotationMode.always.rawValue, title: "rotationAlways".localized)
+        ]
+    }
+
     var appThemeOptions: [SettingsPickerOption<Int>] {
         let options = [
             SettingsPickerOption(
@@ -3541,9 +3539,12 @@ final class SettingsSession: NSObject, ObservableObject {
             pickerItem(
                 \.unlockDisplayOrientation,
                 options: { $0.unlockDisplayOrientationOptions },
-                distribution: .equal,
+                distribution: .proportionalToContent,
                 isAvailable: !PublicUtils.isTVOS && PublicUtils.isIPhone,
-                isEnabled: { $0.unlockDisplayOrientationSelectorEnabled }
+                isEnabled: { $0.unlockDisplayOrientationSelectorEnabled },
+                onValueChanged: { session in
+                    session.tipDialog?.probe(.displayRotation, in: session.presentingController)
+                }
             ),
             sliderItem(
                 \.portraitStreamOffset,
@@ -3557,7 +3558,7 @@ final class SettingsSession: NSObject, ObservableObject {
                 },
                 isAvailable: !PublicUtils.isTVOS && !PublicUtils.isRunningOnMacAsiPadApp,
                 isVisible: {
-                    $0.itemRegistry.unlockDisplayOrientation.value == 1 || PublicUtils.isIPad
+                    $0.rotationMode != .off || PublicUtils.isIPad
                 },
                 onValueChanged: { session in
                     guard session.isStreaming else { return }
@@ -3628,6 +3629,9 @@ final class SettingsSession: NSObject, ObservableObject {
     }
 
     fileprivate var unlockDisplayOrientationSelectorEnabled: Bool {
+        if PublicUtils.isFoldableRAMCached {
+            return MainActor.assumeIsolated { PublicUtils.hingeStatus == .closed }
+        }
         let infoDictionary = Bundle.main.infoDictionary
         let requiresFullScreen = (infoDictionary?["UIRequiresFullScreen"] as? NSNumber)?.boolValue ?? true
         return requiresFullScreen || PublicUtils.isIPhone
@@ -5043,7 +5047,9 @@ final class SettingsSession: NSObject, ObservableObject {
 
         settings.statsOverlayLevel = NSNumber(value: itemRegistry.statsOverlay.value)
         settings.statsOverlayEnabled = itemRegistry.statsOverlay.value != StatsOverlayLevel.off.rawValue
-        settings.unlockDisplayOrientation = itemRegistry.unlockDisplayOrientation.value == 1
+#if !os(tvOS)
+        settings.displayRotationMode = rotationMode
+#endif
         settings.backgroundSessionTimer = NSNumber(value: backgroundSessionTimerValue)
         settings.appTheme = NSNumber(value: itemRegistry.appTheme.value)
         settings.optimizeGames = itemRegistry.optimizeGames.value
@@ -5555,13 +5561,17 @@ final class SettingsSession: NSObject, ObservableObject {
     }
 
     @objc func applyClosingRuntimeEffects() {
-        let unlockDisplayOrientation = itemRegistry.unlockDisplayOrientation.value == 1
-        if loadedUnlockDisplayOrientation != unlockDisplayOrientation,
+#if !os(tvOS)
+        if loadedRotationMode != rotationMode,
            let settingsController = presentingController as? SettingsViewController {
             settingsController.mainFrameViewController?.setNeedsUpdateAllowedOrientation()
-            loadedUnlockDisplayOrientation = unlockDisplayOrientation
+            if isStreaming {
+                StreamFrameViewController.sharedInstance()?.refreshStreamOrientationPolicy()
+            }
+            loadedRotationMode = rotationMode
         }
-        
+#endif
+
         if ControllerNavigator.radialMenuView?.superview != nil {
             ControllerNavigator.updateRadialMenu()
         }

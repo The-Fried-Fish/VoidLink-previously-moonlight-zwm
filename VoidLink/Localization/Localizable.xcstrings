@@ -47241,43 +47241,166 @@
         }
       }
     },
+    "rotationAlways" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "常時"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "항상"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "串流时允许"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "串流時允許"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "串流時允許"
+          }
+        }
+      }
+    },
+    "rotationDisconnected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idle"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未接続"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "미연결"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "断开时允许"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "斷開時允許"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "斷開時允許"
+          }
+        }
+      }
+    },
+    "rotationOff" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "끔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉"
+          }
+        }
+      }
+    },
     "unlockDisplayOrientationStackTip" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPad is unable to lock run-time display orientation due to stage manager support. If necessary please manually lock display orientation."
+            "value" : "Off - Lock to landscape\nIdle - Lock orientation while streaming\nAlways - Allow rotation while streaming"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ステージマネージャ対応のため、iPadでは実行時に画面の向きを自動でロックできません。必要に応じて手動で画面の向きをロックしてください。"
+            "value" : "オフ - 横向きに固定\n未接続 - 配信中は画面の向きを固定\n常時 - 配信中も画面の回転を許可"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPad는 스테이지 매니저 지원 때문에 화면 방향을 자동으로 잠글 수 없어요. 필요하면 직접 잠가 주세요."
+            "value" : "끔 - 가로 모드로 고정\n미연결 - 스트리밍 중 화면 방향 고정\n항상 - 스트리밍 중 화면 회전 허용"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "为支持台前调度，iPad无法自动锁定显示方向。如有必要请手动锁定。"
+            "value" : "关闭 - 横向锁定\n断开时允许 - 串流时锁定屏幕方向\n串流时允许 - 串流时不锁定屏幕方向"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "為支援幕前調度，iPad 無法自動鎖定顯示方向。如有需要，請手動鎖定。"
+            "value" : "關閉 - 鎖定橫向\n斷開時允許 - 串流時鎖定螢幕方向\n串流時允許 - 串流時不鎖定螢幕方向"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "為支援幕前調度，iPad 無法自動鎖定顯示方向。如有需要，請手動鎖定。"
+            "value" : "關閉 - 鎖定橫向\n斷開時允許 - 串流時鎖定螢幕方向\n串流時允許 - 串流時不鎖定螢幕方向"
           }
         }
       }

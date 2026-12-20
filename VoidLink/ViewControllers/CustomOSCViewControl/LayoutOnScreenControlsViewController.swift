@@ -429,7 +429,7 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
         let dataMan = DataManager()
         let currentSettings = dataMan.retrieveSettings()
-        if currentSettings?.unlockDisplayOrientation == true {
+        if let currentSettings, currentSettings.displayRotationMode != .off {
             return .all
         } else {
             return PublicUtils.isIPhone ? .landscape : getCurrentOrientation()

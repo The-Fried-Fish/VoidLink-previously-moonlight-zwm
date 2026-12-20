@@ -4,6 +4,7 @@ import UIKit
 final class TipDialogCoordinator {
     enum Tip {
         case touchMode
+        case displayRotation
         case nativeTrackpad
         case interpolationPixelFormat
         case interpolationResolution
@@ -28,6 +29,7 @@ final class TipDialogCoordinator {
 
         var dismissalKey: String {
             switch self {
+            case .displayRotation: return "hasShownDisplayRotationTip"
             case .touchMode: return "hasChangedTouchMode5" // current original token
             case .nativeTrackpad: return "isFirstSettingNativeTrackpad3" // current original token
             case .interpolationPixelFormat: return "hasShownFrameInterpolationPixelFormatTip" // current original token
@@ -48,6 +50,7 @@ final class TipDialogCoordinator {
 
         var message: String {
             switch self {
+            case .displayRotation: return "unlockDisplayOrientationStackTip".localized
             case .touchMode: return LocalizationHelper.localizedString(forKey: "touchModeStackTip")
             case .nativeTrackpad: return "nativeTrackpadTip".localized
             case .interpolationPixelFormat: return "Most devices currently perform frame interpolation using 8-bit YUV 4:2:0 video-range buffers. If HDR or YUV 4:4:4 is enabled, both source and intermediate frames may be processed and rendered in this pixel format, while HDR color characteristics and metadata are preserved.".localized

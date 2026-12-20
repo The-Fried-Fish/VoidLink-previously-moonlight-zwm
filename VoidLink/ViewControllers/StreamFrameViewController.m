@@ -3093,6 +3093,10 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     if (_streamOrientationMask == 0) return;
 
     _streamOrientationMask = 0;
+    [self refreshStreamOrientationPolicy];
+}
+
+- (void)refreshStreamOrientationPolicy {
     [self refreshStreamOrientationPolicyForWindow:_deviceWindow ?: self.viewIfLoaded.window ?: self.navigationController.viewIfLoaded.window];
 }
 
@@ -3106,9 +3110,8 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 #endif
 
 - (void)viewWillTransitionToSize:(CGSize)size withTransitionCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator {
-    BOOL switchIndependentLayout = !OnScreenWidgetView.editMode && _oscProfile && [OSCProfilesManager usesIndependentStreamingLayoutsForProfile:_oscProfile] &&
-        ((self.view.bounds.size.width >= self.view.bounds.size.height) != (size.width >= size.height));
-    if (switchIndependentLayout) {
+    BOOL switchWidgetLayout = _independentLayoutSwitchPending || [_streamView needsWidgetLayoutReloadForViewportSize:size];
+    if (switchWidgetLayout) {
         // Persist the active slot against the OLD viewport before replacing it.
         [_streamView saveStreamingGameProfileChanges];
         _independentLayoutSwitchPending = YES;
@@ -3142,8 +3145,8 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
                 [self.view layoutIfNeeded];
                 [self handleViewResize];
                 // Reconfiguration restores the container's flexible autoresizing mask.
-                if (switchIndependentLayout) self->_independentLayoutReloadScheduled = YES;
-                [self reConfigStreamViewRealtimeAndReloadSettings:YES reloadOnscreenWidgets:switchIndependentLayout];
+                if (switchWidgetLayout) self->_independentLayoutReloadScheduled = YES;
+                [self reConfigStreamViewRealtimeAndReloadSettings:YES reloadOnscreenWidgets:switchWidgetLayout];
                 [self updateMagnifierViewportMetrics];
                 self->_streamViewportTransitioning = NO;
                 // Both view and video now have final dimensions. Establish the
@@ -3163,7 +3166,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
         dispatch_async(dispatch_get_main_queue(), ^{ finishViewportTransition(nil); });
     }
     
-    if (switchIndependentLayout) {
+    if (switchWidgetLayout) {
         // The new direction loads its own full sequence after geometry settles.
     } else if (_widgetCanvas) {
         [_widgetCanvas transitionToHostSize:size coordinator:coordinator];

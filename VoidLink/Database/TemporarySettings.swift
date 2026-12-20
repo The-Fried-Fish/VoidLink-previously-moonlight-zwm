@@ -139,7 +139,7 @@ class TemporarySettings: NSObject {
 
     var statsOverlayLevel: NSNumber!
     var statsOverlayEnabled: Bool = false
-    var unlockDisplayOrientation: Bool = false
+    var displayRotationMode: DisplayRotationMode = .off
     var portraitStreamOffset: NSNumber!
     var backgroundSessionTimer: NSNumber!
     var appTheme: NSNumber!
@@ -290,7 +290,7 @@ class TemporarySettings: NSObject {
         statsOverlayLevel = settings.statsOverlayLevel
         statsOverlayEnabled = settings.statsOverlayEnabled
 #if !os(tvOS)
-        unlockDisplayOrientation = settings.unlockDisplayOrientation
+        displayRotationMode = settings.displayRotationMode
         portraitStreamOffset = NSNumber(value: defaults.float(forKey: PortraitStreamOffsetDefaultsKey))
 #endif
         backgroundSessionTimer = settings.backgroundSessionTimer
