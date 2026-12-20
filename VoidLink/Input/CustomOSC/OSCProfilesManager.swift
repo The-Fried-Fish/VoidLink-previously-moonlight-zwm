@@ -35,6 +35,7 @@ class OSCProfilesManager: NSObject {
     // private static let widgetProfileUpdatedKey = "widgetProfileUpdated-20261128"
     // private static let widgetProfileUpdatedKey = "widgetProfileUpdated-20261203"
     // private static let widgetProfileUpdatedKey = "widgetProfileUpdated-20261210"
+    // private static let widgetProfileUpdatedKey = "widgetProfileUpdated-20261215"
     private static let widgetProfileUpdatedKey = "widgetProfileUpdated-20261215"
 
     private static var sharedInstance: OSCProfilesManager?
