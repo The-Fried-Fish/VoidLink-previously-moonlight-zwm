@@ -678,7 +678,8 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
                     let currentDirection: OSCLayoutOrientation = self.view.bounds.width >= self.view.bounds.height ? .landscape : .portrait
                     // Missing metadata keeps the legacy direct-load behavior,
                     // including Default profiles whose runtime policy is landscape.
-                    if !OSCProfilesManager.hasIndependentLayouts(layoutOwner), layoutOwner.layoutOrientation != .unspecified, direction != currentDirection {
+                    if layoutOwner.name != "Default", !OSCProfilesManager.hasIndependentLayouts(layoutOwner),
+                       layoutOwner.layoutOrientation != .unspecified, direction != currentDirection {
                         self.orientationChoicePrimarySnapshot = layoutOwner.mutableCopy() as? OSCProfile
                         self.initialLayoutDirectionChoicePending = true
                         self.initialLayoutDirection = direction
@@ -1051,6 +1052,13 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
 
     private func offerLayoutDirectionChoice(from source: CGRect, direction: OSCLayoutOrientation, generation: Int, original: Bool = false) {
         guard generation == layoutDirectionChangeGeneration, !isBeingDismissed else { return }
+        guard (editorWorkingProfile ?? profilesManager.getSelectedProfile()).name != "Default" else {
+            initialLayoutDirectionChoicePending = false
+            initialLayoutDirection = nil
+            orientationChoicePrimarySnapshot = nil
+            installLayoutEditorOnboardingWhenReady()
+            return
+        }
         // A picker may still be closing after the size transition.
         guard view.window != nil, presentedViewController == nil else {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
