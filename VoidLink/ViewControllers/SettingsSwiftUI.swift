@@ -3558,7 +3558,9 @@ final class SettingsSession: NSObject, ObservableObject {
                 },
                 isAvailable: !PublicUtils.isTVOS && !PublicUtils.isRunningOnMacAsiPadApp,
                 isVisible: {
-                    $0.rotationMode != .off || PublicUtils.isIPad
+                    $0.rotationMode != .off || PublicUtils.isIPad ||
+                        (PublicUtils.isIPhone && PublicUtils.isFoldableRAMCached &&
+                         MainActor.assumeIsolated { PublicUtils.hingeStatus != .closed })
                 },
                 onValueChanged: { session in
                     guard session.isStreaming else { return }

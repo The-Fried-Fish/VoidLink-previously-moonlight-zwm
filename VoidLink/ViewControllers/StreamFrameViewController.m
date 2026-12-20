@@ -684,6 +684,16 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 
 #pragma mark - Virtual stream offset and portrait position
 
+- (BOOL)usesHalfFoldPortraitStreamOrigin {
+#if TARGET_OS_TV
+    return NO;
+#else
+    return PublicUtils.isIPhone && PublicUtils.isFoldableRAMCached &&
+        PublicUtils.hingeStatus == VLHingeStatusPartiallyOpen &&
+        UIInterfaceOrientationIsPortrait(self.view.window.windowScene.interfaceOrientation);
+#endif
+}
+
 // Both portrait positioning and magnifier persistence are relative to this zero.
 // UIScrollView itself still receives absolute content coordinates.
 - (CGPoint)virtualStreamViewOffsetForScale:(CGFloat)scale {
@@ -694,9 +704,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 #if TARGET_OS_TV
     return CGPointZero;
 #else
-    if (!PublicUtils.isIPhone || !PublicUtils.isFoldableRAMCached ||
-        PublicUtils.hingeStatus != VLHingeStatusPartiallyOpen ||
-        !UIInterfaceOrientationIsPortrait(self.view.window.windowScene.interfaceOrientation) || !_streamView) {
+    if (![self usesHalfFoldPortraitStreamOrigin] || !_streamView) {
         return CGPointZero;
     }
     CGSize size = self.view.bounds.size;
@@ -789,6 +797,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 #if TARGET_OS_TV
     return 0;
 #else
+    if ([self usesHalfFoldPortraitStreamOrigin]) return 0;
     CGFloat percent = MIN(MAX(_settings.portraitStreamOffset.floatValue, -100.0f), 100.0f);
     CGSize size = self.view.bounds.size;
     if (fabs(percent) < 0.5f || size.height <= size.width) return 0;
@@ -815,6 +824,8 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 
 - (void)updatePortraitStreamOffsetPercent:(CGFloat)percent {
     _settings.portraitStreamOffset = @(MIN(MAX(percent, -100.0f), 100.0f));
+    // Keep the saved preference for other shapes without resetting magnifier pan.
+    if ([self usesHalfFoldPortraitStreamOrigin]) return;
     if (!self.isViewLoaded || self.view.bounds.size.height <= self.view.bounds.size.width) return;
     if (![self streamVirtualOffsetGeometryIsStable] || fabs(_scrollView.zoomScale - 1.0f) > 0.001f) return;
     _appliedRestingOffset = [self restingStreamViewOffset];
