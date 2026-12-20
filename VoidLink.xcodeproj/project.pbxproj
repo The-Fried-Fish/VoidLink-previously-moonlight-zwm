@@ -38,6 +38,17 @@
 		2A7113FD2F5A6C65001D852D /* ThemeManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A7113FC2F5A6C65001D852D /* ThemeManager.swift */; };
 		2A7113FF2F5A6C65001D852D /* UIAppView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A7113FE2F5A6C65001D852D /* UIAppView.swift */; };
 		2A7114012F5A6C65001D852D /* GamepadNavigationIllustrationHud.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A7114002F5A6C65001D852D /* GamepadNavigationIllustrationHud.swift */; };
+		504C000000000000000000A1 /* PLSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504C000000000000000000A0 /* PLSession.swift */; };
+		504C00000000000000000091 /* PLProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504C00000000000000000090 /* PLProtocol.swift */; };
+		504C00000000000000000081 /* PLPlayerCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504C00000000000000000080 /* PLPlayerCard.swift */; };
+		504C00000000000000000071 /* PLJoyRouting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504C00000000000000000070 /* PLJoyRouting.swift */; };
+		504C00000000000000000061 /* PLHub.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504C00000000000000000060 /* PLHub.swift */; };
+		504C00000000000000000051 /* PLHandshake.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504C00000000000000000050 /* PLHandshake.swift */; };
+		504C00000000000000000041 /* PLDiscovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504C00000000000000000040 /* PLDiscovery.swift */; };
+		504C00000000000000000031 /* PLProPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504C00000000000000000030 /* PLProPanel.swift */; };
+		504C00000000000000000021 /* PLProLinkBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504C00000000000000000020 /* PLProLinkBridge.swift */; };
+		504C00000000000000000011 /* PLProInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504C00000000000000000010 /* PLProInput.swift */; };
+		504C00000000000000000001 /* PLFeedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504C00000000000000000000 /* PLFeedback.swift */; };
 		2A8483B430594B5C005AFB4F /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FB290D0819B2C406004C83CF /* Images.xcassets */; };
 		2AAA4E822F7666C5001E20DC /* ControllerUtil.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18A765BC2ECD51FB004784AA /* ControllerUtil.swift */; };
 		2AAA4E842F7666EE001E20DC /* LocalizationHelperExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84E1CDF92C4FE83400547904 /* LocalizationHelperExtension.swift */; };
@@ -422,6 +433,17 @@
 		2A7113FC2F5A6C65001D852D /* ThemeManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeManager.swift; sourceTree = "<group>"; };
 		2A7113FE2F5A6C65001D852D /* UIAppView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UIAppView.swift; sourceTree = "<group>"; };
 		2A7114002F5A6C65001D852D /* GamepadNavigationIllustrationHud.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GamepadNavigationIllustrationHud.swift; sourceTree = "<group>"; };
+		504C000000000000000000A0 /* PLSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PLSession.swift; sourceTree = "<group>"; };
+		504C00000000000000000090 /* PLProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PLProtocol.swift; sourceTree = "<group>"; };
+		504C00000000000000000080 /* PLPlayerCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PLPlayerCard.swift; sourceTree = "<group>"; };
+		504C00000000000000000070 /* PLJoyRouting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PLJoyRouting.swift; sourceTree = "<group>"; };
+		504C00000000000000000060 /* PLHub.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PLHub.swift; sourceTree = "<group>"; };
+		504C00000000000000000050 /* PLHandshake.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PLHandshake.swift; sourceTree = "<group>"; };
+		504C00000000000000000040 /* PLDiscovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PLDiscovery.swift; sourceTree = "<group>"; };
+		504C00000000000000000030 /* PLProPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PLProPanel.swift; sourceTree = "<group>"; };
+		504C00000000000000000020 /* PLProLinkBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PLProLinkBridge.swift; sourceTree = "<group>"; };
+		504C00000000000000000010 /* PLProInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PLProInput.swift; sourceTree = "<group>"; };
+		504C00000000000000000000 /* PLFeedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PLFeedback.swift; sourceTree = "<group>"; };
 		2AC1E3822F507D80004F76C0 /* GenericUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenericUtils.swift; sourceTree = "<group>"; };
 		2AC1EAFA2F922602004EDA80 /* UIStackExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UIStackExtension.swift; sourceTree = "<group>"; };
 		2B7A10012FFB000100000001 /* SettingsTouchVelocityPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsTouchVelocityPreview.swift; sourceTree = "<group>"; };
@@ -1007,6 +1029,7 @@
 				847D2FDA2DDA015F00937A62 /* MenuSectionView.swift */,
 				2A7113FE2F5A6C65001D852D /* UIAppView.swift */,
 				2A7114002F5A6C65001D852D /* GamepadNavigationIllustrationHud.swift */,
+				504C00000000000000000100 /* ProLink */,
 				180E6E362E93BFDB0067C73A /* AlertControllerUtil.swift */,
 				1888C1902E24C2C800108730 /* AboutView.swift */,
 				1888C1912E24C33100108730 /* AboutViewController.swift */,
@@ -1304,6 +1327,24 @@
 				98D5856F1C0ED0E800F6CC00 /* TemporarySettings.swift */,
 			);
 			name = Database;
+			sourceTree = "<group>";
+		};
+		504C00000000000000000100 /* ProLink */ = {
+			isa = PBXGroup;
+			children = (
+				504C00000000000000000000 /* PLFeedback.swift */,
+				504C00000000000000000010 /* PLProInput.swift */,
+				504C00000000000000000020 /* PLProLinkBridge.swift */,
+				504C00000000000000000030 /* PLProPanel.swift */,
+				504C00000000000000000040 /* PLDiscovery.swift */,
+				504C00000000000000000050 /* PLHandshake.swift */,
+				504C00000000000000000060 /* PLHub.swift */,
+				504C00000000000000000070 /* PLJoyRouting.swift */,
+				504C00000000000000000080 /* PLPlayerCard.swift */,
+				504C00000000000000000090 /* PLProtocol.swift */,
+				504C000000000000000000A0 /* PLSession.swift */,
+			);
+			path = ProLink;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -1728,6 +1769,17 @@
 				FB89463419F646E200339C8A /* Utils.m in Sources */,
 				2A7113FF2F5A6C65001D852D /* UIAppView.swift in Sources */,
 				2A7114012F5A6C65001D852D /* GamepadNavigationIllustrationHud.swift in Sources */,
+				504C000000000000000000A1 /* PLSession.swift in Sources */,
+				504C00000000000000000091 /* PLProtocol.swift in Sources */,
+				504C00000000000000000081 /* PLPlayerCard.swift in Sources */,
+				504C00000000000000000071 /* PLJoyRouting.swift in Sources */,
+				504C00000000000000000061 /* PLHub.swift in Sources */,
+				504C00000000000000000051 /* PLHandshake.swift in Sources */,
+				504C00000000000000000041 /* PLDiscovery.swift in Sources */,
+				504C00000000000000000031 /* PLProPanel.swift in Sources */,
+				504C00000000000000000021 /* PLProLinkBridge.swift in Sources */,
+				504C00000000000000000011 /* PLProInput.swift in Sources */,
+				504C00000000000000000001 /* PLFeedback.swift in Sources */,
 				FB89462F19F646E200339C8A /* Connection.m in Sources */,
 				FB9AFD321A7D867C00872C98 /* AppAssetRetriever.m in Sources */,
 				843E93BE2C41528700B1651F /* OrientationHelper.swift in Sources */,

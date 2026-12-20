@@ -36,7 +36,20 @@
 static const double MOUSE_SPEED_DIVISOR = 1.25;
 static __weak ControllerSupport *VLSharedControllerSupport = nil;
 
+#if !TARGET_OS_TV
+typedef struct {
+    uint32_t flags;
+    uint8_t lt, rt;
+    int16_t lx, ly, rx, ry;
+} ProPadState;
+@interface ControllerSupport() <ProLinkSink>
+@property (atomic, assign) uint16_t proMask;
+@property (atomic, assign) uint16_t proMotionMask;
+@property (atomic, assign) uint16_t proMotorMask;
+@property (atomic, assign) NSUInteger proGeneration;
+#else
 @interface ControllerSupport()
+#endif
 
 @property (assign,nonatomic) bool shallDisableGyroHotSwitch;
 
@@ -44,6 +57,11 @@ static __weak ControllerSupport *VLSharedControllerSupport = nil;
 
 
 @implementation ControllerSupport {
+#if !TARGET_OS_TV
+    ProPadState _proState;
+    uint16_t _proReported;
+    BOOL _proClosed;
+#endif
     id _controllerConnectObserver;
     id _controllerDisconnectObserver;
     id _mouseConnectObserver;
@@ -139,6 +157,22 @@ static __weak ControllerSupport *VLSharedControllerSupport = nil;
 
 -(void) rumble:(unsigned short)controllerNumber lowFreqMotor:(unsigned short)lowFreqMotor highFreqMotor:(unsigned short)highFreqMotor
 {
+#if !TARGET_OS_TV
+    if (controllerNumber < 16 && (self.proMotorMask & (1u << controllerNumber))) {
+        NSUInteger generation = self.proGeneration;
+        const double queued = CACurrentMediaTime();
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (self->_proClosed || generation != self.proGeneration || !(self.proMotorMask & (1u << controllerNumber))) return;
+            if ((lowFreqMotor || highFreqMotor) && CACurrentMediaTime() - queued > 0.25) return;
+            HapticEnginePreference mode = self->tempSettings.hapticEngine.intValue;
+            BOOL swap = mode == HapticEnginePreferenceLeftRightSwapped;
+            BOOL mute = mode == HapticEnginePreferenceRumbleOff || mode == HapticEnginePreferenceRumbleDevice;
+            [ProLinkBridge rumbleFrom:self player:(uint8_t)controllerNumber low:mute ? 0 : (swap ? highFreqMotor : lowFreqMotor)
+                                       high:mute ? 0 : (swap ? lowFreqMotor : highFreqMotor)];
+        });
+        if (tempSettings.hapticEngine.intValue != HapticEnginePreferenceRumbleDevice) return;
+    }
+#endif
     VoidController* voidController = [_voidControllers objectForKey:[NSNumber numberWithInteger:controllerNumber]];
     
     HapticEnginePreference preference = tempSettings.hapticEngine.intValue;
@@ -302,6 +336,12 @@ static __weak ControllerSupport *VLSharedControllerSupport = nil;
         return;
     }
 
+#if !TARGET_OS_TV
+    if ((self.proMotionMask & 1) && voidController.playerIndex == 0) {
+        [self stopTimerForController:voidController];
+        return;
+    }
+#endif
     if (voidController == nil || voidController.reportRateHz == 0) {
         [self stopTimerForController:voidController];
         return;
@@ -558,6 +598,12 @@ static __weak ControllerSupport *VLSharedControllerSupport = nil;
     }
 
     //if (@available(iOS 14.0, tvOS 14.0, *)) {
+#if !TARGET_OS_TV
+        if (controllerNumber < 16 && (self.proMotionMask & (1u << controllerNumber))) {
+            [ProLinkBridge motionFrom:self player:(uint8_t)controllerNumber type:motionType hz:reportRateHz];
+            return;
+        }
+#endif
         NSLog(@"gyroMode: %ld", (long)_gyroMode);
         
         VoidController* voidController = [_voidControllers objectForKey:[NSNumber numberWithInteger:controllerNumber]];
@@ -886,8 +932,78 @@ static __weak ControllerSupport *VLSharedControllerSupport = nil;
 
 -(uint16_t) getActiveGamepadMask
 {
-    return (_multiController ? _controllerNumbers : 1) | (_oscEnabled ? 1 : 0);
+    uint16_t mask = (_multiController ? _controllerNumbers : 1) | (_oscEnabled ? 1 : 0);
+#if !TARGET_OS_TV
+    mask |= self.proMask;
+#endif
+    return mask;
 }
+
+#if !TARGET_OS_TV
+- (uint16_t)proNativeMask {
+    return _multiController ? (uint8_t)_controllerNumbers : 0;
+}
+
+// Change membership after Swift has released the old controls, before sending
+// the new samples. Mask changes also need a packet on the retiring channel.
+- (void)proLayout:(uint16_t)active motion:(uint16_t)motion motors:(uint16_t)motors {
+    [_controllerStreamLock lock];
+    uint16_t previous = self.proMask;
+    uint16_t changed = (self.proMotionMask ^ motion) | (self.proMotorMask ^ motors);
+    self.proGeneration += 1;
+    self.proMask = active;
+    self.proMotionMask = motion;
+    self.proMotorMask = motors;
+    _proReported &= active & ~changed;
+    if (((previous ^ active) | changed) & 1) {
+        _oscController.reportedArrival = NO;
+        _proState = (ProPadState){0};
+    }
+    uint16_t mask = [self getActiveGamepadMask];
+    for (uint8_t player = 0; player < 16; ++player) {
+        if ((previous & ~active) & (1u << player)) {
+            LiSendMultiControllerEvent(player, mask, 0, 0, 0, 0, 0, 0, 0);
+        }
+    }
+    [_controllerStreamLock unlock];
+    if (motion & 1) [self stopTimerForController:_oscController];
+}
+
+- (void)proMotion:(uint8_t)player type:(uint8_t)type x:(float)x y:(float)y z:(float)z {
+    if (player < 16 && (self.proMotionMask & (1u << player))) {
+        LiSendControllerMotionEvent(player, type, x, y, z);
+    }
+}
+
+- (void)proInput:(uint8_t)player flags:(uint32_t)flags lt:(uint8_t)lt rt:(uint8_t)rt
+              lx:(int16_t)lx ly:(int16_t)ly rx:(int16_t)rx ry:(int16_t)ry {
+    if (player >= 16 || !(self.proMask & (1u << player))) return;
+    [_controllerStreamLock lock];
+    if (player == 0) {
+        _proState = (ProPadState){flags, lt, rt, lx, ly, rx, ry};
+        [_controllerStreamLock unlock];
+        [self updateFinished:_oscController];
+        return;
+    }
+    uint16_t bit = 1u << player;
+    uint16_t mask = [self getActiveGamepadMask];
+    if (!(_proReported & bit)) {
+        uint8_t kind = _streamConfig.emulatedControllerType;
+        if (kind != LI_CTYPE_XBOX && kind != LI_CTYPE_PS) kind = LI_CTYPE_PS;
+        uint16_t caps = (self.proMotorMask & bit) ? LI_CCAP_RUMBLE : 0;
+        if (self.proMotionMask & bit) {
+            kind = LI_CTYPE_PS;
+            caps |= LI_CCAP_GYRO | LI_CCAP_ACCEL;
+        }
+        uint32_t supported = PLAY_FLAG | BACK_FLAG | UP_FLAG | DOWN_FLAG | LEFT_FLAG | RIGHT_FLAG |
+            LB_FLAG | RB_FLAG | LS_CLK_FLAG | RS_CLK_FLAG | A_FLAG | B_FLAG | X_FLAG | Y_FLAG |
+            SPECIAL_FLAG | PADDLE1_FLAG | PADDLE2_FLAG | MISC_FLAG;
+        if (LiSendControllerArrivalEvent(player, mask, kind, supported, caps) == 0) _proReported |= bit;
+    }
+    if (_proReported & bit) LiSendMultiControllerEvent(player, mask, flags, lt, rt, lx, ly, rx, ry);
+    [_controllerStreamLock unlock];
+}
+#endif
 
 -(void) updateFinished:(VoidController*)controller
 {
@@ -922,7 +1038,17 @@ static __weak ControllerSupport *VLSharedControllerSupport = nil;
                 rightStickY = MAX_MAGNITUDE(rightStickY, controller.mergedWithController.lastRightStickY);
             }
             
-            //NSLog(@"gamepadMask: %@", [self binaryRepresentationOfInteger:buttonFlags]); // we got the pressed OSC buttons here.
+#if !TARGET_OS_TV
+            if ((!_multiController || controller.playerIndex == 0) && (self.proMask & 1)) {
+                buttonFlags |= _proState.flags;
+                leftTrigger = MAX(leftTrigger, _proState.lt);
+                rightTrigger = MAX(rightTrigger, _proState.rt);
+                leftStickX = MAX_MAGNITUDE(leftStickX, _proState.lx);
+                leftStickY = MAX_MAGNITUDE(leftStickY, _proState.ly);
+                rightStickX = MAX_MAGNITUDE(rightStickX, _proState.rx);
+                rightStickY = MAX_MAGNITUDE(rightStickY, _proState.ry);
+            }
+#endif
             
             // Player 0 is always present for OSC
 #if TARGET_OS_TV
@@ -1265,6 +1391,16 @@ static __weak ControllerSupport *VLSharedControllerSupport = nil;
             LB_FLAG | RB_FLAG | LS_CLK_FLAG | RS_CLK_FLAG | A_FLAG | B_FLAG | X_FLAG | Y_FLAG;
     }
 
+#if !TARGET_OS_TV
+    if (voidController.playerIndex == 0 && (self.proMask & 1)) {
+        supportedButtonFlags |= SPECIAL_FLAG | PADDLE1_FLAG | PADDLE2_FLAG | MISC_FLAG;
+        if (self.proMotorMask & 1) capabilities |= LI_CCAP_RUMBLE;
+        if (self.proMotionMask & 1) {
+            type = LI_CTYPE_PS;
+            capabilities |= LI_CCAP_GYRO | LI_CCAP_ACCEL;
+        }
+    }
+#endif
     // Report the new controller to the host
     // NB: This will fail if the connection hasn't been fully established yet
     // and we will try again later.
@@ -1744,7 +1880,10 @@ double rc_expo(double x, double expo) {
         // Ensure the virtual gamepad disappears to avoid confusing some games.
         // If the mouse and keyboard disconnect later, it will reappear when the
         // first OSC input is received.
-        LiSendMultiControllerEvent(0, 0, 0, 0, 0, 0, 0, 0, 0);
+#if !TARGET_OS_TV
+        if (!self.proMask && ![ProLinkBridge isLive])
+#endif
+            LiSendMultiControllerEvent(0, 0, 0, 0, 0, 0, 0, 0, 0);
     }
     
     [_osc setLevel:level];
@@ -1852,6 +1991,9 @@ double rc_expo(double x, double expo) {
     int startPlayIndex = _streamConfig.emulatedControllerType == LI_CTYPE_UNKNOWN ? 1 : 0;
     
     for (int i = startPlayIndex; i < 4; i++) {
+#if !TARGET_OS_TV
+        if (_multiController && i != 0 && (self.proMask & (1u << i))) continue;
+#endif
         if (!(_controllerNumbers & (1 << i))) {
             _controllerNumbers |= (1 << i);
             
@@ -1914,6 +2056,16 @@ double rc_expo(double x, double expo) {
         mask = 0x1;
     }
     
+#if !TARGET_OS_TV
+    if ([ProLinkBridge isLive]) {
+        if (streamConfig.multiController && streamConfig.emulatedControllerType == LI_CTYPE_UNKNOWN) {
+            // Native assignment in Both mode starts on the second player.
+            mask = ((mask << 1) & 0xF) | 1;
+        }
+        mask |= [ProLinkBridge maskAlongside:(uint16_t)mask];
+    }
+#endif
+
     DataManager* dataMan = [[DataManager alloc] init];
     TemporarySettings* settings = [dataMan getSettings];
     OnScreenControlsLevel level = (OnScreenControlsLevel)[settings.onscreenControls integerValue];
@@ -2239,6 +2391,10 @@ double rc_expo(double x, double expo) {
 }
 
 -(void)connectionEstablished {
+#if !TARGET_OS_TV
+    if (_proClosed) return;
+    [ProLinkBridge attach:self];
+#endif
     for (VoidController* voidController in _voidControllers.allValues) {
         if(voidController.playerIndex != 0) [self updateFinished:voidController];
     }
@@ -2330,6 +2486,10 @@ double rc_expo(double x, double expo) {
 
 -(void) cleanup
 {
+#if !TARGET_OS_TV
+    _proClosed = YES;
+    [ProLinkBridge detach:self];
+#endif
     [ControllerUtil stopAllDualSenseHaptics];
 #if !TARGET_OS_TV
     [_gameSirG8MFiRumbler invalidate];

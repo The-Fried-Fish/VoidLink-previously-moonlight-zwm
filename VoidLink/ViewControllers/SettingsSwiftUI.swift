@@ -6866,6 +6866,9 @@ private struct SettingsRootView: View {
                 let controlContainerWidth = layout.itemContainerWidth(for: contentWidth)
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(spacing: 0) {
+#if os(iOS)
+                        ProSettingsButton()
+#endif
                         if store.isAllSettings {
                             ForEach(store.settingsCatalog) { descriptor in
                                 if store.hasVisibleItems(descriptor) {
