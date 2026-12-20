@@ -1131,6 +1131,11 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
         }
         bool hasLegacyWidget = false;
         if(reloadWidgets && !OnScreenWidgetView.editMode){
+            if ([self->_loadedWidgetProfileName isEqualToString:profile.name] &&
+                [OSCProfilesManager usesIndependentStreamingLayoutsForProfile:profile] &&
+                self->_loadedWidgetLayoutOrientation != viewportOrientation) {
+                [OnScreenWidgetView disableFolderAnimationFor:2];
+            }
             self->_loadedWidgetLayoutOrientation = embeddingLayout ? embeddingProfile.layoutOrientation : viewportOrientation;
             // Clear the previous container before policy can detach its canvas.
             [self clearOnScreenWidgets];

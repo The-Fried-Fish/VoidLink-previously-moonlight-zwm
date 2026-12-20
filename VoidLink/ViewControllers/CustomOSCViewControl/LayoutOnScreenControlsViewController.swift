@@ -664,6 +664,7 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
                 self.editorWidgetLayoutOrientation = viewportDirection
             }
             self.loadWidgets(from: OSCProfilesManager.layoutProfile(layoutOwner, orientation: viewportDirection))
+            if self.selectedWidget == nil { self.updateCurrentProfileTitle() }
             self.hasSavedSinceLastWidgetReload = false
 
             if !self.quickSwitchEnabled {
@@ -1122,8 +1123,8 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
             let independent = working.mutableCopy() as! OSCProfile
             OSCProfilesManager.storeLayout(preserved, in: independent, orientation: working.layoutOrientation)
             independent.hasSecondaryLayout = true
-            if let source = self.editorWidgetLayoutBounds {
-                OnScreenWidgetView.reflowEditorWidgets(in: self.view, from: source, to: self.view.bounds)
+            if self.editorWidgetLayoutBounds != nil {
+                OnScreenWidgetView.commitEditorWidgetGeometryToViewport(in: self.view)
             }
             self.editorWidgetLayoutBounds = nil
             self.editorWidgetLayoutOrientation = direction
@@ -1151,6 +1152,7 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
             self.initialLayoutDirection = nil
             self.orientationChoicePrimarySnapshot = nil
             if let selectedWidget = self.selectedWidget { self.refreshPanelForSelectedWidget(selectedWidget) }
+            else { self.updateCurrentProfileTitle() }
             self.installLayoutEditorOnboardingWhenReady()
         }
         if let alert = layoutDirectionAlert, alert.presentingViewController != nil {
@@ -2095,11 +2097,23 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
          
         clearSickInput()
         OSCProfilesManager.setLayoutViewBounds(view.bounds)
+        let viewportDirection: OSCLayoutOrientation = view.bounds.width >= view.bounds.height ? .landscape : .portrait
+        if editorWidgetLayoutBounds != nil,
+           !OSCProfilesManager.hasIndependentLayouts(editorWorkingProfile ?? profilesManager.getSelectedProfile()) {
+            // A single layout is authored in the viewport being saved. Bake the
+            // kept arrangement before changing its recorded orientation.
+            OnScreenWidgetView.commitEditorWidgetGeometryToViewport(in: view)
+            editorWidgetLayoutBounds = nil
+        }
         let success = profilesManager.updateSelectedProfile(layoutOSC.oscButtonLayerPool,
-                                                            layoutOrientation: editorWidgetLayoutOrientation ?? (view.bounds.width >= view.bounds.height ? .landscape : .portrait),
+                                                            layoutOrientation: viewportDirection,
                                                             workingProfile: editorWorkingProfile)
         hasSavedSinceLastWidgetReload = success
-        if success { editorWorkingProfile = profilesManager.getSelectedProfile().mutableCopy() as? OSCProfile }
+        if success {
+            editorWidgetLayoutOrientation = viewportDirection
+            editorWorkingProfile = profilesManager.getSelectedProfile().mutableCopy() as? OSCProfile
+            if selectedWidget == nil { updateCurrentProfileTitle() }
+        }
         guard sender != nil else { return }
         presentLayoutSaveConfirmation(success: success,
                                       embedWithDefaultLayout: profilesManager.getSelectedProfile().embedWithDefaultLayout)
@@ -2296,7 +2310,27 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
         }
     }
 
-    private func setupWidgetPanel() {        
+    private func updateCurrentProfileTitle() {
+        let selected = profilesManager.getSelectedProfile()
+        let profile = editorWorkingProfile.flatMap { $0.name == selected.name ? $0 : nil } ?? selected
+        let orientation: String
+        if OSCProfilesManager.hasIndependentLayouts(profile) {
+            orientation = "Separate landscape & portrait".localized
+        } else {
+            switch profile.layoutOrientation {
+            case .landscape: orientation = "Landscape".localized
+            case .portrait: orientation = "Portrait".localized
+            case .unspecified: orientation = "Not recorded".localized
+            @unknown default: orientation = "Not recorded".localized
+            }
+        }
+        currentProfileLabel.text = LocalizationHelper.localizedString(forKey: "Profile: %@, Orientation: %@",
+                                                                      profile.name.localizedProfileName, orientation)
+        currentProfileLabel.adjustsFontSizeToFitWidth = true
+        currentProfileLabel.minimumScaleFactor = 0.6
+    }
+
+    private func setupWidgetPanel() {
         widgetPanelStack.isHidden = profileSelectorLoadingMode != .selectProfileFromLayoutTool
         tipTitleLabel.textAlignment = .left
         tipTitleLabel.contentMode = .top
@@ -2321,7 +2355,7 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
         widgetPanelStack.clipsToBounds = true
         widgetPanelStack.backgroundColor = widgetPanelBackgroundColor
 
-        currentProfileLabel.text = LocalizationHelper.localizedString(forKey: "Profile: %@", profilesManager.getSelectedProfile().name.localizedProfileName)
+        updateCurrentProfileTitle()
         currentProfileLabel.layer.cornerRadius = isIPhone() ? 9 : 12
         currentProfileLabel.clipsToBounds = true
         currentProfileLabel.textAlignment = .center

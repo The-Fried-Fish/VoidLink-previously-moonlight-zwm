@@ -1652,6 +1652,39 @@ protocol MagnifierOnboardingProbe: AnyObject {
         }
     }
 
+    /// Commit the visible result of Keep Original/Previous to an independent
+    /// layout. Change its normalization reference without stretching it again.
+    static func commitEditorWidgetGeometryToViewport(in view: UIView) {
+        guard view.bounds.width > 0, view.bounds.height > 0 else { return }
+        UIView.performWithoutAnimation {
+            for widget in mapping.values where widget.superview === view && widget.editorLayoutBounds != nil {
+                let size = widget.profileSize
+                let center = widget.center
+                let storedCenter = widget.storedCenter
+                let relativeThumbSize = widget.relativeJoystickThumbSize
+                let componentDiameter = widget.denormalizedComponentSizeFactor * widget.baselineDiameter
+                let preservesComponentDiameter = widget.isStickWheel || widget.isDisplacementBasedStickPad
+                    || (widget.isDirectionPad && widget.gamingWidgetStyle.supportsDirectionPadSizing)
+
+                widget.editorLayoutBounds = nil
+                widget.viewportSizeOverride = nil
+                widget.viewportTransitionID = UUID()
+                let reference = widget.sizeReferenceLength
+                guard reference > 0 else { continue }
+                widget.widthFactor = size.width / reference * 10000
+                widget.heightFactor = size.height / reference * 10000
+                if let relativeThumbSize {
+                    if relativeThumbSize <= 10 { widget.componentSizeFactor = relativeThumbSize }
+                } else if preservesComponentDiameter {
+                    widget.componentSizeFactor = componentDiameter / reference * 10000
+                }
+                widget.updateViewportGeometry(to: view.bounds.size, center: center, storedCenter: storedCenter,
+                                              duration: 0, curve: .linear)
+                widget.viewportSizeOverride = nil
+            }
+        }
+    }
+
     var sizeReferenceLength: CGFloat {
         let size = sizeReferenceViewportBounds.size
         if sizeReference == WidgetSizeReference.longSide.rawValue { return max(size.width, size.height) }
@@ -4562,10 +4595,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
     }
 
     private func temporaryDisableFolderButtonAnimation(){
-        OnScreenWidgetView.enableFolderAnimation = false
-        DispatchQueue.global(qos: .default).asyncAfter(deadline: .now() + 0.17) {
-            OnScreenWidgetView.enableFolderAnimation = true
-        }
+        OnScreenWidgetView.disableFolderAnimation(for: 0.17)
     }
     
     private func clearRightStickTouchPadFlag(delay:TimeInterval = 0){
@@ -5503,9 +5533,13 @@ protocol MagnifierOnboardingProbe: AnyObject {
         }
     }
     
+    private static var folderAnimationDisabledUntil: CFTimeInterval = 0
+
     @objc static func disableFolderAnimation(for duration: TimeInterval){
         enableFolderAnimation = false
-        DispatchQueue.global().asyncAfter(deadline: .now() + duration) {
+        folderAnimationDisabledUntil = max(folderAnimationDisabledUntil, CACurrentMediaTime() + duration)
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration) {
+            guard CACurrentMediaTime() >= folderAnimationDisabledUntil else { return }
             enableFolderAnimation = true
         }
     }
