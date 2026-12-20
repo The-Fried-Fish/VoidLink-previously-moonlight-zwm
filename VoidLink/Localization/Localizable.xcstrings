@@ -620,7 +620,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "왼손 손가락으로 계속 누른 채, 오른손 손가락으로[방향키]터치패드를 밀어 보세요."
+            "value" : "왼손으로 계속 누른 채, 오른손으로 [방향키] 터치패드를 밀어 보세요."
           }
         },
         "zh-Hans" : {
@@ -661,7 +661,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "왼손 손가락으로 계속 누른 채, 오른손 손가락으로[마우스 휠]터치패드를 밀어 보세요."
+            "value" : "왼손으로 계속 누른 채, 오른손으로 [마우스 휠] 터치패드를 밀어 보세요."
           }
         },
         "zh-Hans" : {
@@ -702,7 +702,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "나중에 시도"
+            "value" : "나중에"
           }
         },
         "zh-Hans" : {
@@ -744,7 +744,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "호스트 아이콘을 눌러 호스트 설정(사용자 지정 해상도, IP 관리)을 열어요."
+            "value" : "호스트 아이콘을 누르면 호스트 설정(사용자 지정 해상도, IP 관리)이 열려요."
           }
         },
         "zh-Hans" : {
@@ -786,7 +786,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "호스트 아이콘을 눌러 호스트 설정(디스플레이 정책, 사용자 지정 해상도, IP 관리)을 열어요."
+            "value" : "호스트 아이콘을 누르면 호스트 설정(디스플레이 정책, 사용자 지정 해상도, IP 관리)이 열려요."
           }
         },
         "zh-Hans" : {
@@ -24382,7 +24382,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "화면 키보드 도구 막대: 아무 버튼이나 1초 길게 누르면 끌어서 순서를 바꾸거나 지울 수 있어요."
+            "value" : "화면 키보드 도구 막대: 아무 버튼이나 1초 길게 누르면 도구 막대를 편집할 수 있어요. 버튼을 끌어서 순서를 바꾸거나, 빼기 표시를 눌러 지우세요."
           }
         },
         "zh-Hans" : {
@@ -47735,6 +47735,12 @@
     "Velocity stick" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "속도 기반 스틱"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -48878,6 +48884,12 @@
     "Wheel stick" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스틱 휠"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
