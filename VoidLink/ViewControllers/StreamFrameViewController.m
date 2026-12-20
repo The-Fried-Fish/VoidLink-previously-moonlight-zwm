@@ -145,6 +145,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     BOOL _userIsInteracting;
     bool viewIsBeingResized;
     WidgetCanvasView *_widgetCanvas;
+    BOOL _independentLayoutSwitchPending;
     bool previousOnScreenWidgetEnabled;
     CGSize _keyboardSize;
     PlotMetrics _decodeMetrics;
@@ -1592,6 +1593,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 }
 
 - (UIView *)widgetCanvasForProfile:(OSCProfile *)profile {
+    _independentLayoutSwitchPending = NO;
     if (![OSCProfilesManager shouldUseWidgetCanvasForProfile:profile]) {
         [_widgetCanvas removeFromSuperview];
         _widgetCanvas = nil;
@@ -1611,12 +1613,13 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     _widgetCanvas.portraitAspectRatioOverride = usesDefaultLayout && PublicUtils.isIPhone && !PublicUtils.isFoldableRAMCached
         ? 4.0 / 7.0 : 0;
     [_widgetCanvas updateLayoutInBounds:self.view.bounds];
+    _widgetCanvas.hidden = NO;
     return _widgetCanvas;
 }
 
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
-    [_widgetCanvas updateLayoutInBounds:self.view.bounds];
+    if (!_independentLayoutSwitchPending) [_widgetCanvas updateLayoutInBounds:self.view.bounds];
     [self refreshVirtualStreamViewOffset];
 #if !TARGET_OS_TV
     [self bringFloatingKeyboardButtonToFront];
@@ -3046,6 +3049,14 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 #endif
 
 - (void)viewWillTransitionToSize:(CGSize)size withTransitionCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator {
+    BOOL switchIndependentLayout = !OnScreenWidgetView.editMode && _oscProfile && [OSCProfilesManager hasIndependentLayoutsForProfile:_oscProfile] &&
+        ((self.view.bounds.size.width >= self.view.bounds.size.height) != (size.width >= size.height));
+    if (switchIndependentLayout) {
+        // Persist the active slot against the OLD viewport before replacing it.
+        [_streamView saveStreamingGameProfileChanges];
+        _independentLayoutSwitchPending = YES;
+        _widgetCanvas.hidden = YES;
+    }
     [self logStreamViewport:@"rotation-begin"];
     NSUInteger resizeGeneration = ++_viewResizeGeneration;
     _streamViewportTransitioning = YES;
@@ -3073,7 +3084,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
                 [self.view layoutIfNeeded];
                 [self handleViewResize];
                 // Reconfiguration restores the container's flexible autoresizing mask.
-                [self reConfigStreamViewRealtimeAndReloadSettings:YES reloadOnscreenWidgets:NO];
+                [self reConfigStreamViewRealtimeAndReloadSettings:YES reloadOnscreenWidgets:switchIndependentLayout];
                 [self updateMagnifierViewportMetrics];
                 self->_streamViewportTransitioning = NO;
                 // Both view and video now have final dimensions. Establish the
@@ -3089,7 +3100,9 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
         });
     }];
     
-    if (_widgetCanvas) {
+    if (switchIndependentLayout) {
+        // The new direction loads its own full sequence after geometry settles.
+    } else if (_widgetCanvas) {
         [_widgetCanvas transitionToHostSize:size coordinator:coordinator];
     } else {
         [OnScreenWidgetView transitionWidgetsInView:self.view toSize:size coordinator:coordinator];

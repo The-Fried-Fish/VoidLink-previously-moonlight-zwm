@@ -109,6 +109,7 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
     BOOL _defaultLayoutVariantResolved;
     BOOL _prefersIPadDefaultLayout;
     BOOL _usingIPadDefaultLayout;
+    OSCLayoutOrientation _loadedWidgetLayoutOrientation;
     OSCProfile *_bundledIPadDefaultLayout;
 }
 
@@ -949,6 +950,10 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
     bool isDefaultProfile = [newProfile.name isEqualToString:@"Default"];
     // Runtime iPad-template identifiers must never overwrite the saved iPhone Default.
     BOOL preserveDefaultWidgetStates = isDefaultProfile && _usingIPadDefaultLayout;
+    BOOL usingSecondaryLayout = [OSCProfilesManager hasIndependentLayoutsForProfile:newProfile] &&
+        _loadedWidgetLayoutOrientation != OSCLayoutOrientationUnspecified &&
+        _loadedWidgetLayoutOrientation != newProfile.layoutOrientation;
+    NSMutableArray<NSData *> *layoutStates = usingSecondaryLayout ? newProfile.secondaryButtonStatesEncoded : newProfile.buttonStatesEncoded;
     if(isDefaultProfile) {
         [relocatedWidgetSequences removeAllObjects];
     }
@@ -956,8 +961,8 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
     if(relocatedWidgetSequences.count == 0 && !hasFolderStateChanged && !OnScreenWidgetView.profileChangedDuringStreaming) return;
     NSLog(@"relocatedWidgetSequences.count %lu, hasFolderStateChanged %d    %F", relocatedWidgetSequences.count, hasFolderStateChanged, CACurrentMediaTime());
     
-    for (NSInteger i = 0; !preserveDefaultWidgetStates && i < newProfile.buttonStatesEncoded.count; i++) {
-        NSData* buttonStateEncoded = newProfile.buttonStatesEncoded[i];
+    for (NSInteger i = 0; !preserveDefaultWidgetStates && i < layoutStates.count; i++) {
+        NSData* buttonStateEncoded = layoutStates[i];
         OnScreenButtonState *newButtonState = [oscProfileMan unarchiveButtonStateEncoded:buttonStateEncoded];
         NSNumber *runtimeSequence = self->_embeddedWidgetSequences ? self->_embeddedWidgetSequences[@(newButtonState.sequence)] : @(newButtonState.sequence);
         OnScreenWidgetView* widget = runtimeSequence ? OnScreenWidgetView.mapping[runtimeSequence] : nil;
@@ -968,7 +973,7 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
             if(!isDefaultProfile) newButtonState.position = [oscProfileMan normalizeWidgetPosition:widget.storedCenter];
             newButtonState.folded = widget.folded;
             newButtonStateEncoded = [NSKeyedArchiver archivedDataWithRootObject:newButtonState requiringSecureCoding:YES error:nil];
-            newProfile.buttonStatesEncoded[i] = newButtonStateEncoded;
+            layoutStates[i] = newButtonStateEncoded;
         }
     }
         
@@ -982,8 +987,13 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
         }
         newProfile.postExclusiveUnfoldedSequences = postExclusive;
     } else if (!preserveDefaultWidgetStates) {
-        newProfile.unfoldedExclusiveFolderSequence = OnScreenWidgetView.unfoldedExclusiveFolderSequence;
-        newProfile.postExclusiveUnfoldedSequences = OnScreenWidgetView.postExclusiveUnfoldedSequences;
+        if (usingSecondaryLayout) {
+            newProfile.secondaryUnfoldedExclusiveFolderSequence = OnScreenWidgetView.unfoldedExclusiveFolderSequence;
+            newProfile.secondaryPostExclusiveUnfoldedSequences = OnScreenWidgetView.postExclusiveUnfoldedSequences;
+        } else {
+            newProfile.unfoldedExclusiveFolderSequence = OnScreenWidgetView.unfoldedExclusiveFolderSequence;
+            newProfile.postExclusiveUnfoldedSequences = OnScreenWidgetView.postExclusiveUnfoldedSequences;
+        }
     }
 #if TARGET_OS_TV
     newProfile.gamepadOverlayEnabled = false;
@@ -1077,8 +1087,12 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
                 }
             }
         }
+        OSCLayoutOrientation viewportOrientation = self->_streamFrameTopLayerView.bounds.size.width >= self->_streamFrameTopLayerView.bounds.size.height
+            ? OSCLayoutOrientationLandscape : OSCLayoutOrientationPortrait;
+        widgetProfile = [OSCProfilesManager profile:widgetProfile layoutForOrientation:viewportOrientation];
         bool hasLegacyWidget = false;
         if(reloadWidgets && !OnScreenWidgetView.editMode){
+            self->_loadedWidgetLayoutOrientation = viewportOrientation;
             // Clear the previous container before policy can detach its canvas.
             [self clearOnScreenWidgets];
             self->_embeddedWidgetSequences = nil;
@@ -1291,7 +1305,8 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
         NSLog(@"hasLegacyWidget %d %f", hasLegacyWidget, CACurrentMediaTime());
         // legacy widgets
         if(!OnScreenWidgetView.editMode && (hasLegacyWidget || !reloadWidgets)){
-            if([self isOnScreenWidgetEnabled]) [self reloadLegacyWidgets:profile];
+            OSCProfile *legacyProfile = [OSCProfilesManager hasIndependentLayoutsForProfile:profile] ? widgetProfile : profile;
+            if([self isOnScreenWidgetEnabled]) [self reloadLegacyWidgets:legacyProfile];
             else [self disableOnScreenControls];
         }
         

@@ -17,6 +17,9 @@
 - (instancetype)init {
     if ((self = [super init])) {
         _layoutOrientation = OSCLayoutOrientationUnspecified;
+        _secondaryButtonStatesEncoded = [NSMutableArray new];
+        _secondaryUnfoldedExclusiveFolderSequence = -1;
+        _secondaryPostExclusiveUnfoldedSequences = [NSSet set];
     }
     return self;
 }
@@ -43,6 +46,12 @@
         [encoder encodeInteger:self.layoutOrientation forKey:@"layoutOrientation"];
     }
     [encoder encodeObject:self.buttonStatesEncoded forKey:@"buttonStates"];
+    [encoder encodeBool:self.hasSecondaryLayout forKey:@"hasSecondaryLayout"];
+    if (self.hasSecondaryLayout) {
+        [encoder encodeObject:self.secondaryButtonStatesEncoded forKey:@"secondaryButtonStates"];
+        [encoder encodeInt32:self.secondaryUnfoldedExclusiveFolderSequence forKey:@"secondaryUnfoldedExclusiveFolderSequence"];
+        [encoder encodeObject:self.secondaryPostExclusiveUnfoldedSequences forKey:@"secondaryPostExclusiveUnfoldedSequences"];
+    }
     [encoder encodeInt32:self.unfoldedExclusiveFolderSequence forKey:@"unfoldedExclusiveFolderSequence"];
     [encoder encodeObject:self.postExclusiveUnfoldedSequences forKey:@"postExclusiveUnfoldedSequences"];
     [encoder encodeBool:self.isSelected forKey:@"isSelected"];
@@ -112,6 +121,16 @@
         self.layoutOrientation = direction == OSCLayoutOrientationLandscape || direction == OSCLayoutOrientationPortrait
             ? direction : OSCLayoutOrientationUnspecified;
         self.embedWithDefaultLayout = [decoder decodeBoolForKey:@"embedWithDefaultLayout"];
+        self.hasSecondaryLayout = [decoder containsValueForKey:@"hasSecondaryLayout"] && [decoder decodeBoolForKey:@"hasSecondaryLayout"] && [decoder containsValueForKey:@"secondaryButtonStates"];
+        self.secondaryButtonStatesEncoded = self.hasSecondaryLayout
+            ? [[decoder decodeObjectOfClasses:[NSSet setWithObjects:NSArray.class, NSMutableArray.class, NSData.class, nil]
+                                       forKey:@"secondaryButtonStates"] mutableCopy] : [NSMutableArray new];
+        if (!self.secondaryButtonStatesEncoded) self.secondaryButtonStatesEncoded = [NSMutableArray new];
+        self.secondaryUnfoldedExclusiveFolderSequence = [decoder containsValueForKey:@"secondaryUnfoldedExclusiveFolderSequence"]
+            ? [decoder decodeInt32ForKey:@"secondaryUnfoldedExclusiveFolderSequence"] : -1;
+        self.secondaryPostExclusiveUnfoldedSequences = [decoder containsValueForKey:@"secondaryPostExclusiveUnfoldedSequences"]
+            ? ([decoder decodeObjectOfClasses:[NSSet setWithObjects:NSSet.class, NSMutableSet.class, NSNumber.class, nil]
+                                      forKey:@"secondaryPostExclusiveUnfoldedSequences"] ?: [NSSet set]) : [NSSet set];
         self.unfoldedExclusiveFolderSequence = [decoder containsValueForKey:@"unfoldedExclusiveFolderSequence"] ? [decoder decodeInt32ForKey:@"unfoldedExclusiveFolderSequence"] : -1;
         self.postExclusiveUnfoldedSequences = [decoder containsValueForKey:@"postExclusiveUnfoldedSequences"] ?
             [decoder decodeObjectOfClasses:
@@ -236,6 +255,10 @@
     copy.buttonStatesEncoded = [[NSMutableArray alloc] initWithArray:self.buttonStatesEncoded copyItems:YES];
     copy.unfoldedExclusiveFolderSequence = self.unfoldedExclusiveFolderSequence;
     copy.postExclusiveUnfoldedSequences = [self.postExclusiveUnfoldedSequences copy];
+    copy.hasSecondaryLayout = self.hasSecondaryLayout;
+    copy.secondaryButtonStatesEncoded = [[NSMutableArray alloc] initWithArray:self.secondaryButtonStatesEncoded copyItems:YES];
+    copy.secondaryUnfoldedExclusiveFolderSequence = self.secondaryUnfoldedExclusiveFolderSequence;
+    copy.secondaryPostExclusiveUnfoldedSequences = [self.secondaryPostExclusiveUnfoldedSequences copy];
     copy.isSelected = self.isSelected;
     copy.useBuiltinGyro = self.useBuiltinGyro;
     copy.swapYawAndRoll = self.swapYawAndRoll;

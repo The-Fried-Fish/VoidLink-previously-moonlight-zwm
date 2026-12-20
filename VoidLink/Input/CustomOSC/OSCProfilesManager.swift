@@ -448,19 +448,82 @@ class OSCProfilesManager: NSObject {
     }
 
     func updateSelectedProfile(_ oscButtonLayers: NSMutableSet, layoutOrientation: OSCLayoutOrientation) -> Bool {
-        let buttonStatesEncoded = convertOnScreenControllerAndWidgetsToButtonStates(oscButtonLayers)
+        updateSelectedProfile(oscButtonLayers, layoutOrientation: layoutOrientation, workingProfile: nil)
+    }
+
+    @nonobjc func updateSelectedProfile(_ oscButtonLayers: NSMutableSet, layoutOrientation: OSCLayoutOrientation,
+                                       workingProfile: OSCProfile?) -> Bool {
         if getIndexOfSelectedProfile() == 0 {
             return false
         }
 
         let selectedProfile = getSelectedProfile()
-        selectedProfile.layoutOrientation = layoutOrientation
-        selectedProfile.buttonStatesEncoded = buttonStatesEncoded
-        selectedProfile.unfoldedExclusiveFolderSequence = OnScreenWidgetView.unfoldedExclusiveFolderSequence
-        selectedProfile.postExclusiveUnfoldedSequences = Set(OnScreenWidgetView.postExclusiveUnfoldedSequences.map { NSNumber(value: $0) })
+        let snapshot = captureLayout(oscButtonLayers, profile: selectedProfile, orientation: layoutOrientation)
+        if let workingProfile, workingProfile.name == selectedProfile.name, Self.hasIndependentLayouts(workingProfile) {
+            // Refresh the active cache slot, then persist BOTH cached layouts in
+            // one profile write. The inactive slot may contain unsaved edits too.
+            Self.storeLayout(snapshot, in: workingProfile, orientation: layoutOrientation)
+            selectedProfile.layoutOrientation = workingProfile.layoutOrientation
+            selectedProfile.buttonStatesEncoded = NSMutableArray(array: workingProfile.buttonStatesEncoded.map { $0 }, copyItems: true)
+            selectedProfile.unfoldedExclusiveFolderSequence = workingProfile.unfoldedExclusiveFolderSequence
+            selectedProfile.postExclusiveUnfoldedSequences = workingProfile.postExclusiveUnfoldedSequences
+            selectedProfile.hasSecondaryLayout = true
+            selectedProfile.secondaryButtonStatesEncoded = NSMutableArray(array: workingProfile.secondaryButtonStatesEncoded.map { $0 }, copyItems: true)
+            selectedProfile.secondaryUnfoldedExclusiveFolderSequence = workingProfile.secondaryUnfoldedExclusiveFolderSequence
+            selectedProfile.secondaryPostExclusiveUnfoldedSequences = workingProfile.secondaryPostExclusiveUnfoldedSequences
+        } else {
+            Self.storeLayout(snapshot, in: selectedProfile, orientation: layoutOrientation)
+        }
         replaceSelectedProfile(with: selectedProfile, overwriteDefault: false)
         return true
     }
+
+    // MARK: - Independent portrait and landscape layouts
+
+    @objc(canCreateIndependentLayoutsForProfile:)
+    static func canCreateIndependentLayouts(_ profile: OSCProfile) -> Bool {
+        profile.name != "Default" && !profile.embedWithDefaultLayout && profile.layoutOrientation != .unspecified
+    }
+
+    @objc(hasIndependentLayoutsForProfile:)
+    static func hasIndependentLayouts(_ profile: OSCProfile) -> Bool {
+        canCreateIndependentLayouts(profile) && profile.hasSecondaryLayout
+    }
+
+    @objc(profile:layoutForOrientation:)
+    static func layoutProfile(_ profile: OSCProfile, orientation: OSCLayoutOrientation) -> OSCProfile {
+        guard hasIndependentLayouts(profile), orientation != .unspecified, orientation != profile.layoutOrientation else { return profile }
+        let variant = profile.mutableCopy() as! OSCProfile
+        variant.layoutOrientation = orientation
+        variant.buttonStatesEncoded = NSMutableArray(array: profile.secondaryButtonStatesEncoded.map { $0 }, copyItems: true)
+        variant.unfoldedExclusiveFolderSequence = profile.secondaryUnfoldedExclusiveFolderSequence
+        variant.postExclusiveUnfoldedSequences = profile.secondaryPostExclusiveUnfoldedSequences
+        return variant
+    }
+
+    @nonobjc func captureLayout(_ layers: NSMutableSet, profile: OSCProfile, orientation: OSCLayoutOrientation) -> OSCProfile {
+        let snapshot = profile.mutableCopy() as! OSCProfile
+        snapshot.layoutOrientation = orientation
+        snapshot.buttonStatesEncoded = convertOnScreenControllerAndWidgetsToButtonStates(layers)
+        snapshot.unfoldedExclusiveFolderSequence = OnScreenWidgetView.unfoldedExclusiveFolderSequence
+        snapshot.postExclusiveUnfoldedSequences = Set(OnScreenWidgetView.postExclusiveUnfoldedSequences.map { NSNumber(value: $0) })
+        return snapshot
+    }
+
+    @nonobjc static func storeLayout(_ snapshot: OSCProfile, in profile: OSCProfile, orientation: OSCLayoutOrientation) {
+        if hasIndependentLayouts(profile), orientation != profile.layoutOrientation {
+            profile.secondaryButtonStatesEncoded = NSMutableArray(array: snapshot.buttonStatesEncoded.map { $0 }, copyItems: true)
+            profile.secondaryUnfoldedExclusiveFolderSequence = snapshot.unfoldedExclusiveFolderSequence
+            profile.secondaryPostExclusiveUnfoldedSequences = snapshot.postExclusiveUnfoldedSequences
+        } else {
+            profile.layoutOrientation = orientation
+            profile.buttonStatesEncoded = NSMutableArray(array: snapshot.buttonStatesEncoded.map { $0 }, copyItems: true)
+            profile.unfoldedExclusiveFolderSequence = snapshot.unfoldedExclusiveFolderSequence
+            profile.postExclusiveUnfoldedSequences = snapshot.postExclusiveUnfoldedSequences
+        }
+    }
+
+    // MARK: - END Independent portrait and landscape layouts
 
     func duplicateSelectedProfile(withName name: String) {
         if profileNameAlreadyExist(name) {

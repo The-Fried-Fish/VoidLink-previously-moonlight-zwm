@@ -49,6 +49,11 @@ typedef NS_ENUM(NSInteger, OSCLayoutOrientation) {
 @property NSMutableArray <NSData *> *buttonStatesEncoded;
 @property (nonatomic, assign) int16_t unfoldedExclusiveFolderSequence;
 @property NSSet<NSNumber *> *postExclusiveUnfoldedSequences;
+// Independent layout for the direction opposite layoutOrientation.
+@property (nonatomic, assign) BOOL hasSecondaryLayout;
+@property NSMutableArray<NSData *> *secondaryButtonStatesEncoded;
+@property (nonatomic, assign) int16_t secondaryUnfoldedExclusiveFolderSequence;
+@property NSSet<NSNumber *> *secondaryPostExclusiveUnfoldedSequences;
 @property BOOL isSelected;
 @property (nonatomic, assign) bool useBuiltinGyro;
 @property (nonatomic, assign) bool swapYawAndRoll;
