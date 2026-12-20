@@ -271,8 +271,11 @@ class OSCProfilesManager: NSObject {
 
     // Shared by normal template import and the layout editor guide's refresh.
     // Pass only a freshly decoded bundled profile, never a user's edited layout.
-    @nonobjc static func prepareBundledDefaultTemplateForImport(_ template: OSCProfile) {
-        FoldableDefaultTemplateImportHelper.prepare(template, codingClasses: buttonStateCodingClasses)
+    @nonobjc static func prepareBundledTemplateForImport(_ template: OSCProfile) {
+        let viewport = layoutViewBounds.width > 0 && layoutViewBounds.height > 0
+            ? layoutViewBounds : PublicUtils.currentScreen.bounds
+        FoldableDefaultTemplateImportHelper.prepare(template, codingClasses: buttonStateCodingClasses,
+            canvasSize: WidgetCanvasView.canvasFrame(in: viewport, orientation: .landscape).size)
     }
 
     /// Update layout fields on the persisted object so every other setting,
@@ -297,15 +300,15 @@ class OSCProfilesManager: NSObject {
             let profilePayloadData = try ProfileFileContainer.unpackedData(from: fileData)
             if let profilesEncoded = try NSKeyedUnarchiver.unarchivedObject(ofClasses: [NSMutableData.self, NSMutableArray.self], from: profilePayloadData) as? NSMutableArray {
                 let templates = decodeProfiles(from: profilesEncoded)
+                for case let template as OSCProfile in templates {
+                    Self.prepareBundledTemplateForImport(template)
+                }
                 let templateNames = templates.compactMap { ($0 as? OSCProfile)?.name }
                 // Refresh the import base from persistence rather than a possibly stale cache.
                 let persistedProfiles = getAllProfiles()
                 let defaultLayoutIndex = templates.indexOfObject(passingTest: { profile, _, _ in
                     (profile as? OSCProfile)?.name == "Default"
                 })
-                if defaultLayoutIndex != NSNotFound, let template = templates[defaultLayoutIndex] as? OSCProfile {
-                    Self.prepareBundledDefaultTemplateForImport(template)
-                }
                 if persistedProfiles.count > 0, defaultLayoutIndex != NSNotFound {
                     // Preserve the user's non-layout settings; only these template fields change.
                     guard let merged = persistedProfiles.compactMap({ $0 as? OSCProfile }).first(where: { $0.name == "Default" }),
@@ -740,18 +743,22 @@ class OSCProfilesManager: NSObject {
     }
 }
 
-// MARK: - Foldable iPhone Default template import adjustment
+// MARK: - Bundled template import adjustments (common and foldable iPhone)
 
-/// Translates only the freshly decoded bundled Default, before it is merged with
-/// persisted settings. No current window geometry or runtime widget state is used.
+/// Records every bundled template as landscape. Default also receives the shared
+/// touchpad correction and the Duo-only translation before merging saved settings.
 private final class FoldableDefaultTemplateImportHelper {
+    private static let touchpadTopGap: CGFloat = 4
     // Estimated from Apple's USB-C connector diagram: the connector is near the
     // middle of one folded half, i.e. the right-hand quarter axis when unfolded.
     // Full landscape display coordinates, measured from the left; tune here.
     // https://www.apple.com/iphone-duo/specs/
     static let connectorAxisNormalizedX: CGFloat = 0.75
 
-    static func prepare(_ template: OSCProfile, codingClasses: [AnyClass]) {
+    static func prepare(_ template: OSCProfile, codingClasses: [AnyClass], canvasSize: CGSize) {
+        template.layoutOrientation = .landscape
+        guard template.name == "Default" else { return }
+        extendTouchpads(template, codingClasses: codingClasses, canvasSize: canvasSize)
         guard PublicUtils.isIPhone, PublicUtils.isFoldableRAMCached, template.name == "Default" else { return }
         do {
             var states: [(data: Data, state: OnScreenButtonState)] = []
@@ -807,13 +814,88 @@ private final class FoldableDefaultTemplateImportHelper {
         }
     }
 
+    // MARK: - Common touchpad top edges (all devices)
+
+    private static func extendTouchpads(_ template: OSCProfile, codingClasses: [AnyClass], canvasSize: CGSize) {
+        guard canvasSize.width > 0, canvasSize.height > 0 else { return }
+        do {
+            let states: [(data: Data, state: OnScreenButtonState)] = try template.buttonStatesEncoded.map {
+                guard let data = $0 as? Data,
+                      let state = try NSKeyedUnarchiver.unarchivedObject(ofClasses: codingClasses, from: data) as? OnScreenButtonState else {
+                    throw AdjustmentError.invalidArchive
+                }
+                return (data, state)
+            }
+            func folder(_ label: String) -> OnScreenButtonState? {
+                states.first { $0.state.widgetType == 1 && $0.state.name.contains("FOLDER") && $0.state.alias == label }?.state
+            }
+            guard let numpad = folder("=numpad"), normalizedPosition(numpad.position),
+                  let numpadHeight = height(of: numpad, in: canvasSize) else { return }
+            let top = numpad.position.y * canvasSize.height + numpadHeight / 2 + touchpadTopGap
+            var adjusted: Set<Int16> = []
+            for (label, command) in [("=mousepad", "MOUSEPAD"), ("=mouseWheel", "WHEEL")] {
+                guard let parent = folder(label) else { continue }
+                for (_, state) in states where state.widgetType == 1 && state.parentSequence == parent.sequence && state.name == command {
+                    if extendTop(of: state, to: top, in: canvasSize) { adjusted.insert(state.sequence) }
+                }
+            }
+            guard !adjusted.isEmpty else { return }
+            let encoded = NSMutableArray(capacity: states.count)
+            for (data, state) in states {
+                encoded.add(try adjusted.contains(state.sequence)
+                    ? NSKeyedArchiver.archivedData(withRootObject: state, requiringSecureCoding: true) : data)
+            }
+            template.buttonStatesEncoded = encoded
+        } catch {
+            NSLog("[DefaultTemplateImport] kept bundled touchpad geometry: %@", String(describing: error))
+        }
+    }
+
+    private static func normalizedPosition(_ point: CGPoint) -> Bool {
+        point.x.isFinite && point.y.isFinite && abs(point.x) < 2.01 && abs(point.y) < 2.01
+    }
+
+    private static func referenceLength(for state: OnScreenButtonState, in size: CGSize) -> CGFloat {
+        state.sizeReference == WidgetSizeReference.longSide.rawValue
+            ? max(size.width, size.height) : min(size.width, size.height)
+    }
+
+    private static func nearestEven(_ value: CGFloat) -> CGFloat {
+        let lower = floor(value / 2) * 2
+        return value - lower <= lower + 2 - value ? lower : lower + 2
+    }
+
+    private static func height(of state: OnScreenButtonState, in size: CGSize) -> CGFloat? {
+        let factor = state.widgetShape == "round" ? state.widthFactor : state.heightFactor
+        guard factor.isFinite, factor > 0 else { return nil }
+        let reference = referenceLength(for: state, in: size)
+        if factor > 10 { return nearestEven(factor / 10000 * reference) }
+        // Legacy editor-unit factors use the same shape baselines as the loader.
+        let baseline: CGFloat = state.widgetShape == "round" ? 60 : (state.widgetShape == "largeSquare" ? 150 : 65)
+        let ratio = state.sizeReference == WidgetSizeReference.longSide.rawValue ? 1 : min(size.width, size.height) / max(size.width, size.height)
+        return floor(baseline * ratio * factor / 2) * 2
+    }
+
+    private static func extendTop(of state: OnScreenButtonState, to top: CGFloat, in size: CGSize) -> Bool {
+        guard normalizedPosition(state.position), state.widgetShape != "round",
+              let oldHeight = height(of: state, in: size) else { return false }
+        let centerY = state.position.y * size.height
+        let bottom = centerY + oldHeight / 2
+        guard top < bottom else { return false }
+        let newHeight = nearestEven(bottom - top)
+        guard newHeight > 0, newHeight != oldHeight else { return false }
+        state.position.y = (bottom - newHeight / 2) / size.height
+        state.heightFactor = newHeight / referenceLength(for: state, in: size) * 10000
+        return true
+    }
+
     private enum AdjustmentError: Error {
         case invalidArchive
         case absolutePosition
     }
 }
 
-// MARK: - END Foldable iPhone Default template import adjustment
+// MARK: - END Bundled template import adjustments
 
 private extension NSMutableArray {
     subscript(safe index: Int) -> Any? {

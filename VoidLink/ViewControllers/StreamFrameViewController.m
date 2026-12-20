@@ -1475,7 +1475,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     
     ControllerUtil.gamepadArrivalReported = false;
     
-    [OnScreenWidgetView disableFolderAnimationFor:2];
+    [OnScreenWidgetView disableFolderAnimationFor:3.5];
     
     PublicUtils.sessionStartTimestamp = CACurrentMediaTime();
 }
@@ -1838,7 +1838,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
     // [self->_streamView reloadLegacyWidgets];
     [self reConfigStreamViewRealtimeAndReloadSettings:NO reloadOnscreenWidgets:_settings.onscreenControls.intValue == OnScreenControlsLevelCustom];
     // [self->_streamView reloadGameProfile:nil reloadWidgets:true]; //update keyboard buttons here
-    [OnScreenWidgetView disableFolderAnimationFor:2];
+    [OnScreenWidgetView disableFolderAnimationFor:2.5];
 }
 
 - (void)handleStreamAspectRatioChanged:(NSNotification *)notification {
