@@ -1378,6 +1378,7 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
         if (reloadWidgets && !OnScreenWidgetView.editMode) {
             // All parents/sequences are now mapped, including dynamically embedded widgets.
             [OnScreenWidgetView configureFoldedDefaultLayoutInCanvas:self.streamFrameVC.widgetCanvasView profile:profile];
+            [OnScreenWidgetView refreshLoadedWidgetBubbleFeedbackEligibility];
             [OnScreenWidgetView refreshVisibilityMaterials];
         }
         OnScreenWidgetView.profileChangedDuringStreaming = false;

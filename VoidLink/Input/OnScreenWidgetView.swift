@@ -2852,7 +2852,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
         }
     }
     
-    // MARK: - Virtual keyboard key feedback helper
+    // MARK: - Virtual keyboard and numpad key feedback helper
 
     private var virtualKeyboardFeedbackBubble: UIView?
     private var virtualKeyboardFeedbackOriginalZ: CGFloat?
@@ -2866,9 +2866,32 @@ protocol MagnifierOnboardingProbe: AnyObject {
         }
     }
 
+    // Called by StreamView only after the complete hierarchy has been loaded.
+    @objc static func refreshLoadedWidgetBubbleFeedbackEligibility() {
+        for widget in mapping.values { widget.refreshBubbleFeedbackEligibility() }
+    }
+
+    private func refreshBubbleFeedbackEligibility() {
+        guard widgetType == .button, !isFolder, buttonMode != .tapToToggle,
+              pressCmdString != "SPACE", pressCmdString != "BACKSPACE" else {
+            hasBubbleFeedback = false
+            removeVirtualKeyboardKeyFeedback()
+            return
+        }
+        let parents = Self.getParentFolders(of: self)
+        let inNumpad = parents.contains { $0.isFolder && $0.widgetLabel == "=numpad" }
+        let excludedNumpadKey = inNumpad &&
+            ["ADD", "ENTER", "NUMPAD0", "NUMPADADDMAC", "ENTERMAC", "NUMPAD0MAC"].contains(pressCmdString)
+        hasBubbleFeedback = !excludedNumpadKey && (inNumpad || parents.contains {
+            $0.isFolder && $0.widgetLabel == "=widgetKeyboard"
+        })
+        if !hasBubbleFeedback { removeVirtualKeyboardKeyFeedback() }
+    }
+
+    private var hasBubbleFeedback = false
+
     private func updateVirtualKeyboardKeyFeedback(pressed: Bool) {
-        guard !Self.editMode, Self.buttonVisualFeedbackEnabled, widgetType == .button, !isFolder,
-              buttonMode != .tapToToggle else {return}
+        guard hasBubbleFeedback, !Self.editMode, Self.buttonVisualFeedbackEnabled else { return }
         if !pressed {
             guard let bubble = virtualKeyboardFeedbackBubble else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + (0.072)) {
@@ -2877,11 +2900,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
             }
             return
         }
-        guard Self.getParentFolders(of: self).contains(where: {
-                  $0.isFolder && $0.widgetLabel == "=widgetKeyboard"
-              }), let superview = superview, bounds.width > 0, bounds.height > 0,
-              pressCmdString != "SPACE",
-              pressCmdString != "BACKSPACE",
+        guard let superview = superview, bounds.width > 0, bounds.height > 0,
               virtualKeyboardFeedbackBubble == nil else { return }
 
 #if !os(tvOS)
@@ -2983,28 +3002,28 @@ protocol MagnifierOnboardingProbe: AnyObject {
         virtualKeyboardFeedbackBubble = bubble
     }
 
-    // MARK: - END Virtual keyboard key feedback helper
+    // MARK: - END Virtual keyboard and numpad key feedback helper
 
     private func buttonDownVisualEffect(){
         logicallyDown = true
-        updateVirtualKeyboardKeyFeedback(pressed: true)
         if OnScreenWidgetView.buttonVisualFeedbackEnabled {
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             if widgetType == WidgetTypeEnum.button {buttonDownVisualEffectLayer.isHidden = false}
             CATransaction.commit()
         }
+        updateVirtualKeyboardKeyFeedback(pressed: true)
     }
     
     private func buttonUpVisualEffect(){
         logicallyDown = false
-        updateVirtualKeyboardKeyFeedback(pressed: false)
         if OnScreenWidgetView.buttonVisualFeedbackEnabled {
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             if !OnScreenWidgetView.isTweakingHighlight {buttonDownVisualEffectLayer.isHidden = true}
             CATransaction.commit()
         }
+        updateVirtualKeyboardKeyFeedback(pressed: false)
     }
     
     private func handleButtonUp(leaveNonSkillButtonAlone:Bool = false, event: UIEvent? = nil) {
