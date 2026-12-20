@@ -2359,6 +2359,53 @@ protocol MagnifierOnboardingProbe: AnyObject {
     @objc static var trackPointEnabled: Bool = false
     private var trackPointMapping: [UITouch:CAShapeLayer] = [:]
     private var trackPointPool:Set<CAShapeLayer> = Set()
+
+    // MARK: - Touchpoint tracking (independent of gesture handling)
+
+    private func clearTouchTrackpoints() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for point in trackPointPool { point.isHidden = true }
+        trackPointMapping.removeAll()
+        CATransaction.commit()
+    }
+
+    private func synchronizeTouchTrackpoints(_ touches: Set<UITouch>, with event: UIEvent?, ending: Bool) {
+        guard hasTrackPoint, Self.trackPointEnabled else {
+            clearTouchTrackpoints()
+            return
+        }
+        // Native gestures can take over after the first finger. Reconcile the
+        // complete event, including stationary fingers, rather than a business counter.
+        let candidates = event?.allTouches != nil
+            ? UITouchUtil.touches(in: self, from: event)
+            : Set(trackPointMapping.keys).union(touches)
+        let active = candidates.filter { touch in
+            touch.phase != .ended && touch.phase != .cancelled && !(ending && touches.contains(touch))
+        }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for touch in Array(trackPointMapping.keys) where !active.contains(touch) {
+            trackPointMapping.removeValue(forKey: touch)?.isHidden = true
+        }
+        for touch in active {
+            let point: CAShapeLayer
+            if let existing = trackPointMapping[touch] {
+                point = existing
+            } else {
+                point = trackPointPool.first { !trackPointMapping.values.contains($0) }
+                    ?? GraphicUtils.makeTouchTrackpoint(in: self)
+                trackPointPool.insert(point)
+                trackPointMapping[touch] = point
+            }
+            point.position = touch.location(in: self)
+            point.isHidden = false
+        }
+        CATransaction.commit()
+    }
+
+    // MARK: - END Touchpoint tracking
+
     /// stickWheel
     private func
     setupStickWheelLayers(){
@@ -3523,6 +3570,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
         self.touchpadDoubleTapMovement = TouchpadDoubleTapMovement()
         self.scrollEventSent = false
         self.tickFlag = 0
+        defer { synchronizeTouchTrackpoints(touches, with: event, ending: false) }
         // super.touchesBegan(touches, with: event)
         
         if !Self.editMode || nativeMousepadGestureActive {
@@ -3720,28 +3768,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
             NotificationCenter.default.post(name: Notification.Name("OnScreenWidgetViewSelected"),object: self) // inform layout tool controller to fetch button size factors. self will be passed as the object of the notification
         }
         
-        if self.hasTrackPoint, OnScreenWidgetView.trackPointEnabled {
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            let trackPointGap = activeTouchesCount - trackPointPool.count
-            if trackPointGap > 0 {
-                for _ in 0..<trackPointGap {
-                    trackPointPool.insert(GraphicUtils.makeTouchTrackpoint(in: self))
-                }
-            }
-            var trackPointPoolIterator = trackPointPool.makeIterator()
-            for touch in touches {
-                guard var trackPoint = trackPointPoolIterator.next() else {continue}
-                while trackPointMapping.values.contains(trackPoint) {
-                    guard let newTrackPoint = trackPointPoolIterator.next() else {break}
-                    trackPoint = newTrackPoint
-                }
-                trackPointMapping[touch] = trackPoint
-                trackPoint.isHidden = false
-                trackPoint.position = touch.location(in: self)
-            }
-            CATransaction.commit()
-        }
+
     }
     
     private final class TouchpadDoubleTapMovement {
@@ -3984,6 +4011,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
     }
     
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        defer { synchronizeTouchTrackpoints(touches, with: event, ending: false) }
         // super.touchesMoved(touches, with: event)
         if widgetType == .touchPad, !Self.editMode || nativeMousepadGestureActive {
             switch touchPadString {
@@ -4026,16 +4054,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
             if !usesStyledDirectionPad { self.gamingWidget.detachAnchor() }
         }
         
-        if self.hasTrackPoint, OnScreenWidgetView.trackPointEnabled {
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            for touch in touches {
-                if let trackPoint = trackPointMapping[touch] {
-                    trackPoint.position = touch.location(in: self)
-                }
-            }
-            CATransaction.commit()
-        }
+
     }
     
     func isAdjacentPoints(_ currentPoint: CGPoint, from originalPoint: CGPoint, tolerance: CGFloat) -> Bool {
@@ -4623,6 +4642,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
     }
     
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        defer { synchronizeTouchTrackpoints(touches, with: event, ending: true) }
         if widgetType == .touchPad, !Self.editMode || nativeMousepadGestureActive {
             switch touchPadString {
             case "MAGNIFIER":
@@ -4642,6 +4662,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
     }
     
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        defer { synchronizeTouchTrackpoints(touches, with: event, ending: true) }
         self.touchBegan = false
         // super.touchesEnded(touches, with: event)
                 
@@ -4853,17 +4874,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
             }
         }
         
-        if self.hasTrackPoint, OnScreenWidgetView.trackPointEnabled {
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            for touch in touches {
-                if let trackPoint = trackPointMapping[touch] {
-                    trackPointMapping.removeValue(forKey: touch)
-                    trackPoint.isHidden = true
-                }
-            }
-            CATransaction.commit()
-        }
+
         
         // clear generic bool flags for streaming mode
         self.temporarilyMovable = false
@@ -6534,6 +6545,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
         super.didMoveToWindow()
         guard window != nil else {
             removeVirtualKeyboardKeyFeedback()
+            clearTouchTrackpoints()
             resetNativeMousepadGesture()
             return
         }
@@ -6575,6 +6587,8 @@ protocol MagnifierOnboardingProbe: AnyObject {
             for trackPoint in trackPointPool {
                 trackPoint.removeFromSuperlayer()
             }
+            trackPointMapping.removeAll()
+            trackPointPool.removeAll()
             gamingWidget.detach()
             anchorBall.removeFromSuperlayer()
             l3r3Indicator.removeFromSuperlayer()
