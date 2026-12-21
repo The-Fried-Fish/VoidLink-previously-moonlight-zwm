@@ -1007,7 +1007,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
         self.appWindow = UIApplication.shared.windows.first!
         self.quickDoubleTapDetected = false
         self.touchTapTimeInterval = 100
-        self.touchTapTimeStamp = 100
+        self.touchTapTimeStamp = 0
         self.buttonDownVisualEffectStandardWidth = 0
         self.mousePointerMoved = false
         self.twoTouchesDetected = false
@@ -3614,17 +3614,18 @@ protocol MagnifierOnboardingProbe: AnyObject {
             let previousTapTime = touchTapTimeStamp
             touchTapTimeInterval = currentTime - touchTapTimeStamp
             touchTapTimeStamp = currentTime
-            quickDoubleTapDetected = touchTapTimeInterval < QUICK_TAP_TIME_INTERVAL
+            let hasPreviousTap = previousTapTime.isFinite && previousTapTime > 0 && touchTapTimeInterval > 0
+            quickDoubleTapDetected = hasPreviousTap && touchTapTimeInterval < QUICK_TAP_TIME_INTERVAL
             if touchPadString == "MOUSEPAD", mousepadOnboardingSession() != nil {
-                onboardingPreviousTapInterval = previousTapTime.isFinite && previousTapTime > 0
+                onboardingPreviousTapInterval = hasPreviousTap
                     ? touchTapTimeInterval : nil
             }
             if quickDoubleTapDetected, handleQuickDoubleTapAction() {
                 quickDoubleTapDetected = false
                 return
             }
-            if quickDoubleTapDetected, self.isFolder, self.buttonMode == .slideAndHold {
-                self.temporarilyMovable = true
+            if self.isFolder, self.buttonMode == .slideAndHold {
+                self.temporarilyMovable = quickDoubleTapDetected
             }
             
             if OnScreenWidgetView.editMode {
