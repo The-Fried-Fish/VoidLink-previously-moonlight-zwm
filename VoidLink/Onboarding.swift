@@ -884,6 +884,7 @@ enum OnboardingTerminationUI {
         progress.numberOfLines = isNavigationLesson ? 0 : 1
         arrows.isHidden = hidesMousepadArrows || step == .showingKeyboard || hidesNavigationComponentHUD
         startPracticeButton.isHidden = step != .mousepadIntroduction
+        skipPracticeButton.setTitle((isRightClickLesson || isHeldPadLesson ? "Skip this step" : "Next").localized, for: .normal)
         skipPracticeButton.isHidden = !(step == .toolbox || showsPracticeNext)
         skipPracticeButton.isEnabled = step == .toolbox || showsPracticeNext
         if step == .terminationHelp {
@@ -1051,7 +1052,8 @@ enum OnboardingTerminationUI {
             UIAccessibility.post(notification: .layoutChanged, argument: self.skipPracticeButton)
         }
         practiceSkipReveal = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: work)
+        let delay: TimeInterval = lesson == .arrows || lesson == .wheel ? 0.5 : 1
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
     private var isNavigationComponentLesson: Bool {
