@@ -26,7 +26,7 @@ static StreamView* streamView;
     return [self initWithTouch:touch view:streamView];
 }
 
-- (instancetype)initWithTouch:(UITouch *)touch view:(StreamView *)view{
+- (instancetype)initWithTouch:(UITouch *)touch view:(UIView *)view{
     self = [super init];
     _initialPoint = [touch locationInView:view];
     _latestPoint = _initialPoint;
@@ -49,7 +49,7 @@ static StreamView* streamView;
     [self updatePointerCoords:touch inView:streamView velocityFactor:pointerVelocityFactor];
 }
 
-- (void)updatePointerCoords:(UITouch *)touch inView:(StreamView *)view velocityFactor:(CGFloat)velocityFactor{
+- (void)updatePointerCoords:(UITouch *)touch inView:(UIView *)view velocityFactor:(CGFloat)velocityFactor{
     _previousPoint = _latestPoint;
     _latestPoint = [touch locationInView:view];
     _previousRelativePoint = _latestRelativePoint;

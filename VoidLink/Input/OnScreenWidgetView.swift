@@ -2946,7 +2946,14 @@ protocol MagnifierOnboardingProbe: AnyObject {
         var frame = CGRect(x: bounds.midX - bubbleSize.width / 2, y: bounds.minY - bubbleSize.height - 6,
                            width: bubbleSize.width, height: bubbleSize.height)
         if let window = window {
-            let visible = convert(window.bounds.inset(by: window.safeAreaInsets), from: window)
+            var insets = window.safeAreaInsets
+#if !os(tvOS)
+            if PublicUtils.isIPhone, PublicUtils.isFoldableRAMCached,
+               PublicUtils.hingeStatus == .closed, window.windowScene?.interfaceOrientation.isPortrait == true {
+                insets.right = 0
+            }
+#endif
+            let visible = convert(window.bounds.inset(by: insets), from: window)
             frame.size.width = min(frame.width, visible.width)
             frame.size.height = min(frame.height, visible.height)
             frame.origin.x = min(max(frame.minX, visible.minX), visible.maxX - frame.width)
