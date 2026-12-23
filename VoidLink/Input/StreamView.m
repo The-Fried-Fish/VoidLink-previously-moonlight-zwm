@@ -913,9 +913,8 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
 #endif
 }
 
-- (BOOL)needsWidgetLayoutReloadForViewportSize:(CGSize)size {
+- (BOOL)needsWidgetLayoutReloadForViewportSize:(CGSize)size profile:(OSCProfile *)profile {
     if (OnScreenWidgetView.editMode || !_loadedWidgetProfileName || size.width <= 0 || size.height <= 0) return NO;
-    OSCProfile *profile = [oscProfileMan getSelectedProfile];
     if (![profile.name isEqualToString:_loadedWidgetProfileName]) return NO;
     // Compare the requested template, even if the bundled template was unavailable.
     // An embedded profile's authored orientation can differ from the viewport.
