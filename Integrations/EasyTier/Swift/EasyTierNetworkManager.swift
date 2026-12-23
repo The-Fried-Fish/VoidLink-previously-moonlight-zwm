@@ -799,7 +799,6 @@ struct EasyTierNetworkProfile: Codable {
             }
             let uuid = response.getStringTag("uniqueid")?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             let valid = response.isStatusOk() && UUID(uuidString: uuid) != nil &&
-                !(response.getStringTag("SunshineVersion") ?? "").isEmpty &&
                 !(response.getStringTag("appversion") ?? "").isEmpty
             let host: TemporaryHost? = valid ? TemporaryHost() : nil
             if let host {
