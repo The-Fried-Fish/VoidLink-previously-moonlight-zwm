@@ -20,7 +20,11 @@ typedef struct {
     BOOL fullRange;
 } VideoDecoderOutputFormat;
 
+typedef NS_ENUM(NSInteger, FramePacingMode);
+
 @interface VideoDecoderRenderer : NSObject
+
+@property (nonatomic, readonly) FramePacingMode framePacingMode;
 
 // Atomic snapshot for the stats overlay; independent of the negotiated codec.
 @property (atomic, readonly) VideoDecoderOutputFormat decoderOutputFormat;

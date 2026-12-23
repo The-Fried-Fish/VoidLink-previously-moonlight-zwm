@@ -1110,8 +1110,7 @@ void ClDs5HapticsIrV2(const LI_DS5_HAPTICS_IR_FRAME_V2* frame)
     _drCallbacks.setup = DrDecoderSetup;
     _drCallbacks.cleanup = DrCleanup;
     // Use pull renderer for legacy and off frame pacing, direct submit for queue-based frame pacing
-    DataManager* dataMan = [[DataManager alloc] init];
-    FramePacingMode framePacingMode = [[dataMan getSettings].framePacingMode integerValue];
+    FramePacingMode framePacingMode = myRenderer.framePacingMode;
     if (framePacingMode == FramePacingModeLegacy || framePacingMode == FramePacingModeOff) {
         _drCallbacks.capabilities = CAPABILITY_PULL_RENDERER |
                                     CAPABILITY_REFERENCE_FRAME_INVALIDATION_HEVC |

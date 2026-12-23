@@ -293,9 +293,7 @@
     
     float interval = stats.endTime - stats.startTime;
     
-    // Get frame pacing mode
-    DataManager* dataMan = [[DataManager alloc] init];
-    FramePacingMode framePacingMode = [[dataMan getSettings].framePacingMode integerValue];
+    FramePacingMode framePacingMode = _videoRenderer.framePacingMode;
 
     // Calculate FPS differently based on pacing mode
     float fps;
