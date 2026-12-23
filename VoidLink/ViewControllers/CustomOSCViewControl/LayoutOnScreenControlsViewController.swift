@@ -1123,7 +1123,7 @@ final class LayoutOnScreenControlsViewController: UIViewController, OnScreenWidg
         }
         let title = direction == .portrait ? "Save a separate portrait layout?".localized : "Save a separate landscape layout?".localized
         let alert = UIAlertController(title: title,
-            message: "The original layout will be preserved. Both layouts will be stored when you save the profile.".localized,
+            message: "You can save both landscape & portrait layouts together when you save the profile.".localized,
             preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "Yes".localized, style: .default) { [weak self] _ in
             guard let self, self.layoutDirectionChangeGeneration == generation else { return }

@@ -25183,7 +25183,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "세로 레이아웃을 별도로 저장할까요?"
+            "value" : "세로 레이아웃을 따로 저장할까요?"
           }
         },
         "zh-HK" : {
@@ -25195,7 +25195,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "是否单独保存竖屏布局？"
+            "value" : "是否单独保存竖向布局？"
           }
         },
         "zh-Hant" : {
@@ -25224,7 +25224,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "가로 레이아웃을 별도로 저장할까요?"
+            "value" : "가로 레이아웃을 따로 저장할까요?"
           }
         },
         "zh-HK" : {
@@ -25236,7 +25236,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "是否单独保存横屏布局？"
+            "value" : "是否单独保存横向布局？"
           }
         },
         "zh-Hant" : {
@@ -25247,43 +25247,43 @@
         }
       }
     },
-    "The original layout will be preserved. Both layouts will be stored when you save the profile." : {
+    "You can save both landscape & portrait layouts together when you save the profile." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The original layout will be preserved. Both layouts will be stored when you save the profile."
+            "value" : "You can save both landscape & portrait layouts together when you save the profile."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "元のレイアウトは保持されます。プロファイルを保存すると、両方の向きのレイアウトが保存されます。"
+            "value" : "プロファイルを保存するときに、横向きと縦向きのレイアウトをまとめて保存できます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "원래 레이아웃은 유지됩니다. 프로필을 저장하면 두 방향의 레이아웃이 함께 저장됩니다."
+            "value" : "프로필을 저장할 때 가로와 세로 레이아웃을 함께 저장할 수 있어요."
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "原始佈局將被保留。儲存設定時，會一併儲存兩個方向的佈局。"
+            "value" : "儲存設定時，可以一併儲存橫向和直向佈局。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "原始布局将被保留。保存配置时，会一并保存两个方向的布局。"
+            "value" : "保存配置时，可以一并保存横向竖向布局"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "原始佈局將被保留。儲存設定時，會一併儲存兩個方向的佈局。"
+            "value" : "儲存設定時，可以一併儲存橫向和直向佈局。"
           }
         }
       }
