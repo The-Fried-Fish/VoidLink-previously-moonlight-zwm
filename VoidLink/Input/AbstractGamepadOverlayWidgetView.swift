@@ -403,17 +403,7 @@ final class AbstractGamepadOverlayView: UIView {
     }
 
     private func presentFirstTouchTipIfNeeded() {
-        guard GenericUtils.isFirstLaunchGamepadOverlayFeature() else { return }
-        guard let presentingViewController = nearestViewController() else { return }
-
-        AlertControllerUtil.showAlert(
-            in: presentingViewController,
-            title: GenericUtils.gamepadOverlayFeatureTipTitle(),
-            message: GenericUtils.gamepadOverlayFeatureTipMessage(),
-            withCancel: false,
-            buttonTitle: LocalizationHelper.localizedString(forKey: "This tip won't be shown again"),
-            countdown: 6
-            )
+        TipDialogCoordinator.probeStream(.gamepadOverlay, in: nearestViewController())
     }
 
     private func nearestViewController() -> UIViewController? {

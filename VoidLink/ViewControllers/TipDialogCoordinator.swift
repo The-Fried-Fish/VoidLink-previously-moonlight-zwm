@@ -13,7 +13,7 @@ final class TipDialogCoordinator {
         case reverseBarrelRoll
         case highBitrate
         case wiredStreaming
-        case stickWheel, rightStickWheel, velocityPad, gyroButton, pushToTalk, softKeyboardToolbar, buttonMode
+        case stickWheel, rightStickWheel, velocityPad, gyroButton, pushToTalk, softKeyboardToolbar, buttonMode, gamepadOverlay
 
         var capsuleInfo: (capsuleTitle: String, link: String?)? {
             switch self {
@@ -23,6 +23,7 @@ final class TipDialogCoordinator {
             case .pushToTalk: return ("Push to talk".localized, nil)
             case .softKeyboardToolbar: return ("Soft Keyboard Toolbar".localized, nil)
             case .buttonMode: return ("Button mode".localized, "buttonModeLink".localized)
+            case .gamepadOverlay: return ("🎮 overlay".localized, nil)
             default: return nil
             }
         }
@@ -45,6 +46,7 @@ final class TipDialogCoordinator {
             case .pushToTalk: return "isFirstTappingPushToTalk"
             case .softKeyboardToolbar: return "isFirstTappingInputAccessoryBar"
             case .buttonMode: return "hasTappedButtonModeSelector3"
+            case .gamepadOverlay: return "hasTouchedGamepadOverlayFeature20260405-2"
             }
         }
 
@@ -65,6 +67,7 @@ final class TipDialogCoordinator {
             case .pushToTalk: return "firstTappingPushToTalkTip".localized
             case .softKeyboardToolbar: return "inputAccessoryBarTip".localized
             case .buttonMode: return "buttonModeTip".localized
+            case .gamepadOverlay: return "gamepadOverlayFeatureTip".localized
             case .wiredStreaming:
                 return (PublicUtils.isRunningOnMacAsiPadApp ? "wiredStreamingTipMac" : "wiredStreamingTip").localized
             }

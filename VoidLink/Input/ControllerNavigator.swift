@@ -3254,8 +3254,7 @@ extension UIAlertController: ControllerUINavigationDelegate {
 
     @objc private func vl_controllerNavigationViewDidAppear(_ animated: Bool) {
         vl_controllerNavigationViewDidAppear(animated)
-        if self.title != GenericUtils.gamepadOverlayFeatureTipTitle() {
-            ControllerNavigator.setUINavigationDelegate(self)}
+        ControllerNavigator.setUINavigationDelegate(self)
 #if os(tvOS)
         ControllerFocusSinkCoordinator.refresh(for: self)
 #endif

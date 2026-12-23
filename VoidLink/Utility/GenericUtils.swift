@@ -135,17 +135,6 @@ import UIKit
         return false
     }
 
-    @objc public static func isFirstLaunchGamepadOverlayFeature() -> Bool {
-        let key = "hasTouchedGamepadOverlayFeature20260405-2"
-        let defaults = UserDefaults.standard
-        let launchedBefore = defaults.bool(forKey: key)
-        if !launchedBefore {
-            defaults.set(true, forKey: key)
-            return true
-        }
-        return false
-    }
-    
     @objc public static func isFirstTappingGameProfileSelectorFromMainFrame() -> Bool {
         let key = "hasTappedGameProfileSelectorFromMainFrame-202600801-2"
         let defaults = UserDefaults.standard
@@ -536,19 +525,6 @@ import UIKit
     }
 #endif
 
-
-    @objc public static func gamepadOverlayFeatureTipTitle() -> String {
-        LocalizationHelper.localizedString(forKey: "Gamepad Overlay")
-    }
-
-    @objc public static func gamepadOverlayFeatureTipMessage() -> String {
-        LocalizationHelper.localizedString(forKey: "gamepadOverlayFeatureTip")
-    }
-
-    @objc public static func gamepadOverlayFeatureTipButtonTitle() -> String {
-        LocalizationHelper.localizedString(forKey: "Got it!")
-    }
-    
     @objc public static var pencilInStreaming:Bool = false
     
     @objc public static let menuSeparatorWidth: CGFloat = 0.7
