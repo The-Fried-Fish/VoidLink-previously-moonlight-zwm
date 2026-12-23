@@ -96,7 +96,9 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
 #endif
     CGFloat designatedSoftKeyboardHeight;
     bool keyboardHeightDesignatedForLandscape;
-    CGFloat HeightViewLiftedTo;
+    BOOL tapKeyboardActive;
+    CGFloat keyboardTapY;
+    CGRect keyboardBaselineVideoRect;
     BOOL keyboardLiftedByCursorMode; // the soft keyboard is open in touchpad Zoom mode, placed around the cursor
     CGRect cursorKeyboardFrame; // latest keyboard end frame (screen coordinates) seen in that mode
     UILabel* keyboardToggleTip;
@@ -146,6 +148,14 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
 - (void)layoutSubviews {
     [super layoutSubviews];
     [self updateInputGeometry];
+
+    if (keyboardToggleTip.superview == self) {
+        // Scale the entire tip from its untransformed layout size, including text and corners.
+        CGFloat maxWidth = MIN(CGRectGetWidth(self.bounds), CGRectGetHeight(self.bounds)) * 0.95;
+        CGFloat width = CGRectGetWidth(keyboardToggleTip.bounds);
+        CGFloat scale = width > 0 && maxWidth > 0 ? MIN(1.0, maxWidth / width) : 1.0;
+        keyboardToggleTip.transform = CGAffineTransformMakeScale(scale, scale);
+    }
 }
 
 - (void) setupStreamViewWithControllerSupport:(ControllerSupport*)controllerSupport
@@ -409,6 +419,65 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
     }
     [RelativeTouchGestureHandler updateKeyboardOcclusion:occlusion];
 }
+
+static CGFloat TapKeyboardLift(CGRect video, CGFloat tapY, CGFloat keyboardTop,
+                               CGFloat safeTop, CGFloat marginRatio) {
+    CGFloat bottom = CGRectGetMaxY(video);
+    if (CGRectIsEmpty(video) || bottom <= keyboardTop) return 0;
+
+    CGFloat height = CGRectGetHeight(video);
+    CGFloat target = MIN(bottom, MAX(CGRectGetMinY(video), tapY));
+    CGFloat lift = MAX(0, MIN(bottom, target + height * marginRatio) - keyboardTop);
+    // Prefer keeping the entire video visible when it fits. For taller streams
+    // the input location takes priority, even if the top has to be clipped.
+    if (height <= keyboardTop - safeTop) {
+        lift = MIN(lift, MAX(0, CGRectGetMinY(video) - safeTop));
+    }
+    return lift;
+}
+
+- (void)updateTapKeyboardLift:(NSNotification *)notification {
+    UIView *container = self.streamFrameTopLayerView;
+    UIScreen *screen = [PublicUtils screenForView:self];
+    CGRect frame = [notification.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue];
+    CGRect bounds = container.bounds;
+    BOOL portrait = CGRectGetHeight(bounds) > CGRectGetWidth(bounds);
+    BOOL validFrame = !CGRectIsEmpty(frame) && isfinite(frame.origin.x) && isfinite(frame.origin.y)
+        && isfinite(frame.size.width) && isfinite(frame.size.height);
+    CGRect keyboard = validFrame ? [screen.coordinateSpace convertRect:frame toCoordinateSpace:container] : CGRectZero;
+    // Offscreen frames occur during dismissal. Only fall back for a missing/invalid show frame.
+    if (validFrame) {
+        if (!CGRectIntersectsRect(bounds, keyboard)) return;
+    } else if (!portrait || ![notification.name isEqualToString:UIKeyboardWillShowNotification]) {
+        return;
+    }
+
+    CGFloat screenHeight = CGRectGetHeight(screen.bounds);
+    CGFloat toolbar = settings.showKeyboardToolbar ? GenericUtils.inputAccessoryBarHeight : 0;
+    CGFloat keyboardTop = CGRectGetMinY(keyboard);
+    BOOL useDesignated = !portrait && keyboardHeightDesignatedForLandscape;
+    if (@available(iOS 13.0, *)) useDesignated = useDesignated && PublicUtils.isLandscape;
+    designatedSoftKeyboardHeight = settings.softKeyboardHeight * screenHeight;
+    // A docked portrait iPad keyboard can legitimately occupy less than a third of the screen.
+    if (portrait) {
+        if (!validFrame || keyboardTop <= CGRectGetMinY(bounds)) {
+            keyboardTop = CGRectGetMidY(bounds) - toolbar;
+        }
+    } else if (useDesignated) {
+        keyboardTop = CGRectGetMaxY(bounds) - designatedSoftKeyboardHeight - toolbar;
+    } else if (CGRectGetHeight(frame) < screenHeight / 3 + toolbar ||
+               CGRectGetHeight(frame) > screenHeight * 0.8 + toolbar) {
+        keyboardTop = CGRectGetMaxY(bounds) - screenHeight * 0.5 - toolbar;
+    }
+
+    CGFloat safeTop = CGRectGetMinY(container.bounds) + container.safeAreaInsets.top;
+    CGFloat lift = TapKeyboardLift(keyboardBaselineVideoRect, keyboardTapY, keyboardTop,
+                                   safeTop, useDesignated ? 0.1 : 0.15);
+    CGRect lifted = CGRectOffset(_originalFrame, 0, -lift);
+    if (CGRectEqualToRect(self.frame, lifted)) return;
+    self.frame = lifted;
+    [self liftMetalVideoViewIfNeeded:lift];
+}
 #endif
 
 - (void)keyboardWillShow:(NSNotification *)notification{
@@ -430,7 +499,10 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
     dockedKeyboardActionDetected = true;
     NSLog(@"keyboard will show markmark %d", isInputingText);
     
-    // Also called for keyboard frame changes; only handle our own input field while it's active.
+    if (tapKeyboardActive) {
+        [self updateTapKeyboardLift:notification];
+        return;
+    }
     if([self cursorKeyboardModeActive] && keyInputField.isFirstResponder){
         BOOL justOpened = !keyboardLiftedByCursorMode;
         keyboardLiftedByCursorMode = YES;
@@ -448,56 +520,17 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
         return;
     }
 
-    if(settings.liftStreamViewForKeyboard && !isInputingText){
-        isInputingText = true;
-        
-        NSDictionary *userInfo = notification.userInfo;
-        // Get the keyboard size from the notification
-        CGRect keyboardFrame = [userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue];
-        CGFloat screenHeight = [PublicUtils screenForView:self].bounds.size.height;
-        designatedSoftKeyboardHeight = settings.softKeyboardHeight * screenHeight;
-        CGFloat totalKeyboardHeight = keyboardFrame.size.height;
-        CGFloat toolbarHeight = settings.showKeyboardToolbar ? GenericUtils.inputAccessoryBarHeight : 0;
-        
-        if(totalKeyboardHeight < screenHeight * 0.33333333333 + toolbarHeight
-           || totalKeyboardHeight > screenHeight*0.8 + toolbarHeight){
-            totalKeyboardHeight = screenHeight*0.5 + toolbarHeight;
-            // [self toggleKeyboard];
-            /*
-            if(keyboardToggleRecognizer.lowestTouchPointHeight < screenHeight/2){
-                dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.25 * NSEC_PER_SEC)),
-                               dispatch_get_main_queue(), ^{
-                    [self toggleKeyboard];
-                });
-                return; // return in case of abnormal keyboard height
-            }*/
-        }
-        
-        bool useDesignatedKeyboardHeight = false;
-        if (@available(iOS 13.0, *)) {
-            useDesignatedKeyboardHeight = PublicUtils.isLandscape && keyboardHeightDesignatedForLandscape;
-            totalKeyboardHeight = useDesignatedKeyboardHeight ? designatedSoftKeyboardHeight+toolbarHeight : totalKeyboardHeight;
-        }
-        else {
-            useDesignatedKeyboardHeight = keyboardHeightDesignatedForLandscape;
-            totalKeyboardHeight = useDesignatedKeyboardHeight ? designatedSoftKeyboardHeight+toolbarHeight : totalKeyboardHeight;
-        }
-        
-        HeightViewLiftedTo = totalKeyboardHeight - keyboardToggleRecognizer.lowestTouchPointHeight + [PublicUtils screenForView:self].bounds.size.height * (useDesignatedKeyboardHeight ? 0.1 : 0.15); // lift the StreamView to the height of lowest touch point of multi-finger tap gesture, while reserving the view of 1/10 screen height for remote typing.
-        if(HeightViewLiftedTo < 0) HeightViewLiftedTo = 0;  // set HeightViewLiftedTo to 0 if it is high enough and not going to be covered by keyboard.
-        // The original frame may have been recorded before a rotation. Capture
-        // this session's current frame so hiding the keyboard restores it exactly.
+    if(settings.liftStreamViewForKeyboard){
+        isInputingText = YES;
+        tapKeyboardActive = YES;
+        // Capture both in the top layer before moving the stream or replacing the recognizer.
         _originalFrame = self.frame;
-        CGRect liftedStreamFrame = self.frame;
-        NSLog(@"[StreamKeyboard] lifting: keyboard=%@ height=%.3f toolbar=%.3f tap=%.3f lift=%.3f original=%@",
-              NSStringFromCGRect(keyboardFrame), totalKeyboardHeight, toolbarHeight,
-              keyboardToggleRecognizer.lowestTouchPointHeight, HeightViewLiftedTo, NSStringFromCGRect(self.frame));
-        liftedStreamFrame.origin.y -= HeightViewLiftedTo;
-        self.frame = liftedStreamFrame;
-        
-        // Also lift Metal video view if using Metal rendering backend
-        [self liftMetalVideoViewIfNeeded:HeightViewLiftedTo];
-        
+        UIView *container = self.streamFrameTopLayerView;
+        keyboardTapY = CGRectGetHeight(container.bounds) - keyboardToggleRecognizer.lowestTouchPointHeight;
+        CGRect video = self.inputGeometry.videoRect;
+        keyboardBaselineVideoRect = [self convertRect:CGRectIsEmpty(video) ? self.bounds : video toView:container];
+        [self updateTapKeyboardLift:notification];
+
         [self refreshKeyboardToggleRecognizer:settings.keyboardToggleFingers.intValue];
         if(keyboardToggleTip.superview && !keyboardToggleTip.hidden) [OnScreenWidgetView restoreFromTemporaryHideAll];
         [keyboardToggleTip removeFromSuperview];
@@ -515,8 +548,12 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
 
 - (void)handleNonStandardKeyboard:(NSNotification *)notification{
 #if !TARGET_OS_TV
-    // keyboard height changes (predictive bar, keyboard switch) while open in cursor mode
+    // Recalculate from the original anchor when the predictive bar or input method changes.
     if(keyboardLiftedByCursorMode && keyInputField.isFirstResponder) [self updateCursorKeyboardOcclusionWithNotification:notification];
+    else if (tapKeyboardActive && keyInputField.isFirstResponder && self.window && keyInputField.window == self.window) {
+        NSNumber *local = notification.userInfo[UIKeyboardIsLocalUserInfoKey];
+        if (!local || local.boolValue) [self updateTapKeyboardLift:notification];
+    }
 #endif
     dispatch_time_t delayTime = dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.05 * NSEC_PER_SEC));
     dispatch_after(delayTime, dispatch_get_main_queue(), ^{// Code to execute after the delay
@@ -583,18 +620,17 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
     if(keyboardLiftedByCursorMode){
         // the stream view's frame was never moved in this mode; give the full viewport back to the zoom handler
         keyboardLiftedByCursorMode = NO;
-        isInputingText = NO;
         [RelativeTouchGestureHandler updateKeyboardOcclusion:0];
     }
-    else if(isInputingText){
+    else if(tapKeyboardActive){
+        tapKeyboardActive = NO;
         self.frame = _originalFrame;
         
         // Also restore Metal video view if using Metal rendering backend
         [self liftMetalVideoViewIfNeeded:0];
-        
-        isInputingText = NO;
     }
     
+    isInputingText = NO;
     [keyInputField resignFirstResponder];
     [keyInputField removeFromSuperview];
 #endif
