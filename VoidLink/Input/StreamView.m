@@ -952,6 +952,9 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
 }
 
 - (void)saveStreamingGameProfileChanges{
+#if !TARGET_OS_TV
+    [OnScreenWidgetView dismissMousepadCustomization];
+#endif
     /*
     NSMutableDictionary* relocatedWidgetDict = [NSMutableDictionary dictionary];
     
@@ -1287,6 +1290,9 @@ static const double X1_MOUSE_SPEED_DIVISOR = 2.5;
             }
             OnScreenWidgetView.unfoldedExclusiveFolderSequence = widgetProfile.unfoldedExclusiveFolderSequence;
             [OnScreenWidgetView setPostExclusiveUnfoldeds:widgetProfile.postExclusiveUnfoldedSequences];
+#if !TARGET_OS_TV
+            [OnScreenWidgetView configureMousepadOptionsForProfile:profile orientation:widgetProfile.layoutOrientation];
+#endif
             [OnScreenWidgetView restoreFoldedStates];
             if (embeddingLayout) {
                 OnScreenWidgetView *destination = nil;

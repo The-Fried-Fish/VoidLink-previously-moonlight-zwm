@@ -311,6 +311,63 @@ extension MainFrameViewController {
 }
 #endif
 
+final class CountdownCapsule: UIButton {
+    static func show(in container: UIView, name: String, symbol: String,
+                     onTap: (() -> Void)? = nil, expired: @escaping () -> Void) -> CountdownCapsule {
+        let button = CountdownCapsule(type: .system)
+        button.overrideUserInterfaceStyle = .light
+        button.backgroundColor = .white
+        button.tintColor = .systemBlue
+        button.setImage(UIImage(systemName: symbol), for: .normal)
+        button.setTitleColor(.label, for: .normal)
+        button.titleLabel?.font = .monospacedDigitSystemFont(ofSize: 14, weight: .semibold)
+        button.layer.cornerRadius = 22
+        button.layer.cornerCurve = .continuous
+        button.layer.shadowOpacity = 0.2
+        button.layer.shadowRadius = 6
+        button.layer.shadowOffset = CGSize(width: 0, height: 2)
+        button.accessibilityLabel = name
+        button.isUserInteractionEnabled = onTap != nil
+        let deadline = ProcessInfo.processInfo.systemUptime + 3
+        if let onTap {
+            button.addAction(UIAction { _ in
+                if ProcessInfo.processInfo.systemUptime < deadline { onTap() }
+                else { expired() }
+            }, for: .touchUpInside)
+        }
+        container.addSubview(button)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        let safe = container.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            button.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: PublicUtils.isNonFoldableIPhone ? -12 : -30),
+            button.topAnchor.constraint(equalTo: safe.topAnchor, constant: 8),
+            button.heightAnchor.constraint(equalToConstant: 44)
+        ])
+        button.updateCapsule(name: name, deadline: deadline, expired: expired)
+        return button
+    }
+
+    override var intrinsicContentSize: CGSize {
+        CGSize(width: ceil(super.intrinsicContentSize.width) + 32, height: 44)
+    }
+
+    private func updateCapsule(name: String, deadline: TimeInterval, expired: @escaping () -> Void) {
+        guard window != nil else { return }
+        let remaining = deadline - ProcessInfo.processInfo.systemUptime
+        guard remaining > 0 else { expired(); return }
+        let seconds = Int(ceil(remaining))
+        // Commit the system button's title change without fading the whole label.
+        UIView.performWithoutAnimation {
+            self.setTitle("  \(name)   \(seconds)", for: .normal)
+            self.layoutIfNeeded()
+        }
+        self.accessibilityValue = String(seconds)
+        DispatchQueue.main.asyncAfter(deadline: .now() + (remaining - Double(seconds - 1))) { [weak self] in
+            self?.updateCapsule(name: name, deadline: deadline, expired: expired)
+        }
+    }
+}
+
 private final class TipOverlay: UIView {
     private struct TipMetrics {
         let messageFontSize: CGFloat
@@ -405,45 +462,9 @@ private final class TipOverlay: UIView {
     }
 
     func showCapsule(named name: String, expired: @escaping () -> Void) {
-        let button = UIButton(type: .system)
-        button.overrideUserInterfaceStyle = .light
-        button.backgroundColor = .white
-        button.tintColor = .systemBlue
-        button.setImage(UIImage(systemName: "questionmark.circle"), for: .normal)
-        button.setTitleColor(.label, for: .normal)
-        button.titleLabel?.font = .monospacedDigitSystemFont(ofSize: 14, weight: .semibold)
-        button.layer.cornerRadius = 22
-        button.layer.cornerCurve = .continuous
-        button.layer.shadowOpacity = 0.2
-        button.layer.shadowRadius = 6
-        button.layer.shadowOffset = CGSize(width: 0, height: 2)
-        button.accessibilityLabel = name + " " + "Tips".localized
-        let deadline = ProcessInfo.processInfo.systemUptime + 3
-        button.addAction(UIAction { [weak self, weak button] _ in
-            guard let self, let button, self.capsule === button else { return }
-            if ProcessInfo.processInfo.systemUptime < deadline { self.onOpen?() }
-            else { expired() }
-        }, for: .touchUpInside)
-        capsule = button
-        addSubview(button)
-        setNeedsLayout()
-        updateCapsule(name: name, deadline: deadline, expired: expired)
-    }
-
-    private func updateCapsule(name: String, deadline: TimeInterval, expired: @escaping () -> Void) {
-        guard let capsule, window != nil else { return }
-        let remaining = deadline - ProcessInfo.processInfo.systemUptime
-        guard remaining > 0 else { expired(); return }
-        let seconds = Int(ceil(remaining))
-        // Commit the system button's title change without fading the whole label.
-        UIView.performWithoutAnimation {
-            capsule.setTitle("  \(name)   \(seconds)", for: .normal)
-            capsule.layoutIfNeeded()
-        }
-        capsule.accessibilityValue = String(seconds)
-        DispatchQueue.main.asyncAfter(deadline: .now() + (remaining - Double(seconds - 1))) { [weak self] in
-            self?.updateCapsule(name: name, deadline: deadline, expired: expired)
-        }
+        capsule = CountdownCapsule.show(in: self, name: name, symbol: "questionmark.circle",
+                                        onTap: { [weak self] in self?.onOpen?() }, expired: expired)
+        capsule?.accessibilityLabel = name + " " + "Tips".localized
     }
 
     func updatePlacement() {
@@ -699,11 +720,7 @@ private final class TipOverlay: UIView {
         guard window != nil else { return }
         let safe = bounds.inset(by: safeAreaInsets)
         let right = safe.maxX - 12
-        if let capsule {
-            let width = ceil(capsule.intrinsicContentSize.width) + 32
-            capsule.frame = CGRect(x: right - width - (PublicUtils.isNonFoldableIPhone ? 0 : 18), y: safe.minY + 8, width: width, height: 44)
-            return 
-        }
+        if capsule != nil { return }
         updatePlacement()
         let centerY = profileCenterY() ?? (safe.minY + GenericUtils.hostViewNavigationBarHeight / 2)
         if let windowBar { layoutWindowBar(windowBar, right: right, centerY: centerY) }

@@ -274,6 +274,16 @@ protocol MagnifierOnboardingProbe: AnyObject {
 }
 
 @objc class OnScreenWidgetView: UIButton {
+    // MARK: - Live Settings Panel
+
+    #if !os(tvOS)
+    private var mousepadOptions: MousepadOptions?
+    private weak var mousepadParentToggleSuppressionTouch: UITouch?
+    private var mousepadHold: MousepadHold?
+    #endif
+
+    // MARK: - Onboarding
+
     static weak var onboardingProbe: OnScreenWidgetOnboardingProbe?
     weak var magnifierOnboardingProbe: MagnifierOnboardingProbe?
     private var magnifierOnboardingSuppressedTouches: Set<UITouch> = []
@@ -3606,6 +3616,13 @@ protocol MagnifierOnboardingProbe: AnyObject {
             case "MAGNIFIER" where widgetType == .touchPad:
                 if handleMagnifierOnboardingTouch(touches, phase: .began) { return }
             case "MOUSEPAD" where widgetType == .touchPad:
+                #if !os(tvOS)
+                // Multi-touch bypasses the usual single-finger button-up cleanup.
+                if mousepadHold != nil {
+                    finishMousepadHold(cancelled: true)
+                    mousePointerMoved = false
+                }
+                #endif
                 if handleNativeMousepadTouches(touches, with: event, phase: .began) { return }
             default:
                 break
@@ -3660,6 +3677,10 @@ protocol MagnifierOnboardingProbe: AnyObject {
             
             if self.widgetType == WidgetTypeEnum.touchPad && touches.count == 1{ // don't use event?.allTouches?.count here, it will counts all touches including the ones captured by other UIViews
                 switch self.touchPadString {
+                #if !os(tvOS)
+                case "MOUSEPAD" where mouseButtonAction == .hovering && activeTouchesCount == 1 && !twoTouchesDetected:
+                    beginMousepadHold(touch)
+                #endif
                 case "LSWHEEL","RSWHEEL":
                     TipDialogCoordinator.probeStream(touchPadString == "LSWHEEL" ? .stickWheel : .rightStickWheel, in: parentViewController)
                     self.getVector(touch: touch)
@@ -3935,6 +3956,12 @@ protocol MagnifierOnboardingProbe: AnyObject {
 
     private func handleFingerUpAfterSliding(touches: Set<UITouch>, event: UIEvent? = nil) {
         func processWidget(_ widget: OnScreenWidgetView , with touch: UITouch) {
+            #if !os(tvOS)
+            let skipMousepadFolderToggle = widget.mousepadOptions?.finish(touch) == true || widget.mousepadParentToggleSuppressionTouch === touch
+            if widget.mousepadParentToggleSuppressionTouch === touch { widget.mousepadParentToggleSuppressionTouch = nil }
+            #else
+            let skipMousepadFolderToggle = false
+            #endif
             setLock.lock()
             let captured = widget.capturedTouches.contains(touch)
             setLock.unlock()
@@ -3943,7 +3970,13 @@ protocol MagnifierOnboardingProbe: AnyObject {
             if !captured || (widget.buttonMode == .regular && !parentFolderIsSlidableFolder) {return}
             // let needReleaseButton =  (isLocation(touch.location(in: superview), in: widget) // for slideToToggle & movable+slidable buttons
             //                           || widget.buttonMode == .slideAndHold) // for slideAndHold buttons
-            widget.handleFingerUpOrSlideout(event: event)
+            if skipMousepadFolderToggle && widget.isHidden {
+                // Mousepad customization already hid the pressed folder before finger-up.
+                widget.autoTapTimer?.pause()
+                widget.buttonUpVisualEffect()
+            } else {
+                widget.handleFingerUpOrSlideout(leaveNonSkillButtonAlone: skipMousepadFolderToggle, event: event)
+            }
             setLock.lock()
             widget.capturedTouches.remove(touch)
             setLock.unlock()
@@ -4005,7 +4038,12 @@ protocol MagnifierOnboardingProbe: AnyObject {
                     isSlidableNow = false
                 }
                 
-                if isLocation(locationInSuperView, in: widget){
+                let inside = isLocation(locationInSuperView, in: widget)
+                #if !os(tvOS)
+                if widget.mousepadOptions?.mousepadCustomizationTouch === touch { continue }
+                widget.mousepadOptions?.probe(touch, inside: inside && isSlidableNow && widget !== self)
+                #endif
+                if inside {
                     setLock.lock()
                     let captured = widget.capturedTouches.contains(touch)
                     setLock.unlock()
@@ -4046,6 +4084,12 @@ protocol MagnifierOnboardingProbe: AnyObject {
                 if handleMagnifierOnboardingTouch(touches, phase: .moved) { return }
             case "MOUSEPAD":
                 if handleNativeMousepadTouches(touches, with: event, phase: .moved) { return }
+                #if !os(tvOS)
+                if let hold = mousepadHold, !hold.pressed, let touch = hold.touch,
+                   !isAdjacentPoints(touch.location(in: self), from: touchBeganLocation, tolerance: min(2, slideThreshold)) {
+                    hold.moved = true
+                }
+                #endif
             default:
                 break
             }
@@ -4677,6 +4721,9 @@ protocol MagnifierOnboardingProbe: AnyObject {
                 magnifierOnboardingProbe?.magnifierTouchesChanged(count: 0, cancelled: true)
             case "MOUSEPAD":
                 if handleNativeMousepadTouches(touches, with: event, phase: .cancelled) { return }
+                #if !os(tvOS)
+                finishMousepadHold(cancelled: true)
+                #endif
             default:
                 break
             }
@@ -4701,6 +4748,9 @@ protocol MagnifierOnboardingProbe: AnyObject {
                     .filter { $0.phase != .ended && $0.phase != .cancelled }.count, cancelled: false)
             case "MOUSEPAD":
                 if handleNativeMousepadTouches(touches, with: event, phase: .ended) { return }
+                #if !os(tvOS)
+                finishMousepadHold(cancelled: false)
+                #endif
             default:
                 break
             }
@@ -6571,6 +6621,9 @@ protocol MagnifierOnboardingProbe: AnyObject {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         guard window != nil else {
+            #if !os(tvOS)
+            mousepadOptions?.dismiss()
+            #endif
             removeVirtualKeyboardKeyFeedback()
             clearTouchTrackpoints()
             resetNativeMousepadGesture()
@@ -6993,3 +7046,402 @@ extension OnScreenWidgetView {
         "Z": "ㅋ", "X": "ㅌ", "C": "ㅊ", "V": "ㅍ", "B": "ㅠ", "N": "ㅜ", "M": "ㅡ",
     ]
 }
+
+#if !os(tvOS)
+// MARK: - Streaming mousepad quick customization
+
+extension OnScreenWidgetView {
+    private enum MousepadDrag {
+        static let longPressKey = "OSC.mousepadLongPressDrag"
+        static let durationKey = "OSC.mousepadLongPressDuration"
+        static var longPress: Bool { UserDefaults.standard.bool(forKey: longPressKey) }
+        static var duration: TimeInterval {
+            let value = UserDefaults.standard.object(forKey: durationKey) as? NSNumber
+            return min(1, max(0.3, value?.doubleValue ?? 0.5))
+        }
+    }
+
+    private final class MousepadHold {
+        weak var touch: UITouch?
+        var moved = false
+        var pressed = false
+
+        init(_ touch: UITouch) { self.touch = touch }
+
+        func releaseButton() {
+            guard pressed else { return }
+            pressed = false
+            LiSendMouseButtonEvent(CChar(BUTTON_ACTION_RELEASE), BUTTON_LEFT)
+        }
+
+        deinit { releaseButton() }
+    }
+
+    private func beginMousepadHold(_ touch: UITouch) {
+        guard mousepadOnboardingSession() == nil, Self.onboardingProbe == nil,
+              let holdDuration = MousepadOptions.longPressDuration(for: self) else { return }
+        // Keep the double-tap flag for the normal second click on lift, but don't
+        // carry the first click's held button into pointer movement.
+        if quickDoubleTapDetected {
+            LiSendMouseButtonEvent(CChar(BUTTON_ACTION_RELEASE), BUTTON_LEFT)
+        }
+        let hold = MousepadHold(touch)
+        mousepadHold = hold
+        DispatchQueue.main.asyncAfter(deadline: .now() + holdDuration) { [weak self, weak hold] in
+            guard let self, let hold, self.mousepadHold === hold, !hold.moved,
+                  let touch = hold.touch, touch.phase != .ended, touch.phase != .cancelled,
+                  self.window != nil, !self.isHidden, !Self.editMode,
+                  self.mouseButtonAction == .hovering, self.activeTouchesCount == 1, !self.twoTouchesDetected,
+                  self.mousepadOnboardingSession() == nil, Self.onboardingProbe == nil else { return }
+            hold.pressed = true
+            LiSendMouseButtonEvent(CChar(BUTTON_ACTION_PRESS), BUTTON_LEFT)
+        }
+    }
+
+    private func finishMousepadHold(cancelled: Bool) {
+        guard let hold = mousepadHold else { return }
+        mousepadHold = nil
+        // Short taps still flow through handleMousePadButtonActionUp unchanged.
+        if cancelled || hold.pressed || hold.moved {
+            hold.releaseButton()
+            mousePointerMoved = true
+            quickDoubleTapDetected = false
+            touchTapTimeStamp = 0
+        }
+    }
+
+    @objc(configureMousepadOptionsForProfile:orientation:)
+    static func configureMousepadOptions(for profile: OSCProfile, orientation: OSCLayoutOrientation) {
+        for folder in mapping.values where folder.isFolder && folder.widgetLabel == "=mousepad" {
+            guard let pad = folder.sequenceSet.compactMap({ mapping[$0] }).first(where: {
+                $0.parentSequence == folder.sequence && $0.widgetType == .touchPad && $0.touchPadString == "MOUSEPAD"
+            }) else { continue }
+            folder.mousepadOptions = MousepadOptions(folder: folder, pad: pad, profile: profile, orientation: orientation)
+        }
+    }
+
+    @objc static func dismissMousepadCustomization() {
+        MousepadOptions.activeMousepadCustomization?.dismiss()
+    }
+
+    private final class MousepadCustomizationOverlay: UIView {
+        weak var pad: OnScreenWidgetView?
+        let card: UIStackView
+
+        init(window: UIWindow, card: UIStackView, pad: OnScreenWidgetView?) {
+            self.card = card
+            self.pad = pad
+            super.init(frame: window.bounds)
+            autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            addSubview(card)
+        }
+
+        required init?(coder: NSCoder) { fatalError() }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            let portrait = bounds.height > bounds.width
+            // Landscape insets can be symmetric. Use the orientation to locate the
+            // camera side and the inset size to distinguish island-style cutouts.
+            let islandOnLeft = window?.windowScene?.interfaceOrientation == .landscapeRight
+                && safeAreaInsets.left > 50
+            let useLeftInset = !portrait && (PublicUtils.isNonFoldableIPhone && islandOnLeft)
+            let left = (useLeftInset ? safeAreaInsets.left : 0) + (useLeftInset ? 0 : 16)
+            let right = (portrait ? 0 : safeAreaInsets.right) + 16
+            let width = min(550, max(0, bounds.width - left - right))
+            let size = card.systemLayoutSizeFitting(CGSize(width: width, height: 0),
+                                                    withHorizontalFittingPriority: .required,
+                                                    verticalFittingPriority: .fittingSizeLevel)
+            let room = bounds.height - safeAreaInsets.top - safeAreaInsets.bottom
+            let top = safeAreaInsets.top + min(16, max(0, (room - size.height) / 2))
+            card.frame = CGRect(origin: CGPoint(x: left, y: top), size: size)
+        }
+
+        override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+            if card.frame.contains(point) { return super.hitTest(point, with: event) }
+            // Only the mousepad being customized receives touches outside the card.
+            if let pad, pad.window === window, !pad.isHidden, pad.isUserInteractionEnabled,
+               pad.bounds.contains(convert(point, to: pad)) { return pad }
+            return self
+        }
+    }
+
+    @MainActor
+    private final class MousepadOptions {
+        private static let defaultsKey = "OSC.defaultMousepadSensitivity"
+        private let title = "Customize Mouse Trackpad".localized
+        private weak var folder: OnScreenWidgetView?
+        private weak var pad: OnScreenWidgetView?
+        private let profile: OSCProfile
+        private let orientation: OSCLayoutOrientation
+        private weak var tracking: UITouch?
+        // Keep this gesture consumed even if another finger closes the panel first.
+        private(set) weak var mousepadCustomizationTouch: UITouch?
+        private var capsule: CountdownCapsule?
+        static weak var activeMousepadCustomization: MousepadOptions?
+        private var panel: MousepadCustomizationOverlay?
+        private weak var mousepadDragPicker: UISegmentedControl?
+        private weak var mousepadDurationSlider: UISlider?
+
+        // Sample the visible controls at touch-down without changing global preferences.
+        static func longPressDuration(for widget: OnScreenWidgetView) -> TimeInterval? {
+            if let options = activeMousepadCustomization, options.pad === widget,
+               let picker = options.mousepadDragPicker, let slider = options.mousepadDurationSlider {
+                return picker.selectedSegmentIndex == 1 ? TimeInterval(slider.value) : nil
+            }
+            return MousepadDrag.longPress ? MousepadDrag.duration : nil
+        }
+
+        private var originalMousepadSensitivity: (x: CGFloat, y: CGFloat)?
+        private var restoreFoldersAfterMousepadCustomization: (() -> Void)?
+
+        private func beginMousepadCustomization(folder: OnScreenWidgetView, pad: OnScreenWidgetView, touch: UITouch) {
+            Self.activeMousepadCustomization = self
+            originalMousepadSensitivity = (pad.sensitivityFactorX, pad.sensitivityFactorY)
+            let exclusive = OnScreenWidgetView.unfoldedExclusiveFolderSequence
+            var coexist = OnScreenWidgetView.postExclusiveUnfoldedSequences
+            var folded = OnScreenWidgetView.mapping.filter { $0.value.isFolder }.mapValues { $0.folded }
+            // The slide menu is temporarily held open by the initiating finger.
+            for parent in OnScreenWidgetView.getParentFolders(of: folder)
+                where parent.buttonMode == .slideAndHold && parent.capturedTouches.contains(touch) {
+                parent.mousepadParentToggleSuppressionTouch = touch
+                folded[parent.sequence] = true
+                coexist.remove(parent.sequence)
+            }
+            restoreFoldersAfterMousepadCustomization = { [weak folder] in
+                guard let folder, OnScreenWidgetView.mapping[folder.sequence] === folder else { return }
+                for (id, state) in folded { OnScreenWidgetView.mapping[id]?.folded = state }
+                OnScreenWidgetView.unfoldedExclusiveFolderSequence = exclusive
+                OnScreenWidgetView.postExclusiveUnfoldedSequences = coexist
+                OnScreenWidgetView.restoreFoldedStates()
+            }
+            let mode = folder.revealMode
+            folder.revealMode = .exclusive
+            OnScreenWidgetView.set(folded: false, for: folder)
+            folder.revealMode = mode
+            if folder.parentSequence != -1 { folder.isHidden = true }
+        }
+
+        private var usesDefault: Bool { profile.name == "Default" || profile.embedWithDefaultLayout }
+
+        init(folder: OnScreenWidgetView, pad: OnScreenWidgetView, profile: OSCProfile, orientation: OSCLayoutOrientation) {
+            self.folder = folder
+            self.pad = pad
+            self.profile = profile
+            self.orientation = orientation
+            if usesDefault, let saved = UserDefaults.standard.object(forKey: Self.defaultsKey) as? NSNumber {
+                apply(CGFloat(saved.doubleValue))
+            }
+        }
+
+        private func apply(_ value: CGFloat) {
+            pad?.sensitivityFactorX = value
+            pad?.sensitivityFactorY = value
+        }
+
+        private var stream: StreamFrameViewController? {
+            guard !OnScreenWidgetView.editMode, OnScreenWidgetView.onboardingProbe == nil,
+                  let folder, let pad, let window = folder.window,
+                  OnScreenWidgetView.mapping[folder.sequence] === folder,
+                  OnScreenWidgetView.mapping[pad.sequence] === pad,
+                  let host = folder.functionalWidgetDelegate as? StreamFrameViewController,
+                  !host.streamOnboardingActive, host.presentedViewController == nil,
+                  !window.subviews.contains(where: { $0 is MagnifierOnboarding }) else { return nil }
+            return host
+        }
+
+        func probe(_ touch: UITouch, inside: Bool) {
+            guard inside else { end(touch); return }
+            guard Self.activeMousepadCustomization == nil, tracking == nil, capsule == nil, panel == nil, touch.phase == .moved,
+                  let folder, !folder.isHidden, folder.isUserInteractionEnabled,
+                  let window = folder.window, stream != nil else { return }
+            tracking = touch
+            capsule = CountdownCapsule.show(in: window, name: title, symbol: "gear") { [weak self] in
+                guard let self else { return }
+                self.capsule?.removeFromSuperview()
+                self.capsule = nil
+                guard Self.activeMousepadCustomization == nil, let touch = self.tracking, touch.phase == .stationary || touch.phase == .moved,
+                      let folder = self.folder, !folder.isHidden, folder.isUserInteractionEnabled,
+                      folder.bounds.contains(touch.location(in: folder)),
+                      let window = folder.window, let pad = self.pad, self.stream != nil else { return }
+                self.mousepadCustomizationTouch = touch
+                self.beginMousepadCustomization(folder: folder, pad: pad, touch: touch)
+                self.present(in: window, value: pad.sensitivityFactorX)
+            }
+            capsule?.alpha = 0.75
+        }
+
+        func finish(_ touch: UITouch) -> Bool {
+            end(touch)
+            guard mousepadCustomizationTouch === touch else { return false }
+            mousepadCustomizationTouch = nil
+            return true
+        }
+
+        private func end(_ touch: UITouch) {
+            guard tracking === touch else { return }
+            tracking = nil
+            capsule?.removeFromSuperview()
+            capsule = nil
+        }
+
+        func dismiss() {
+            tracking = nil
+            capsule?.removeFromSuperview()
+            capsule = nil
+            panel?.removeFromSuperview()
+            panel = nil
+            if let originalMousepadSensitivity {
+                pad?.sensitivityFactorX = originalMousepadSensitivity.x
+                pad?.sensitivityFactorY = originalMousepadSensitivity.y
+                self.originalMousepadSensitivity = nil
+            }
+            restoreFoldersAfterMousepadCustomization?()
+            restoreFoldersAfterMousepadCustomization = nil
+            if Self.activeMousepadCustomization === self { Self.activeMousepadCustomization = nil }
+        }
+
+        private func present(in window: UIWindow, value: CGFloat) {
+            let maximumSensitivity: Float = 6
+            let actionFontSize: CGFloat = 17
+
+            let heading = UILabel()
+            heading.text = title + " " + "(Test directly outside this window)".localized
+            heading.font = .preferredFont(forTextStyle: .headline)
+            heading.numberOfLines = 0
+            let label = UILabel()
+            label.font = .monospacedDigitSystemFont(ofSize: 16, weight: .regular)
+            label.numberOfLines = 0
+            let slider = UISlider()
+            slider.minimumValue = 0
+            slider.maximumValue = maximumSensitivity
+            slider.value = Float(value)
+            slider.accessibilityLabel = title
+            label.text = LocalizationHelper.localizedString(forKey: "Sensitivity: %.2f", slider.value)
+            slider.addAction(UIAction { [weak self, weak slider] _ in
+                guard let slider else { return }
+                label.text = LocalizationHelper.localizedString(forKey: "Sensitivity: %.2f", slider.value)
+                self?.apply(CGFloat(slider.value))
+            }, for: .valueChanged)
+
+            let dragLabel = UILabel()
+            dragLabel.font = label.font
+            dragLabel.text = "Drag Method".localized
+            let picker = UISegmentedControl(items: ["Double Tap".localized, "Long Press".localized])
+            picker.accessibilityLabel = dragLabel.text
+            picker.selectedSegmentIndex = MousepadDrag.longPress ? 1 : 0
+            mousepadDragPicker = picker
+            let dragRow = UIStackView(arrangedSubviews: [dragLabel, picker])
+            dragRow.axis = .vertical
+            dragRow.spacing = 4
+
+            let timeLabel = UILabel()
+            timeLabel.font = label.font
+            let duration = UISlider()
+            duration.minimumValue = 0.3
+            duration.maximumValue = 1
+            duration.value = Float(MousepadDrag.duration)
+            mousepadDurationSlider = duration
+            duration.addAction(UIAction { [weak duration] _ in
+                guard let duration else { return }
+                timeLabel.text = LocalizationHelper.localizedString(forKey: "Long Press Duration: %.2f s", duration.value)
+                duration.accessibilityLabel = timeLabel.text
+            }, for: .valueChanged)
+            duration.sendActions(for: .valueChanged)
+            let timeRow = UIStackView(arrangedSubviews: [timeLabel, duration])
+            timeRow.axis = .vertical
+            timeRow.spacing = 4
+            timeLabel.numberOfLines = 0
+            timeRow.isHidden = picker.selectedSegmentIndex == 0
+            picker.addAction(UIAction { [weak self, weak picker] _ in
+                timeRow.isHidden = picker?.selectedSegmentIndex != 1
+                self?.panel?.setNeedsLayout()
+            }, for: .valueChanged)
+
+            let cancel = UIButton(type: .system)
+            cancel.setTitle("Cancel".localized, for: .normal)
+            cancel.addAction(UIAction { [weak self] _ in self?.dismiss() }, for: .touchUpInside)
+            let save = UIButton(type: .system)
+            save.setTitle("Save".localized, for: .normal)
+            save.addAction(UIAction { [weak self] _ in
+                guard let self else { return }
+                let value = CGFloat(slider.value)
+                guard self.save(value) else {
+                    label.text = "Could not save mouse sensitivity.".localized
+                    return
+                }
+                UserDefaults.standard.set(picker.selectedSegmentIndex == 1, forKey: MousepadDrag.longPressKey)
+                UserDefaults.standard.set(Double(duration.value), forKey: MousepadDrag.durationKey)
+                self.apply(value)
+                self.originalMousepadSensitivity = nil
+                self.dismiss()
+            }, for: .touchUpInside)
+            for button in [cancel, save] {
+                button.titleLabel?.font = .systemFont(ofSize: actionFontSize, weight: .semibold)
+            }
+            let actions = UIStackView(arrangedSubviews: [cancel, save])
+            actions.distribution = .fillEqually
+            let card = UIStackView(arrangedSubviews: [heading, label, slider, dragRow, timeRow, actions])
+            card.axis = .vertical
+            card.spacing = 8
+            card.backgroundColor = UIColor.systemBackground.withAlphaComponent(0.5)
+            card.layer.cornerRadius = 20
+            card.layer.borderWidth = 0.5
+            card.layer.borderColor = UIColor.separator.cgColor
+            // The overlay already handles safe-area positioning outside the card.
+            card.insetsLayoutMarginsFromSafeArea = false
+            card.isLayoutMarginsRelativeArrangement = true
+            card.layoutMargins = UIEdgeInsets(top: 20, left: 22, bottom: 12, right: 22)
+            let overlay = MousepadCustomizationOverlay(window: window, card: card, pad: pad)
+            actions.heightAnchor.constraint(equalToConstant: 44).isActive = true
+            panel = overlay
+            window.addSubview(overlay)
+        }
+
+        private func save(_ value: CGFloat) -> Bool {
+            guard let host = stream, let folder, let pad else { return false }
+            if usesDefault {
+                UserDefaults.standard.set(Double(value), forKey: Self.defaultsKey)
+                return true
+            }
+
+            let manager = OSCProfilesManager.sharedManager(.zero)
+            let cache = host.cachedWidgetProfiles ?? manager.currentProfiles
+            let cached = manager.findProfile(byName: profile.name, inProfileArray: cache)
+            // Preserve changes saved since the selector loaded, including the other orientation.
+            let profiles = manager.getAllProfiles()
+            guard let stored = manager.findProfile(byName: profile.name, inProfileArray: profiles) else { return false }
+            func states(_ source: OSCProfile) -> NSMutableArray {
+                OSCProfilesManager.hasIndependentLayouts(source) && source.layoutOrientation != orientation
+                    ? source.secondaryButtonStatesEncoded : source.buttonStatesEncoded
+            }
+            func mousepad(in source: OSCProfile) -> (Int, OnScreenButtonState)? {
+                var foundFolder = false
+                var match: (Int, OnScreenButtonState)?
+                for (index, item) in states(source).enumerated() {
+                    guard let data = item as? Data else { continue }
+                    let state = manager.unarchiveButtonStateEncoded(data)
+                    guard state.widgetType == 1 else { continue }
+                    if state.sequence == folder.sequence && state.alias == "=mousepad" && state.name.contains("FOLDER") {
+                        foundFolder = true
+                    }
+                    if state.sequence == pad.sequence && state.parentSequence == folder.sequence && state.name == "MOUSEPAD" {
+                        match = (index, state)
+                    }
+                    if foundFolder, let match { return match }
+                }
+                return nil
+            }
+            guard let (index, state) = mousepad(in: stored) else { return false }
+            state.sensitivityFactorX = value
+            state.sensitivityFactorY = value
+            guard let data = try? NSKeyedArchiver.archivedData(withRootObject: state, requiringSecureCoding: true) else { return false }
+            states(stored)[index] = data
+            manager.persistProfileOrder(profiles)
+            if let cached, let (slot, _) = mousepad(in: cached) { states(cached)[slot] = data }
+            if profile !== cached, let (slot, _) = mousepad(in: profile) { states(profile)[slot] = data }
+            return true
+        }
+    }
+}
+#endif

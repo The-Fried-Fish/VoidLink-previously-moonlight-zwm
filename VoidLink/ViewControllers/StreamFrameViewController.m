@@ -391,6 +391,14 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 #pragma mark - StreamView Onboarding
 
 #if !TARGET_OS_TV
+- (BOOL)streamOnboardingActive {
+    return _streamOnboarding.superview != nil || _preparingWidgetOnboardingRestart;
+}
+
+- (NSMutableArray *)cachedWidgetProfiles {
+    return _layoutOnScreenControlsVC.profileSelectorViewController.profiles;
+}
+
 - (void)restartStreamWidgetOnboarding {
     if (![NSThread isMainThread]) {
         dispatch_async(dispatch_get_main_queue(), ^{ [self restartStreamWidgetOnboarding]; });
@@ -402,7 +410,7 @@ static __weak StreamFrameViewController *VLSharedStreamFrameViewController = nil
 
     [_streamView saveStreamingGameProfileChanges];
     OSCProfilesManager *manager = [OSCProfilesManager sharedManager:CGRectZero];
-    NSArray *cachedProfiles = _layoutOnScreenControlsVC.profileSelectorViewController.profiles;
+    NSArray *cachedProfiles = self.cachedWidgetProfiles;
     if (cachedProfiles.count == 0) cachedProfiles = manager.currentProfiles;
     NSString *name = _onboardingWidgetProfileName ?: _oscProfile.name;
     BOOL switchToDefault = ![name isEqualToString:@"Default"] && ![name isEqualToString:@"Pencil Pro"];
