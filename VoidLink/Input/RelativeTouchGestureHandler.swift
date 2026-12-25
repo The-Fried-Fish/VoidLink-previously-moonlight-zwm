@@ -48,6 +48,7 @@ import UIKit
     }
 
     deinit {
+        stopFreePointerEdgePan()
         inertialScrollTimer?.clean()
         if ctrlDown {
             LiSendKeyboardEvent(CommandManager.keyboardButtonMappings["CTRL"]!, CChar(KEY_ACTION_UP), 0)
@@ -61,6 +62,11 @@ import UIKit
     private var intentStartLocations: [ObjectIdentifier: CGPoint] = [:]
     /// Finger travel (points) before a two-finger gesture is classified as zoom or scroll.
     private let intentDecisionTravel: CGFloat = 12
+
+    @objc func reset() {
+        stopFreePointerEdgePan()
+        endGesture(startInertialScroll: false)
+    }
 
     /// Ends a touch gesture; absolute touch mode does not start scroll inertia.
     @objc func endGesture(startInertialScroll: Bool) {
@@ -227,7 +233,7 @@ import UIKit
     private var cursorLocationInitialized = false
     /// Point kept centered while the keyboard is open before the cursor has been moved (the cursor isn't tracked yet).
     private var keyboardAnchor: CGPoint?
-    /// Last content offset set by followCursor; restored if UIKit scrolls the view while the keyboard is open.
+    /// Last requested viewport offset; restored if UIKit scrolls the view while the keyboard is open.
     private var appliedContentOffset: CGPoint?
 
     /// Sub-unit remainder carried between relative mouse move events.
@@ -244,10 +250,6 @@ import UIKit
         return max(scrollView.zoomScale, 0.0001)
     }
 
-    @objc var zoomScale: CGFloat {
-        return currentZoomScale
-    }
-
     /// True while viewport zoom is selected in touchpad mode and the stream is zoomed in.
     @objc var isZoomed: Bool {
         return canZoomViewport && currentZoomScale > 1.001
@@ -255,6 +257,14 @@ import UIKit
 
     private var canZoomViewport: Bool {
         touchMode == .relative && pinchGestureMode == .zoomViewport
+    }
+
+    @objc var canHandleTrackpadViewportZoom: Bool {
+        canZoomViewport && scrollView != nil
+    }
+
+    @objc var shouldHandleCapturedMouse: Bool {
+        isZoomed || Self.keyboardOcclusion > 0
     }
 
     /// Keep the keyboard-covered area clear without adding safe-area insets.
@@ -296,8 +306,113 @@ import UIKit
 
     // MARK: - Cursor output
 
+    private final class DisplayLinkProxy: NSObject {
+        weak var target: RelativeTouchGestureHandler?
+
+        @objc func tick(_ link: CADisplayLink) {
+            target?.edgePanTick(link)
+        }
+    }
+
+    private var freePointerViewportPoint: CGPoint?
+    private var edgePanDisplayLink: CADisplayLink?
+    private var lastEdgePanTimestamp: CFTimeInterval = 0
+
+    @objc func stopFreePointerEdgePan() {
+        edgePanDisplayLink?.invalidate()
+        edgePanDisplayLink = nil
+        lastEdgePanTimestamp = 0
+        freePointerViewportPoint = nil
+    }
+
+    @objc(updateFreePointerAtViewportPoint:) func updateFreePointer(at viewportPoint: CGPoint) -> Bool {
+        guard isZoomed || Self.keyboardOcclusion > 0, let scrollView = scrollView, !videoRect.isEmpty else {
+            stopFreePointerEdgePan()
+            return false
+        }
+        freePointerViewportPoint = viewportPoint
+        Self.zoomViewportUsedInStreamView = streamView
+        keyboardAnchor = nil
+        cursorLocationInitialized = true
+        absoluteRemainder = .zero
+        sendFreePointerPosition(viewportPoint, in: scrollView)
+
+        if edgePanOffset(for: viewportPoint, in: scrollView, dt: 0) == nil {
+            stopFreePointerEdgePan()
+        } else if edgePanDisplayLink == nil {
+            let proxy = DisplayLinkProxy()
+            proxy.target = self
+            let link = CADisplayLink(target: proxy, selector: #selector(DisplayLinkProxy.tick(_:)))
+            edgePanDisplayLink = link
+            link.add(to: .main, forMode: .common)
+        }
+        return true
+    }
+
+    private func freePointerLocation(_ point: CGPoint, in scrollView: UIScrollView) -> CGPoint {
+        let offset = scrollView.contentOffset
+        let scale = scrollView.zoomScale
+        let location = CGPoint(x: (point.x + offset.x) / scale, y: (point.y + offset.y) / scale)
+        return clampToVideoRect(location)
+    }
+
+    private func sendFreePointerPosition(_ point: CGPoint, in scrollView: UIScrollView) {
+        sendAbsoluteCursorPosition(freePointerLocation(point, in: scrollView))
+    }
+
+    // A zero-duration step tests whether either axis can pan without moving the viewport.
+    private func edgePanOffset(for point: CGPoint, in scrollView: UIScrollView, dt: CGFloat) -> CGPoint? {
+        let viewport = usableViewport
+        let margin = min(80, min(viewport.width, viewport.height) * 0.18)
+        let plateau = min(16, margin * 0.25)
+        let rampWidth = max(margin - plateau, 1)
+        let maxSpeed: CGFloat = 1000
+        guard let streamView = streamView else { return nil }
+        let videoInContent = streamView.convert(videoRect, to: scrollView)
+        let current = scrollView.contentOffset
+
+        func step(_ position: CGFloat, offset: CGFloat, visible: CGFloat,
+                  minEdge: CGFloat, maxEdge: CGFloat) -> CGFloat? {
+            let lower = minEdge
+            let upper = maxEdge - visible
+            guard upper > lower else { return nil }
+            let velocity: CGFloat
+            if position < margin && offset > lower + 0.5 {
+                let depth = min((margin - position) / rampWidth, 1)
+                velocity = -depth * depth * maxSpeed
+            } else if position > visible - margin && offset < upper - 0.5 {
+                let depth = min((position - (visible - margin)) / rampWidth, 1)
+                velocity = depth * depth * maxSpeed
+            } else {
+                return nil
+            }
+            return min(max(offset + velocity * dt, lower), upper)
+        }
+
+        let x = step(point.x, offset: current.x, visible: viewport.width,
+                     minEdge: videoInContent.minX, maxEdge: videoInContent.maxX)
+        let y = step(point.y, offset: current.y, visible: viewport.height,
+                     minEdge: videoInContent.minY, maxEdge: videoInContent.maxY)
+        guard x != nil || y != nil else { return nil }
+        return CGPoint(x: x ?? current.x, y: y ?? current.y)
+    }
+
+    @objc private func edgePanTick(_ link: CADisplayLink) {
+        let dt = lastEdgePanTimestamp == 0 ? 0 : min(max(link.timestamp - lastEdgePanTimestamp, 0), 0.05)
+        lastEdgePanTimestamp = link.timestamp
+        guard isZoomed || Self.keyboardOcclusion > 0, let scrollView = scrollView, let point = freePointerViewportPoint,
+              let offset = edgePanOffset(for: point, in: scrollView, dt: CGFloat(dt)) else {
+            stopFreePointerEdgePan()
+            return
+        }
+        guard dt > 0 else { return }
+        appliedContentOffset = offset
+        scrollView.contentOffset = offset
+        sendFreePointerPosition(point, in: scrollView)
+    }
+
     /// Applies a cursor delta with sensitivity and device/mode velocity multipliers already applied.
-    @objc func moveCursor(by delta: CGVector) {
+    @objc(moveCursorBy:) func moveCursor(by delta: CGVector) {
         let streamDelta = CGVector(dx: delta.dx, dy: delta.dy)
         if canZoomViewport {
             Self.zoomViewportUsedInStreamView = streamView
@@ -358,7 +473,7 @@ import UIKit
 
     /// Follow only when the cursor leaves the centered region, which contracts as zoom increases.
     /// Pan just enough to keep it at that region's edge, subject to the video boundaries.
-    private func followCursor() {
+    private func followCursor(verticalOnly: Bool = false) {
         guard canZoomViewport, isZoomed || Self.keyboardOcclusion > 0 else { return }
         guard let streamView = streamView, let scrollView = scrollView else { return }
         Self.zoomViewportUsedInStreamView = streamView
@@ -367,7 +482,8 @@ import UIKit
         let viewport = usableViewport
         let baseInsetScale = PublicUtils.isIPhone ? 0.1 : 0.1
         let insetScale = baseInsetScale + (0.5-baseInsetScale) * (scrollView.zoomScale-1)/(RelativeTouchGestureHandler.maximumZoomScale - 1)
-        let followRegion = viewport.insetBy(dx: viewport.width * insetScale, dy: viewport.height * insetScale)
+        // A keyboard resize only needs to reveal the cursor, not recenter the user's viewport.
+        let followRegion = verticalOnly ? viewport : viewport.insetBy(dx: viewport.width * insetScale, dy: viewport.height * insetScale)
         let cursorInContent = streamView.convert(target, to: scrollView)
         let videoInContent = streamView.convert(videoRect, to: scrollView)
         let currentOffset = scrollView.contentOffset
@@ -383,7 +499,7 @@ import UIKit
         }
 
         let offset = CGPoint(
-            x: axisOffset(target: cursorInContent.x, current: currentOffset.x,
+            x: verticalOnly ? currentOffset.x : axisOffset(target: cursorInContent.x, current: currentOffset.x,
                           followMin: followRegion.minX, followMax: followRegion.maxX,
                           minEdge: videoInContent.minX, maxEdge: videoInContent.maxX,
                           viewportLength: viewport.width, leadingInset: insets.left),
@@ -408,28 +524,50 @@ import UIKit
     // MARK: - Pinch
 
     /// Applies a pinch step. `ratio` is the current finger distance divided by the previous one.
-    @objc func applyPinch(ratio: CGFloat) {
+    /// Return true to consume the ratio, including motion pushing past a zoom limit.
+    @discardableResult
+    @objc(applyPinchWithRatio:) func applyPinch(ratio: CGFloat) -> Bool {
+        applyPinch(ratio: ratio, trackpad: false, freePointer: nil)
+    }
+
+    @objc(applyTrackpadPinchWithRatio:viewportPoint:syncFreePointer:)
+    func applyTrackpadPinch(ratio: CGFloat, viewportPoint: CGPoint, syncFreePointer: Bool) -> Bool {
+        applyPinch(ratio: ratio, trackpad: true, freePointer: syncFreePointer ? viewportPoint : nil)
+    }
+
+    private func applyPinch(ratio: CGFloat, trackpad: Bool, freePointer: CGPoint?) -> Bool {
         guard canZoomViewport, let streamView = streamView, let scrollView = scrollView,
-              ratio.isFinite, ratio > 0 else { return }
+              ratio.isFinite, ratio > 0 else { return false }
 
         let oldScale = currentZoomScale
         let sensitivity = max(pinchSensitivity, 0.05)
         let maxScale = min(RelativeTouchGestureHandler.maximumZoomScale, scrollView.maximumZoomScale)
         var newScale = oldScale * pow(ratio, sensitivity)
         newScale = min(max(newScale, 1.0), maxScale)
-        guard abs(newScale - oldScale) > 0.0001 else { return }
+        if (oldScale <= 1 && ratio <= 1) || (oldScale >= maxScale && ratio >= 1) {
+            return true
+        }
+        guard abs(newScale - oldScale) > 0.0001 || newScale == maxScale else { return false }
 
         if newScale <= 1.001 {
+            guard oldScale > 1 else { return false }
             endZoom()
-            return
+            if let point = freePointer { sendFreePointerPosition(point, in: scrollView) }
+            return currentZoomScale != oldScale
         }
 
-        // Initialize the library cursor before choosing the zoom anchor.
-        if !cursorLocationInitialized {
-            beginAbsoluteCursor()
+        let anchor: CGPoint
+        if let point = freePointer {
+            keyboardAnchor = nil
+            cursorLocationInitialized = true
+            absoluteRemainder = .zero
+            anchor = freePointerLocation(point, in: scrollView)
+        } else {
+            if !cursorLocationInitialized { beginAbsoluteCursor() }
+            anchor = cursorLocation
         }
 
-        let anchor = cursorLocation
+        if trackpad { Self.zoomViewportUsedInStreamView = streamView }
         let previousOffset = scrollView.contentOffset
         let before = streamView.convert(anchor, to: scrollView)
         let positionInViewport = CGPoint(x: before.x - scrollView.bounds.minX,
@@ -438,7 +576,7 @@ import UIKit
         let after = streamView.convert(anchor, to: scrollView)
         var offset = CGPoint(x: after.x - positionInViewport.x,
                              y: after.y - positionInViewport.y)
-        if newScale < oldScale && Self.keyboardOcclusion == 0 {
+        if !trackpad && newScale < oldScale && Self.keyboardOcclusion == 0 {
             // Return continuously to the configured 1x position. Clamping to the video edges here
             // can jump on the first shrinking step, since zooming in preserves the cursor anchor.
             let restingOffset = StreamFrameViewController.sharedInstance()?.restingStreamViewOffset() ?? .zero
@@ -447,17 +585,53 @@ import UIKit
                              y: restingOffset.y + (previousOffset.y - restingOffset.y) * remainingZoom)
         }
         let insets = scrollView.contentInset
-        offset.x = min(max(offset.x, -insets.left),
-                       max(scrollView.contentSize.width - scrollView.bounds.width + insets.right, -insets.left))
-        offset.y = min(max(offset.y, -insets.top),
-                       max(scrollView.contentSize.height - scrollView.bounds.height + insets.bottom, -insets.top))
+        if trackpad && !videoRect.isEmpty {
+            let rect = videoRect
+            let videoInContent = streamView.convert(rect, to: scrollView)
+            let viewport = usableViewport
+            let restingOffset = StreamFrameViewController.sharedInstance()?.restingStreamViewOffset() ?? .zero
+            func clampTrackpadAxis(_ proposed: CGFloat,
+                                   minEdge: CGFloat, maxEdge: CGFloat,
+                                   minEdge1x: CGFloat, maxEdge1x: CGFloat,
+                                   viewportLength: CGFloat, boundsLength: CGFloat,
+                                   resting: CGFloat) -> CGFloat {
+                let leading = minEdge
+                let trailing = maxEdge - viewportLength
+                if leading <= trailing {
+                    return min(max(proposed, leading), trailing)
+                }
+                let leading1x = minEdge1x
+                let trailing1x = maxEdge1x - boundsLength
+                let span1x = leading1x - trailing1x
+                let alignment: CGFloat = span1x > 0.5 ? min(max((resting - trailing1x) / span1x, 0), 1) : 0.5
+                return trailing + (leading - trailing) * alignment
+            }
+            offset.x = clampTrackpadAxis(offset.x,
+                                         minEdge: videoInContent.minX, maxEdge: videoInContent.maxX,
+                                         minEdge1x: rect.minX, maxEdge1x: rect.maxX,
+                                         viewportLength: viewport.width, boundsLength: scrollView.bounds.width,
+                                         resting: restingOffset.x)
+            offset.y = clampTrackpadAxis(offset.y,
+                                         minEdge: videoInContent.minY, maxEdge: videoInContent.maxY,
+                                         minEdge1x: rect.minY, maxEdge1x: rect.maxY,
+                                         viewportLength: viewport.height, boundsLength: scrollView.bounds.height,
+                                         resting: restingOffset.y)
+        } else {
+            offset.x = min(max(offset.x, -insets.left),
+                           max(scrollView.contentSize.width - scrollView.bounds.width + insets.right, -insets.left))
+            offset.y = min(max(offset.y, -insets.top),
+                           max(scrollView.contentSize.height - usableViewport.height + insets.bottom, -insets.top))
+        }
         // Update this first so keyboard scroll protection accepts the anchored offset.
         appliedContentOffset = offset
         scrollView.contentOffset = offset
+        if let point = freePointer { sendFreePointerPosition(point, in: scrollView) }
+        return currentZoomScale != oldScale
     }
 
     /// Returns the viewport to 1x. Cursor output continues to follow the selected pinch mode.
     @objc func endZoom() {
+        stopFreePointerEdgePan()
         let keyboardOpen = RelativeTouchGestureHandler.keyboardOcclusion > 0
         if !keyboardOpen {
             cursorLocationInitialized = false
@@ -472,7 +646,7 @@ import UIKit
         appliedContentOffset = restingOffset
         scrollView.contentOffset = restingOffset
         StreamFrameViewController.sharedInstance()?.updateMagnifierViewportMetrics()
-        if keyboardOpen { followCursor() }
+        if keyboardOpen { followCursor(verticalOnly: true) }
     }
 
     // MARK: - Keyboard
@@ -489,17 +663,32 @@ import UIKit
     }
 
     private func keyboardOcclusionChanged(to newHeight: CGFloat) {
+        let oldHeight = RelativeTouchGestureHandler.keyboardOcclusion
         // Measured before the viewport shrinks, so it's what the user was looking at.
         let anchor = cursorLocation
+        let oldViewportHeight = usableViewport.height
         RelativeTouchGestureHandler.keyboardOcclusion = newHeight
-        guard canZoomViewport, scrollView != nil else { return }
+        guard canZoomViewport, let streamView = streamView, let scrollView = scrollView else { return }
+        stopFreePointerEdgePan()
 
         if newHeight > 0 {
             if !cursorLocationInitialized && keyboardAnchor == nil { keyboardAnchor = anchor }
-            followCursor()
+            let delta = newHeight - oldHeight
+            if delta > 0 {
+                let videoInContent = streamView.convert(videoRect, to: scrollView)
+                let oldTrailing = videoInContent.maxY - oldViewportHeight - viewportInsets.top
+                let newTrailing = videoInContent.maxY - usableViewport.height - viewportInsets.top
+                if scrollView.contentOffset.y >= oldTrailing - 1 && newTrailing > scrollView.contentOffset.y {
+                    var offset = scrollView.contentOffset
+                    offset.y = min(offset.y + delta, newTrailing)
+                    appliedContentOffset = offset
+                    scrollView.contentOffset = offset
+                }
+            }
+            followCursor(verticalOnly: true)
         } else {
             keyboardAnchor = nil
-            if isZoomed { followCursor() } else { endZoom() }
+            if isZoomed { followCursor(verticalOnly: true) } else { endZoom() }
         }
     }
 }
