@@ -1953,8 +1953,12 @@ protocol MagnifierOnboardingProbe: AnyObject {
     private var appliedClosedPortraitDynamicLabelInsets = false
 
     private var usesClosedPortraitDynamicLabelInsets: Bool {
+#if !os(tvOS)
         (shape == "square" || shape == "round") && PublicUtils.isIPhone && PublicUtils.isFoldableRAMCached &&
             PublicUtils.hingeStatus == .closed && window?.windowScene?.interfaceOrientation.isPortrait == true
+#else
+        false
+#endif
     }
 
     private var usesFixedFolderLabelInsets: Bool {
@@ -5832,9 +5836,13 @@ protocol MagnifierOnboardingProbe: AnyObject {
         private var updating = false
 
         var isActive: Bool {
+#if !os(tvOS)
             !OnScreenWidgetView.editMode && PublicUtils.isIPhone && PublicUtils.isFoldableRAMCached &&
                 (PublicUtils.hingeStatus == .partiallyOpen || PublicUtils.hingeStatus == .closed) &&
                 canvas?.window?.windowScene?.interfaceOrientation.isPortrait == true
+#else
+            false
+#endif
         }
 
         private var usesHalfFoldFolderState: Bool {
@@ -5849,6 +5857,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
                                                        y: $0.storedCenter.y / max(1, size.height)),
                          width: $0.widthFactor, height: $0.heightFactor)
             }
+#if !os(tvOS)
             for name in [PublicUtils.hingeStatusDidChangeNotification, PublicUtils.windowGeometryDidChangeNotification] {
                 observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] notification in
                     guard let self, let canvas = self.canvas else { return }
@@ -5858,6 +5867,7 @@ protocol MagnifierOnboardingProbe: AnyObject {
                     self.update()
                 })
             }
+#endif
         }
 
         deinit { for observer in observers { NotificationCenter.default.removeObserver(observer) } }
